@@ -139,7 +139,7 @@
     (r.tactics || []).slice(0, 4).forEach(t => { y = wrap('• ' + (RK.TACTICS[t.id][H() ? 'hi' : 'en']), y, 44, 64); });
     x.fillStyle = 'rgba(255,255,255,.15)'; x.fillRect(0, 1150, 1080, 200);
     x.fillStyle = '#fff'; x.font = '800 44px sans-serif'; x.fillText(tx('Scammed? Call 1930', 'ठगी हुई? 1930 पर कॉल करें'), 80, 1235);
-    x.font = '600 34px sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'saharshkumar7.github.io/RAKSHAK', 80, 1295);
+    x.font = '600 34px sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'saharshkumar7.github.io/rakshat-sdg', 80, 1295);
     c.toBlob(async b => {
       const file = new File([b], 'rakshak-warning.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Rakshak' }); return; } catch (e) { } }
@@ -157,7 +157,7 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
   $('#installBtn').onclick = async () => {
     if (deferred) { deferred.prompt(); deferred = null; return; }
-    window.open('https://github.com/saharshkumar7/RAKSHAK/releases/latest', '_blank', 'noopener');
+    window.open('https://github.com/saharshkumar7/rakshat-sdg/releases/latest', '_blank', 'noopener');
   };
 
   /* ---------- screen hooks + language ---------- */
