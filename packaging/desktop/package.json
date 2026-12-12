@@ -1,0 +1,35 @@
+{
+  "name": "rakshak",
+  "productName": "Rakshak",
+  "version": "1.0.0",
+  "description": "Rakshak: AI shield against scams, fakes and expired products",
+  "main": "main.js",
+  "author": "Saharsh Kumar",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "in.rakshak.app",
+    "productName": "Rakshak",
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "icon.png"
+    },
+    "portable": {
+      "artifactName": "Rakshak-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
