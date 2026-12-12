@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rakshak: AI Shield Against Scams, Fakes & Expired</title>
 <meta name="description" content="Rakshak is a free AI shield on any phone. It catches scam calls live, checks messages, links and UPI QR codes, reads medicine strips and food labels, and speaks the verdict in English or Hindi.">
-<meta name="theme-color" content="#03050c">
+<meta name="theme-color" content="#f6f4ef">
+<script>(function(){var d=document.documentElement;try{if(localStorage.getItem('rk.theme')==='dark')d.classList.add('dark');if(localStorage.getItem('rk.senior')==='1')d.classList.add('senior');}catch(e){}})();</script>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/rakshak.css">
 </head>
 <body>
@@ -25,6 +26,15 @@
     <linearGradient id="gWarn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
     <linearGradient id="gBad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ff2e63"/></linearGradient>
   </defs>
+  <symbol id="i-sos" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2 2 0 0 1 6 3.5h13v15H6a2 2 0 0 0-2 2zM4 5.5v15M8 8h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M3 19 8 6l5 13M4.8 14.5h6.4M15 19l3-8 3 8M15.9 16.5h4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m4 17 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 4 5.6v5.9c0 5 3.4 8.9 8 10 4.6-1.1 8-5 8-10V5.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.6 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.1-2 1.4a11.5 11.5 0 0 0 6.4 6.4l1.4-2 4.1 1.4v2.6a2 2 0 0 1-2.1 2A16.6 16.6 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
@@ -57,7 +67,7 @@
     <div class="boot-ring r1"></div><div class="boot-ring r2"></div><div class="boot-ring r3"></div>
   </div>
   <h1 class="boot-title" id="bootTitle">RAKSHAK</h1>
-  <p class="boot-sub" id="bootSub">INITIALISING AI SHIELD</p>
+  <p class="boot-sub" id="bootSub">Protecting your family</p>
   <div class="boot-bar"><i></i></div>
   <div class="boot-log" id="bootLog"></div>
 </div>
@@ -66,18 +76,21 @@
 <header class="top">
   <button class="brand" data-go="home" aria-label="Rakshak home">
     <span class="brand-mark"><svg><use href="#i-shield"/></svg></span>
-    <span class="brand-text"><b>RAKSHAK</b><small data-i="tagline">AI SHIELD</small></span>
+    <span class="brand-text"><b>Rakshak</b><small data-i="tagline">Scam shield for every family</small></span>
   </button>
   <nav class="nav" id="nav">
     <button class="nav-btn" data-go="home"><svg><use href="#i-home"/></svg><span data-i="nHome">Home</span></button>
-    <button class="nav-btn" data-go="call"><svg><use href="#i-phone"/></svg><span data-i="nCall">Call Shield</span></button>
+    <button class="nav-btn" data-go="call"><svg><use href="#i-phone"/></svg><span data-i="dCall">Call</span></button>
     <button class="nav-btn" data-go="scan"><svg><use href="#i-scan"/></svg><span data-i="nScan">Scan</span></button>
     <button class="nav-btn" data-go="check"><svg><use href="#i-msg"/></svg><span data-i="nCheck">Check</span></button>
-    <button class="nav-btn" data-go="quiz"><svg><use href="#i-game"/></svg><span data-i="nQuiz">Scam or Safe?</span></button>
-    <button class="nav-btn" data-go="log"><svg><use href="#i-log"/></svg><span data-i="nLog">Shield Log</span></button>
+    <button class="nav-btn" data-go="learn"><svg><use href="#i-book"/></svg><span data-i="nLearn">Learn</span></button>
+    <button class="nav-btn" data-go="impact"><svg><use href="#i-globe"/></svg><span data-i="nImpact">Impact</span></button>
+    <button class="nav-btn sos" data-go="sos"><svg><use href="#i-sos"/></svg><span data-i="nSos">SOS</span></button>
   </nav>
   <div class="top-actions">
     <button class="pill-btn" id="langBtn" aria-label="Switch language"><span>EN</span><i></i><span>हिं</span></button>
+    <button class="icon-btn" id="seniorBtn" aria-label="Senior mode: bigger text" title="Senior mode: bigger text"><svg><use href="#i-text"/></svg></button>
+    <button class="icon-btn" id="themeBtn" aria-label="Light or dark theme" title="Light or dark theme"><svg><use href="#i-moon"/></svg></button>
     <button class="icon-btn" id="muteBtn" aria-label="Sound on or off"><svg><use href="#i-sound"/></svg></button>
   </div>
 </header>
@@ -88,39 +101,56 @@
 <section class="screen" id="s-home">
   <div class="hero">
     <div class="hero-copy">
-      <div class="eyebrow" data-reveal><span class="live-dot"></span><span data-i="eyebrow">ON-DEVICE AI · ENGLISH + हिंदी · FREE</span></div>
-      <h1 class="hero-title" data-reveal><span data-i="h1a">Know before</span><br><span data-i="h1b">you</span> <span class="grad" data-i="h1c">trust.</span></h1>
-      <p class="hero-sub" data-reveal data-i="heroSub">Rakshak is an AI shield that runs on the phone you already have. It catches scam calls while they are happening, checks messages, links and UPI QR codes, and reads medicine strips and food labels. Then it tells you out loud: SAFE, CAREFUL or DANGER.</p>
-      <div class="hero-cta" data-reveal>
-        <button class="btn primary xl" data-go="call" data-demo="arrest" data-magnet><svg><use href="#i-play"/></svg><span data-i="ctaDemo">Watch it stop a scam call</span></button>
-        <button class="btn ghost xl" data-go="scan" data-magnet><svg><use href="#i-scan"/></svg><span data-i="ctaScan">Scan anything</span></button>
-      </div>
+      <div class="eyebrow" data-reveal><span class="dot-ok"></span><span data-i="eyebrow">Free · Works offline · हिंदी + English</span></div>
+      <h1 class="hero-title" data-reveal><span data-i="h1a">Is this a</span> <span class="grad" data-i="h1c">scam?</span></h1>
+      <p class="hero-sub" data-reveal data-i="heroSub">Check any call, message, link, QR code or medicine in seconds. Rakshak tells you clearly, and out loud, if it is SAFE, CAREFUL or DANGER.</p>
       <div class="hero-trust" data-reveal>
-        <span><svg><use href="#i-lock"/></svg><b data-i="t1">Nothing leaves the phone</b></span>
-        <span><svg><use href="#i-bolt"/></svg><b data-i="t2">Works offline</b></span>
+        <span><svg><use href="#i-lock"/></svg><b data-i="t1">Nothing leaves your phone</b></span>
         <span><svg><use href="#i-speak"/></svg><b data-i="t3">Speaks Hindi & English</b></span>
+        <span><svg><use href="#i-bolt"/></svg><b data-i="t2">Works offline</b></span>
       </div>
     </div>
     <div class="hero-visual" aria-hidden="true">
-      <div class="core">
-        <div class="orbit o1"><i class="node" style="--a:0deg">📞</i><i class="node" style="--a:120deg">💬</i><i class="node" style="--a:240deg">📲</i></div>
-        <div class="orbit o2"><i class="node" style="--a:60deg">💊</i><i class="node" style="--a:180deg">🍪</i><i class="node" style="--a:300deg">🔗</i></div>
-        <svg class="core-rings" viewBox="0 0 400 400">
-          <circle cx="200" cy="200" r="190" class="cr cr1"/><circle cx="200" cy="200" r="160" class="cr cr2"/>
-          <circle cx="200" cy="200" r="128" class="cr cr3"/><circle cx="200" cy="200" r="100" class="cr cr4"/>
-        </svg>
-        <div class="core-shield">
-          <svg viewBox="0 0 120 140"><path d="M60 6 12 24v34c0 31 20 56 48 66 28-10 48-35 48-66V24z" fill="url(#gPlasma)" opacity=".16"/><path d="M60 6 12 24v34c0 31 20 56 48 66 28-10 48-35 48-66V24z" fill="none" stroke="url(#gPlasma)" stroke-width="3"/><path d="m40 66 13 13 27-28" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <div class="core-sweep"></div>
-        <div class="hud-tag ht1"><b>THREAT</b> <span>DIGITAL ARREST</span> <em class="bad">BLOCKED</em></div>
-        <div class="hud-tag ht2"><b>LINK</b> <span>sbi-kyc-update.xyz</span> <em class="bad">FAKE</em></div>
-        <div class="hud-tag ht3"><b>LABEL</b> <span>EXP 09/2026</span> <em class="ok">SAFE</em></div>
+      <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+      <div class="shield3d">
+        <svg viewBox="0 0 120 140"><defs>
+          <linearGradient id="sh1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d7bff"/><stop offset="1" stop-color="#3b2fc9"/></linearGradient>
+          <linearGradient id="sh2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+          <path d="M60 6 12 24v34c0 31 20 56 48 66 28-10 48-35 48-66V24z" fill="url(#sh1)"/>
+          <path d="M60 6 12 24v34c0 31 20 56 48 66V6z" fill="#fff" opacity=".08"/>
+          <path d="M60 10 16 26.5v31c0 7 1 13 3 19L104 40V26.5z" fill="url(#sh2)"/>
+          <path d="m40 66 13 13 27-28" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
+      <div class="float-card fc1"><span class="fc-ico bad">⛔</span><div><b data-i="fc1">Scam call blocked</b><small data-i="fc1s">'Digital arrest' · 96/100</small></div></div>
+      <div class="float-card fc2"><span class="fc-ico ok">✓</span><div><b data-i="fc2">Message is safe</b><small data-i="fc2s">Real bank OTP</small></div></div>
+      <div class="float-card fc3"><span class="fc-ico warn">💊</span><div><b data-i="fc3">Medicine expired</b><small data-i="fc3s">Do not take it</small></div></div>
     </div>
   </div>
 
-  <div class="stats" data-reveal>
+  <div class="actions">
+    <button class="action a-call" data-go="call" data-tilt data-reveal><span class="a-ico"><svg><use href="#i-phone"/></svg></span><b data-i="aCall">Check a call</b><p data-i="aCallP">Put a call on speaker. Rakshak listens and warns you.</p><span class="a-go">→</span></button>
+    <button class="action a-scan" data-go="scan" data-tilt data-reveal><span class="a-ico"><svg><use href="#i-scan"/></svg></span><b data-i="aScan">Scan a photo or QR</b><p data-i="aScanP">QR codes, screenshots, medicine and food labels.</p><span class="a-go">→</span></button>
+    <button class="action a-check" data-go="check" data-tilt data-reveal><span class="a-ico"><svg><use href="#i-msg"/></svg></span><b data-i="aCheck">Check a message</b><p data-i="aCheckP">Paste an SMS, WhatsApp forward or link.</p><span class="a-go">→</span></button>
+    <button class="action a-sos" data-go="sos" data-tilt data-reveal><span class="a-ico"><svg><use href="#i-sos"/></svg></span><b data-i="aSos">I was scammed</b><p data-i="aSosP">Get help now: what to do in the first hour.</p><span class="a-go">→</span></button>
+  </div>
+
+  <div class="tip card" data-reveal>
+    <span class="tip-ico">💡</span>
+    <div class="tip-body"><small data-i="tipLbl">Safety tip of the day</small><p id="tipText"></p></div>
+    <button class="icon-btn" id="tipSpeak" aria-label="Read tip aloud"><svg><use href="#i-speak"/></svg></button>
+    <button class="icon-btn" id="tipNext" aria-label="Next tip">↻</button>
+  </div>
+
+  <div class="more">
+    <button class="more-item" data-go="call" data-demo="arrest"><span>▶️</span><b data-i="mDemo">Watch a scam call get stopped</b></button>
+    <button class="more-item" data-go="quiz"><span>🎮</span><b data-i="mQuiz">Scam or Safe? quiz</b></button>
+    <button class="more-item" data-go="learn"><span>📚</span><b data-i="mLearn">Scam Library</b></button>
+    <button class="more-item" data-go="log"><span>👨‍👩‍👧</span><b data-i="mLog">Family & history</b></button>
+    <button class="more-item" data-go="impact"><span>🌍</span><b data-i="mImpact">Our SDG impact</b></button>
+    <button class="more-item" id="installBtn"><span>📲</span><b data-i="mInstall">Install the app</b></button>
+  </div>
+
+  <div class="stats card" data-reveal>
     <div class="stat"><b class="num" data-count="22845" data-prefix="₹" data-suffix=" Cr">0</b><span data-i="st1">lost to cyber fraud in India in 2024</span></div>
     <div class="stat"><b class="num" data-count="36" data-suffix=" lakh+">0</b><span data-i="st2">fraud complaints filed in 2024</span></div>
     <div class="stat"><b class="num" data-count="123000" data-suffix="+">0</b><span data-i="st3">'digital arrest' cases in 2024</span></div>
@@ -128,43 +158,20 @@
     <small class="src" data-i="src">Source: Indian Cyber Crime Coordination Centre (I4C), Ministry of Home Affairs</small>
   </div>
 
-  <div class="bento">
-    <button class="tile t-call" data-go="call" data-tilt data-reveal>
-      <span class="tile-badge"><span class="live-dot"></span>LIVE</span>
-      <span class="tile-ico"><svg><use href="#i-phone"/></svg></span>
-      <b data-i="mCall">Call Shield</b>
-      <p data-i="mCallP">Put a suspicious call on speaker. Rakshak listens, highlights every trick the caller uses and sounds the alarm before you pay.</p>
-      <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-    </button>
-    <button class="tile t-scan" data-go="scan" data-tilt data-reveal>
-      <span class="tile-ico"><svg><use href="#i-scan"/></svg></span>
-      <b data-i="mScan">Scan Anything</b>
-      <p data-i="mScanP">QR codes, screenshots, medicine strips and food labels. One camera.</p>
-    </button>
-    <button class="tile t-check" data-go="check" data-tilt data-reveal>
-      <span class="tile-ico"><svg><use href="#i-msg"/></svg></span>
-      <b data-i="mCheck">Message & Link X-ray</b>
-      <p data-i="mCheckP">Paste any SMS, WhatsApp forward or link. See the risk while you type.</p>
-    </button>
-    <button class="tile t-quiz" data-go="quiz" data-tilt data-reveal>
-      <span class="tile-ico"><svg><use href="#i-game"/></svg></span>
-      <b data-i="mQuiz">Scam or Safe?</b>
-      <p data-i="mQuizP">A 60-second swipe game that trains the whole family.</p>
-    </button>
-    <button class="tile t-log" data-go="log" data-tilt data-reveal>
-      <span class="tile-ico"><svg><use href="#i-log"/></svg></span>
-      <b data-i="mLog">Shield Log</b>
-      <p data-i="mLogP">Your protection record, plus one-tap alerts to family.</p>
-    </button>
+  <div class="how" data-reveal>
+    <div class="how-step"><em>1</em><b data-i="how1">Capture</b><p data-i="how1p">Listen to a call, point the camera, or paste a message.</p></div>
+    <div class="how-step"><em>2</em><b data-i="how2">Understand</b><p data-i="how2p">On-device AI checks 11 fraud tactics, look-alike links, UPI traps, expiry dates and 45+ harmful ingredients.</p></div>
+    <div class="how-step"><em>3</em><b data-i="how3">Protect</b><p data-i="how3p">A clear verdict, read aloud, with the next step: hang up, report to 1930, or warn your family.</p></div>
   </div>
 
-  <div class="how" data-reveal>
-    <div class="how-step"><em>01</em><b data-i="how1">Capture</b><p data-i="how1p">Listen to a call, point the camera, or paste a message.</p></div>
-    <div class="how-line"></div>
-    <div class="how-step"><em>02</em><b data-i="how2">Understand</b><p data-i="how2p">On-device AI checks 11 fraud tactics, look-alike links, UPI traps, expiry dates and 45+ harmful ingredients.</p></div>
-    <div class="how-line"></div>
-    <div class="how-step"><em>03</em><b data-i="how3">Protect</b><p data-i="how3p">A clear verdict, read aloud, with the next step: hang up, report to 1930, or warn your family.</p></div>
-  </div>
+  <footer class="foot">
+    <div class="foot-help"><b>📞 1930</b><span data-i="footHelp">National Cyber Crime Helpline · cybercrime.gov.in</span></div>
+    <div class="foot-dl">
+      <a class="btn ghost sm" href="https://github.com/saharshkumar7/RAKSHAK/releases/latest" target="_blank" rel="noopener"><svg><use href="#i-down"/></svg><span data-i="dlApps">Windows & Android apps</span></a>
+      <a class="btn ghost sm" href="https://github.com/saharshkumar7/RAKSHAK" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <small data-i="footNote">Rakshak gives general guidance, not legal, financial or medical advice. Everything runs on your device.</small>
+  </footer>
 </section>
 
 <!-- ================= CALL SHIELD ================= -->
@@ -320,14 +327,119 @@
     </div>
   </div>
 </section>
+<!-- ================= SOS ================= -->
+<section class="screen" id="s-sos">
+  <div class="sos-hero card">
+    <div>
+      <span class="badge bad" data-i="sosBadge">Act fast: the first hour matters</span>
+      <h2 data-i="sosTitle">Been scammed? Do this now.</h2>
+      <p data-i="sosSub">Stay calm. It is not your fault. Quick reporting gives the best chance of freezing the money.</p>
+    </div>
+    <div class="sos-btns">
+      <a class="btn bad xl" href="tel:1930"><svg><use href="#i-phone"/></svg><span data-i="call1930">Call 1930</span></a>
+      <a class="btn ghost xl" href="https://cybercrime.gov.in" target="_blank" rel="noopener"><svg><use href="#i-globe"/></svg><span data-i="reportOnline">Report online</span></a>
+    </div>
+  </div>
+  <div class="sos-grid">
+    <div class="card pad">
+      <div class="panel-title"><span data-i="sosSteps">Your checklist</span><span class="mono" id="sosProg">0/6</span></div>
+      <div class="prog"><b id="sosBar"></b></div>
+      <div id="sosList" class="sos-list"></div>
+    </div>
+    <div class="card pad">
+      <div class="panel-title"><span data-i="cmpTitle">Complaint helper</span></div>
+      <p class="hint" data-i="cmpSub">Fill in what you know. Rakshak writes a clear complaint you can read out on 1930 or paste on cybercrime.gov.in. Nothing is sent anywhere.</p>
+      <div class="form">
+        <div class="field"><label data-i="fType">Type of fraud</label><select id="fType" class="input"></select></div>
+        <div class="row2">
+          <div class="field"><label data-i="fWhen">Date & time</label><input id="fWhen" class="input" type="datetime-local"></div>
+          <div class="field"><label data-i="fAmt">Amount lost (₹)</label><input id="fAmt" class="input" inputmode="numeric" placeholder="25000"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label data-i="fTxn">Transaction / UTR ID</label><input id="fTxn" class="input mono" placeholder="UTR 4321…"></div>
+          <div class="field"><label data-i="fWho">Scammer's number, UPI ID or website</label><input id="fWho" class="input mono" placeholder="98XXXXXXXX / name@ybl"></div>
+        </div>
+        <div class="field"><label data-i="fWhat">What happened?</label><textarea id="fWhat" class="input" rows="3" data-ph="fWhatPh" placeholder="A man said he was from the police and…"></textarea></div>
+        <button class="btn primary" id="cmpMake"><svg><use href="#i-log"/></svg><span data-i="cmpMake">Write my complaint</span></button>
+      </div>
+      <div id="cmpOut" class="cmp-out" hidden>
+        <pre id="cmpText"></pre>
+        <div class="row gap wrap">
+          <button class="btn ghost sm" id="cmpCopy"><svg><use href="#i-copy"/></svg><span data-i="copy">Copy</span></button>
+          <button class="btn ghost sm" id="cmpSpeak"><svg><use href="#i-speak"/></svg><span data-i="readAloud">Read aloud</span></button>
+          <button class="btn ghost sm" id="cmpShare"><svg><use href="#i-share"/></svg><span data-i="shareBtn">Share</span></button>
+          <button class="btn ghost sm" id="cmpPrint" data-i="print">Print</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LEARN ================= -->
+<section class="screen" id="s-learn">
+  <div class="screen-head">
+    <h2><svg><use href="#i-book"/></svg><span data-i="mLearn">Scam Library</span></h2>
+    <p data-i="learnSub">The 12 most common scams in India, how they work, and how to stay safe. Tap a card to learn more.</p>
+  </div>
+  <input id="learnSearch" class="input search" data-ph="searchPh" placeholder="Search: QR, police, job, loan…">
+  <div class="lib" id="lib"></div>
+  <div class="card pad cta-row">
+    <div><b data-i="learnCta">Think you can spot them now?</b><p class="hint" data-i="learnCtaP">Take the 60-second Scam or Safe? quiz.</p></div>
+    <button class="btn primary" data-go="quiz"><svg><use href="#i-game"/></svg><span data-i="playQuiz">Play the quiz</span></button>
+  </div>
+</section>
+
+<!-- ================= IMPACT ================= -->
+<section class="screen" id="s-impact">
+  <div class="screen-head">
+    <h2><svg><use href="#i-globe"/></svg><span data-i="impTitle">Our impact on the SDGs</span></h2>
+    <p data-i="impSub">Rakshak turns the phone people already own into protection against fraud, fake products and expired medicine.</p>
+  </div>
+  <div class="sdgs" id="sdgs"></div>
+  <div class="imp-grid">
+    <div class="card pad">
+      <div class="panel-title"><span data-i="calcTitle">Impact calculator</span></div>
+      <p class="hint" data-i="calcSub">Estimate the money Rakshak could protect in one year.</p>
+      <div class="field"><label><span data-i="calcUsers">People using Rakshak</span>: <b class="mono" id="cUsersV"></b></label><input type="range" id="cUsers" min="3" max="7" step="0.1" value="5"></div>
+      <div class="field"><label><span data-i="calcRate">Of them, targeted by a money scam each year</span>: <b class="mono" id="cRateV"></b></label><input type="range" id="cRate" min="0.5" max="10" step="0.5" value="3"></div>
+      <div class="field"><label><span data-i="calcStop">Scams Rakshak helps stop</span>: <b class="mono" id="cStopV"></b></label><input type="range" id="cStop" min="10" max="90" step="5" value="50"></div>
+      <div class="calc-out"><small data-i="calcOut">Money protected per year (estimate)</small><b class="mono" id="cOut">₹0</b><small class="hint" id="cNote"></small></div>
+    </div>
+    <div class="card pad">
+      <div class="panel-title"><span data-i="whySw">Why software beats hardware here</span></div>
+      <table class="cmp">
+        <tr><th></th><th>Rakshak</th><th data-i="hwDevice">Hardware device</th></tr>
+        <tr><td data-i="cmpCost">Cost per person</td><td class="ok">₹0</td><td>₹1,000+</td></tr>
+        <tr><td data-i="cmpReach">Reach</td><td class="ok" data-i="cmpReachA">Any phone, today</td><td data-i="cmpReachB">Must be made & shipped</td></tr>
+        <tr><td data-i="cmpUpdate">New scam appears</td><td class="ok" data-i="cmpUpdA">Update in minutes</td><td data-i="cmpUpdB">Recall / replace</td></tr>
+        <tr><td data-i="cmpLang">Languages & voice</td><td class="ok">✓</td><td data-i="cmpLangB">Limited</td></tr>
+        <tr><td data-i="cmpPriv">Privacy</td><td class="ok" data-i="cmpPrivA">On-device</td><td data-i="cmpPrivB">Varies</td></tr>
+      </table>
+      <div class="panel-title spaced"><span data-i="roadmap">Roadmap</span></div>
+      <ul class="road">
+        <li data-i="r1">All 22 scheduled Indian languages</li>
+        <li data-i="r2">WhatsApp helpline bot for feature-phone families</li>
+        <li data-i="r3">Bank & UPI app integration to warn before payment</li>
+        <li data-i="r4">On-device AI model that learns new scam scripts</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card pad mine">
+    <div class="panel-title"><span data-i="yourImpact">Your impact on this device</span></div>
+    <div class="mine-row"><div><b class="mono" id="miChecks">0</b><span data-i="lsChecks">checks run</span></div><div><b class="mono" id="miBlocked">0</b><span data-i="lsBlocked">threats caught</span></div><div><b class="mono" id="miMoney">₹0</b><span data-i="lsMoney">money the scammers asked for</span></div></div>
+  </div>
+</section>
 </main>
+
+<!-- ================= MODAL ================= -->
+<div class="modal" id="modal" hidden><div class="modal-bg" data-close></div><div class="modal-box card" role="dialog" aria-modal="true"><button class="icon-btn modal-x" data-close aria-label="Close">✕</button><div id="modalBody"></div></div></div>
 
 <nav class="dock" id="dock">
   <button class="nav-btn" data-go="home"><svg><use href="#i-home"/></svg><span data-i="nHome">Home</span></button>
   <button class="nav-btn" data-go="call"><svg><use href="#i-phone"/></svg><span data-i="dCall">Call</span></button>
   <button class="nav-btn big" data-go="scan"><svg><use href="#i-scan"/></svg></button>
   <button class="nav-btn" data-go="check"><svg><use href="#i-msg"/></svg><span data-i="nCheck">Check</span></button>
-  <button class="nav-btn" data-go="quiz"><svg><use href="#i-game"/></svg><span data-i="dQuiz">Quiz</span></button>
+  <button class="nav-btn sos" data-go="sos"><svg><use href="#i-sos"/></svg><span data-i="nSos">SOS</span></button>
 </nav>
 
 <!-- ================= ALARM ================= -->
@@ -361,6 +473,8 @@
 <script src="js/scam-engine.js"></script>
 <script src="js/scam-samples.js"></script>
 <script src="js/i18n-rk.js"></script>
+<script src="js/learn-data.js"></script>
 <script src="js/app.js"></script>
+<script src="js/features.js"></script>
 </body>
 </html>

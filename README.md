@@ -7,6 +7,10 @@
 - 📲 **UPI QR X-ray**: catches the "scan to *receive* money" trap and fake "refund desk" payees.
 - 💊🍪 **Label scan**: medicine expiry, food health grade, hidden sugar and misleading claims (from the LabelLens engine).
 - 🎮 **Scam or Safe?**: a swipe quiz that trains the whole family.
+- 🆘 **I was scammed (SOS)**: first-hour checklist + complaint writer for 1930 / cybercrime.gov.in.
+- 📚 **Scam Library**: the 12 most common scams in India, read aloud.
+- 🌍 **SDG Impact**: SDG 16, 3, 10 and 4, with an impact calculator.
+- 👵 **Senior mode** (big text, slow voice), light / dark theme, shareable warning images.
 - 🔊 Speaks every verdict in **Hindi or English**. One-tap **WhatsApp warning** to family. Links to **1930**, cybercrime.gov.in and Sanchar Saathi.
 
 Everything runs **on the device**. No build step.

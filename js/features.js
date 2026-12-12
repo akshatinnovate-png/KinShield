@@ -1,0 +1,178 @@
+/* Rakshak — new features: theme, Senior mode, tips, SOS + complaint helper, Scam Library, SDG impact, share image, install */
+(function () {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const H = () => document.documentElement.lang === 'hi';
+  const tx = (en, hi) => (H() ? hi : en);
+  const root = document.documentElement;
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2600); };
+  const speak = t => { LL.voice.slow = root.classList.contains('senior'); LL.speak(t, H() ? 'hi' : 'en'); };
+
+  Object.assign(RK.HI, {
+    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
+    heroSub: 'किसी भी कॉल, मैसेज, लिंक, QR कोड या दवा को सेकंडों में जाँचें। रक्षक साफ़ और बोलकर बताता है: सुरक्षित, सावधान या ख़तरा।', t1: 'कुछ भी फ़ोन से बाहर नहीं जाता',
+    aCall: 'कॉल जाँचें', aCallP: 'कॉल स्पीकर पर रखें। रक्षक सुनकर चेतावनी देता है।', aScan: 'फ़ोटो या QR स्कैन करें', aScanP: 'QR कोड, स्क्रीनशॉट, दवा और खाने के लेबल।', aCheck: 'मैसेज जाँचें', aCheckP: 'SMS, WhatsApp फ़ॉरवर्ड या लिंक पेस्ट करें।',
+    aSos: 'मेरे साथ ठगी हुई', aSosP: 'अभी मदद पाएँ: पहले घंटे में क्या करें।', tipLbl: 'आज की सुरक्षा सलाह', mDemo: 'ठगी कॉल रुकते देखें', mQuiz: 'ठगी या सही? क्विज़', mLearn: 'स्कैम लाइब्रेरी', mLog: 'परिवार और इतिहास', mImpact: 'हमारा SDG प्रभाव', mInstall: 'ऐप इंस्टॉल करें',
+    fc1: 'ठगी कॉल रोकी गई', fc1s: "'डिजिटल अरेस्ट' · 96/100", fc2: 'मैसेज सुरक्षित है', fc2s: 'असली बैंक OTP', fc3: 'दवा एक्सपायर', fc3s: 'इसे न खाएँ',
+    footHelp: 'राष्ट्रीय साइबर क्राइम हेल्पलाइन · cybercrime.gov.in', dlApps: 'Windows और Android ऐप', footNote: 'रक्षक सामान्य मार्गदर्शन देता है, क़ानूनी, वित्तीय या चिकित्सीय सलाह नहीं। सब कुछ आपके फ़ोन पर चलता है।',
+    sosBadge: 'जल्दी करें: पहला घंटा सबसे ज़रूरी', sosTitle: 'ठगी हुई? अभी यह करें।', sosSub: 'शांत रहें। यह आपकी ग़लती नहीं है। जल्दी शिकायत से पैसा रुकने की सबसे ज़्यादा उम्मीद होती है।', reportOnline: 'ऑनलाइन शिकायत',
+    sosSteps: 'आपकी चेकलिस्ट', cmpTitle: 'शिकायत सहायक', cmpSub: 'जो पता है भरें। रक्षक साफ़ शिकायत लिख देगा जिसे आप 1930 पर पढ़ सकें या cybercrime.gov.in पर पेस्ट कर सकें। कुछ भी कहीं नहीं भेजा जाता।',
+    fType: 'ठगी का प्रकार', fWhen: 'तारीख़ और समय', fAmt: 'कितने पैसे गए (₹)', fTxn: 'ट्रांज़ैक्शन / UTR ID', fWho: 'ठग का नंबर, UPI ID या वेबसाइट', fWhat: 'क्या हुआ?', fWhatPh: 'एक आदमी ने ख़ुद को पुलिस बताया और…', cmpMake: 'मेरी शिकायत लिखें', copy: 'कॉपी', readAloud: 'बोलकर सुनाएँ', shareBtn: 'शेयर', print: 'प्रिंट',
+    learnSub: 'भारत की 12 सबसे आम ठगी, कैसे होती हैं और कैसे बचें। ज़्यादा जानने के लिए कार्ड दबाएँ।', searchPh: 'खोजें: QR, पुलिस, नौकरी, लोन…', learnCta: 'अब पहचान सकते हैं?', learnCtaP: '60 सेकंड का ठगी या सही? क्विज़ खेलें।', playQuiz: 'क्विज़ खेलें',
+    impTitle: 'SDG पर हमारा प्रभाव', impSub: 'रक्षक लोगों के मौजूदा फ़ोन को ठगी, नकली सामान और एक्सपायर दवा से सुरक्षा में बदल देता है।', calcTitle: 'प्रभाव कैलकुलेटर', calcSub: 'अनुमान लगाएँ कि रक्षक एक साल में कितने पैसे बचा सकता है।',
+    calcUsers: 'रक्षक इस्तेमाल करने वाले लोग', calcRate: 'इनमें से हर साल ठगी का निशाना', calcStop: 'रक्षक कितनी ठगी रोकने में मदद करता है', calcOut: 'हर साल बचाया गया पैसा (अनुमान)', whySw: 'यहाँ सॉफ़्टवेयर हार्डवेयर से बेहतर क्यों', hwDevice: 'हार्डवेयर डिवाइस',
+    cmpCost: 'प्रति व्यक्ति ख़र्च', cmpReach: 'पहुँच', cmpReachA: 'किसी भी फ़ोन पर, आज', cmpReachB: 'बनाना और भेजना पड़ेगा', cmpUpdate: 'नई ठगी आए तो', cmpUpdA: 'मिनटों में अपडेट', cmpUpdB: 'बदलना पड़ेगा', cmpLang: 'भाषा और आवाज़', cmpLangB: 'सीमित', cmpPriv: 'गोपनीयता', cmpPrivA: 'फ़ोन पर ही', cmpPrivB: 'अलग-अलग',
+    roadmap: 'आगे की योजना', r1: 'सभी 22 अनुसूचित भारतीय भाषाएँ', r2: 'साधारण फ़ोन वाले परिवारों के लिए WhatsApp हेल्पलाइन बॉट', r3: 'भुगतान से पहले चेतावनी के लिए बैंक और UPI ऐप से जुड़ाव', r4: 'नई ठगी सीखने वाला ऑन-डिवाइस AI मॉडल', yourImpact: 'इस डिवाइस पर आपका प्रभाव'
+  });
+
+  /* ---------- theme & senior ---------- */
+  function setThemeIcon() { $('#themeBtn use').setAttribute('href', root.classList.contains('dark') ? '#i-sun' : '#i-moon'); }
+  FX.setTheme(!root.classList.contains('dark')); setThemeIcon();
+  $('#themeBtn').onclick = () => {
+    const dark = root.classList.toggle('dark'); localStorage.setItem('rk.theme', dark ? 'dark' : 'light');
+    FX.setTheme(!dark); setThemeIcon(); document.querySelector('meta[name=theme-color]').content = dark ? '#0b0d18' : '#f6f4ef';
+  };
+  $('#seniorBtn').onclick = () => {
+    const on = root.classList.toggle('senior'); localStorage.setItem('rk.senior', on ? '1' : '0');
+    toast(on ? tx('Senior mode on: bigger text, slower voice', 'सीनियर मोड चालू: बड़े अक्षर, धीमी आवाज़') : tx('Senior mode off', 'सीनियर मोड बंद'));
+  };
+
+  /* ---------- tip of the day ---------- */
+  let tipI = Math.floor(Date.now() / 864e5) % RK.TIPS.length;
+  const showTip = () => { $('#tipText').textContent = tx(RK.TIPS[tipI].en, RK.TIPS[tipI].hi); };
+  $('#tipNext').onclick = () => { tipI = (tipI + 1) % RK.TIPS.length; showTip(); };
+  $('#tipSpeak').onclick = () => speak($('#tipText').textContent);
+
+  /* ---------- SOS ---------- */
+  const done = new Set(JSON.parse(localStorage.getItem('rk.sos') || '[]'));
+  function renderSOS() {
+    const steps = RK.SOS[H() ? 'hi' : 'en'];
+    $('#sosList').innerHTML = steps.map(([i, t, p], k) => `<button class="sos-step ${done.has(k) ? 'done' : ''}" data-k="${k}"><span class="ck">${done.has(k) ? '✓' : ''}</span><span class="si">${i}</span><span><b>${esc(t)}</b><p>${esc(p)}</p></span></button>`).join('');
+    $('#sosProg').textContent = done.size + '/' + steps.length;
+    $('#sosBar').style.width = (done.size / steps.length * 100) + '%';
+    $$('#sosList .sos-step').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k; done.has(k) ? done.delete(k) : done.add(k);
+      localStorage.setItem('rk.sos', JSON.stringify([...done])); FX.sfx(done.has(k) ? 'pop' : 'tick');
+      if (done.size === steps.length) { FX.sfx('safe'); const [x, y] = FX.centerOf($('#sosList')); FX.burst(x, y, ['#0e9f6e', '#4338ca', '#f97316'], 80); }
+      renderSOS();
+    });
+    $('#fType').innerHTML = RK.FRAUD_TYPES[H() ? 'hi' : 'en'].map(x => `<option>${esc(x)}</option>`).join('');
+  }
+  $('#cmpMake').onclick = () => {
+    const v = id => $(id).value.trim(), when = v('#fWhen') ? new Date(v('#fWhen')).toLocaleString(H() ? 'hi-IN' : 'en-IN') : '—';
+    const amt = v('#fAmt') ? '₹' + Number(v('#fAmt').replace(/\D/g, '')).toLocaleString('en-IN') : '—';
+    const t = H()
+      ? `विषय: साइबर ठगी की शिकायत (${v('#fType')})\n\nमहोदय/महोदया,\nमैं साइबर ठगी की शिकायत दर्ज करना चाहता/चाहती हूँ।\n\n• ठगी का प्रकार: ${v('#fType')}\n• तारीख़ और समय: ${when}\n• गई रक़म: ${amt}\n• ट्रांज़ैक्शन / UTR ID: ${v('#fTxn') || '—'}\n• ठग का नंबर / UPI ID / वेबसाइट: ${v('#fWho') || '—'}\n\nक्या हुआ:\n${v('#fWhat') || '—'}\n\nकृपया इस ट्रांज़ैक्शन की रक़म रोकने (फ़्रीज़ करने) और ज़रूरी कार्रवाई करने की कृपा करें। मेरे पास स्क्रीनशॉट और बैंक SMS सबूत के रूप में हैं।\n\nनाम: ____________\nमोबाइल: ____________`
+      : `Subject: Cyber fraud complaint (${v('#fType')})\n\nSir / Madam,\nI want to report a cyber fraud.\n\n• Type of fraud: ${v('#fType')}\n• Date and time: ${when}\n• Amount lost: ${amt}\n• Transaction / UTR ID: ${v('#fTxn') || '—'}\n• Fraudster's phone / UPI ID / website: ${v('#fWho') || '—'}\n\nWhat happened:\n${v('#fWhat') || '—'}\n\nPlease freeze the transferred amount and take the necessary action. I have screenshots and the bank SMS as evidence.\n\nName: ____________\nMobile: ____________`;
+    $('#cmpText').textContent = t; $('#cmpOut').hidden = false; FX.sfx('pop');
+    $('#cmpOut').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  $('#cmpCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#cmpText').textContent); toast(tx('Copied', 'कॉपी हुआ')); } catch (e) { toast('✕'); } };
+  $('#cmpSpeak').onclick = () => speak($('#cmpText').textContent);
+  $('#cmpShare').onclick = () => { const t = $('#cmpText').textContent; navigator.share ? navigator.share({ text: t }).catch(() => { }) : window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); };
+  $('#cmpPrint').onclick = () => print();
+
+  /* ---------- Scam Library ---------- */
+  function renderLib() {
+    const q = ($('#learnSearch').value || '').toLowerCase();
+    const L = H() ? 'hi' : 'en';
+    $('#lib').innerHTML = RK.LIBRARY.filter(x => !q || JSON.stringify(x.en).toLowerCase().includes(q) || JSON.stringify(x.hi).includes(q))
+      .map(x => `<button class="lcard" style="--c:${x.color}" data-id="${x.id}"><span class="li">${x.icon}</span><b>${esc(x[L].t)}</b><p>${esc(x[L].s)}</p><span class="more-l">${tx('How it works →', 'कैसे होती है →')}</span></button>`).join('');
+    $$('#lib .lcard').forEach(b => b.onclick = () => openLib(b.dataset.id));
+  }
+  function openLib(id) {
+    const x = RK.LIBRARY.find(y => y.id === id), d = x[H() ? 'hi' : 'en'];
+    $('#modalBody').innerHTML = `<span style="font-size:42px">${x.icon}</span><h3>${esc(d.t)}</h3><p style="color:var(--mute)">${esc(d.s)}</p>
+      <h4>${tx('How it works', 'यह कैसे होती है')}</h4><p>${esc(d.how)}</p>
+      <h4>${tx('Red flags', 'ख़तरे के संकेत')}</h4><ul class="fl">${d.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+      <h4>${tx('What to do', 'क्या करें')}</h4><ul class="ac">${d.act.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+      <div class="v-actions"><button class="btn primary" id="mSpeak"><svg><use href="#i-speak"/></svg>${tx('Read aloud', 'बोलकर सुनाएँ')}</button>
+      ${x.demo ? `<button class="btn ghost" id="mDemo">▶ ${tx('See Rakshak catch it', 'रक्षक को पकड़ते देखें')}</button>` : ''}</div>`;
+    $('#modal').hidden = false; FX.sfx('pop');
+    $('#mSpeak').onclick = () => speak(`${d.t}. ${d.how} ${d.flags.join('. ')}. ${d.act.join(' ')}`);
+    if ($('#mDemo')) $('#mDemo').onclick = () => {
+      closeModal();
+      if (RK.CALLS[x.demo]) { RKApp.go('call'); setTimeout(() => RKApp.playCall(x.demo), 400); }
+      else if (RK.MESSAGES[x.demo]) { RKApp.go('check'); const m = $('#msgIn'); m.value = RK.MESSAGES[x.demo].text; m.dispatchEvent(new Event('input')); setTimeout(() => $('#checkBtn').click(), 500); }
+    };
+  }
+  function closeModal() { $('#modal').hidden = true; LL.stopSpeak(); }
+  $('#modal').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+  $('#learnSearch').addEventListener('input', renderLib);
+
+  /* ---------- SDG impact ---------- */
+  const AVG_LOSS = 22845e7 / 3640000; // ₹ lost per complaint, I4C 2024 (≈ ₹62,800)
+  const fmtL = v => v >= 1e7 ? '₹' + (v / 1e7).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' Cr' : '₹' + Math.round(v).toLocaleString('en-IN');
+  function renderImpact() {
+    const L = H() ? 'hi' : 'en';
+    $('#sdgs').innerHTML = RK.SDGS.map(s => `<div class="sdg" style="--c:${s.color}" data-reveal><span class="n">${s.n}</span><b>${esc(s[L][0])}</b><p>${esc(s[L][1])}</p></div>`).join('');
+    FX.reveal($('#s-impact')); calc();
+    const log = JSON.parse(localStorage.getItem('rk.log') || '[]');
+    FX.count($('#miChecks'), log.length); FX.count($('#miBlocked'), log.filter(x => x.level === 'danger').length);
+    FX.count($('#miMoney'), log.reduce((a, x) => a + (x.money || 0), 0), 1200, v => '₹' + Math.round(v).toLocaleString('en-IN'));
+  }
+  function calc() {
+    const users = Math.round(Math.pow(10, +$('#cUsers').value)), rate = +$('#cRate').value / 100, stop = +$('#cStop').value / 100;
+    $('#cUsersV').textContent = users.toLocaleString('en-IN'); $('#cRateV').textContent = (rate * 100) + '%'; $('#cStopV').textContent = Math.round(stop * 100) + '%';
+    $('#cOut').textContent = fmtL(users * rate * stop * AVG_LOSS);
+    $('#cNote').textContent = tx(`Uses the average reported loss per complaint in India: ≈ ₹${Math.round(AVG_LOSS).toLocaleString('en-IN')} (I4C, 2024).`, `भारत में प्रति शिकायत औसत नुकसान: ≈ ₹${Math.round(AVG_LOSS).toLocaleString('en-IN')} (I4C, 2024)।`);
+  }
+  ['#cUsers', '#cRate', '#cStop'].forEach(id => $(id).addEventListener('input', calc));
+
+  /* ---------- share warning image ---------- */
+  function shareCard() {
+    const r = window.RKApp && RKApp.last && RKApp.last(); if (!r) return;
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
+    const col = { danger: '#e11d48', careful: '#d97706', safe: '#0e9f6e' }[r.level];
+    const g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, col); g.addColorStop(1, '#1e1b4b'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(900, 220, 260, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.font = '800 54px "Plus Jakarta Sans", sans-serif'; x.fillText('🛡️ Rakshak', 80, 130);
+    const lvl = { danger: tx('⛔ DANGER: SCAM ALERT', '⛔ ख़तरा: ठगी चेतावनी'), careful: tx('⚠️ BE CAREFUL', '⚠️ सावधान रहें'), safe: tx('✅ LOOKS SAFE', '✅ सुरक्षित लगता है') }[r.level];
+    x.font = '800 66px "Plus Jakarta Sans", sans-serif'; x.fillText(lvl, 80, 300);
+    const title = document.getElementById('vTitle') ? document.getElementById('vTitle').textContent : '';
+    const wrap = (t, y, size, lh, max = 920) => { x.font = `700 ${size}px "Plus Jakarta Sans", "Hind", sans-serif`; let line = ''; for (const w of t.split(' ')) { const tt = line ? line + ' ' + w : w; if (x.measureText(tt).width > max && line) { x.fillText(line, 80, y); y += lh; line = w; } else line = tt; } x.fillText(line, 80, y); return y + lh; };
+    let y = wrap(title, 420, 58, 70);
+    x.font = '800 200px "Plus Jakarta Sans", sans-serif'; x.fillText(String(r.score != null && r.kind !== 'label' ? r.score : r.gaugeValue), 80, y + 170);
+    x.font = '700 40px sans-serif'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('/100 ' + tx('risk', 'ख़तरा'), 80 + x.measureText('000').width * 3.2, y + 170);
+    y += 260; x.fillStyle = '#fff';
+    (r.tactics || []).slice(0, 4).forEach(t => { y = wrap('• ' + (RK.TACTICS[t.id][H() ? 'hi' : 'en']), y, 44, 64); });
+    x.fillStyle = 'rgba(255,255,255,.15)'; x.fillRect(0, 1150, 1080, 200);
+    x.fillStyle = '#fff'; x.font = '800 44px sans-serif'; x.fillText(tx('Scammed? Call 1930', 'ठगी हुई? 1930 पर कॉल करें'), 80, 1235);
+    x.font = '600 34px sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'saharshkumar7.github.io/RAKSHAK', 80, 1295);
+    c.toBlob(async b => {
+      const file = new File([b], 'rakshak-warning.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Rakshak' }); return; } catch (e) { } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'rakshak-warning.png'; a.click(); toast(tx('Warning image saved. Share it in your family group!', 'चेतावनी फ़ोटो सेव हुई। परिवार ग्रुप में शेयर करें!'));
+    }, 'image/png');
+  }
+  new MutationObserver(() => {
+    const va = $('#result .v-actions'); if (!va || va.querySelector('.share-img')) return;
+    const b = document.createElement('button'); b.className = 'btn ghost share-img'; b.innerHTML = `<svg><use href="#i-image"/></svg><span>${tx('Share warning image', 'चेतावनी फ़ोटो शेयर करें')}</span>`;
+    b.onclick = shareCard; va.appendChild(b);
+  }).observe($('#result'), { childList: true });
+
+  /* ---------- install ---------- */
+  let deferred = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+  $('#installBtn').onclick = async () => {
+    if (deferred) { deferred.prompt(); deferred = null; return; }
+    window.open('https://github.com/saharshkumar7/RAKSHAK/releases/latest', '_blank', 'noopener');
+  };
+
+  /* ---------- screen hooks + language ---------- */
+  function onScreen() {
+    const s = (location.hash || '#home').slice(1);
+    if (s === 'sos') renderSOS(); else if (s === 'learn') renderLib(); else if (s === 'impact') renderImpact(); else if (s === 'home') showTip();
+  }
+  const origGo = RKApp.go; RKApp.go = (n, o) => { origGo(n, o); onScreen(); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-go]')) setTimeout(onScreen, 30); });
+  $('#langBtn').addEventListener('click', () => setTimeout(() => {
+    $$('[data-i]').forEach(el => { const k = el.dataset.i; if (el.dataset.en != null) el.textContent = H() && RK.HI[k] ? RK.HI[k] : el.dataset.en; });
+    $$('[data-ph]').forEach(el => { if (el.dataset.phEn == null) el.dataset.phEn = el.placeholder; el.placeholder = H() && RK.HI[el.dataset.ph] ? RK.HI[el.dataset.ph] : el.dataset.phEn; });
+    showTip(); onScreen();
+  }, 20));
+  addEventListener('hashchange', onScreen);
+  if (H()) $$('[data-i]').forEach(el => { const k = el.dataset.i; if (RK.HI[k]) el.textContent = RK.HI[k]; });
+  showTip(); setTimeout(onScreen, 300);
+})();

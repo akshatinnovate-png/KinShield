@@ -8,12 +8,20 @@
   const FX = window.FX = {};
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   FX.lite = reduce || localStorage.getItem('rk.lite') === '1';
-  const MOODS = {
+  const DARK = {
     calm:    { c1: [0.13, 0.89, 1.0], c2: [0.49, 0.36, 1.0], c3: [0.95, 0.40, 1.0] },
     careful: { c1: [1.0, 0.70, 0.23], c2: [1.0, 0.45, 0.20], c3: [1.0, 0.85, 0.40] },
     danger:  { c1: [1.0, 0.18, 0.39], c2: [0.75, 0.05, 0.25], c3: [1.0, 0.42, 0.20] },
     safe:    { c1: [0.18, 1.0, 0.70], c2: [0.13, 0.75, 1.0], c3: [0.55, 1.0, 0.85] }
   };
+  const LIGHT = {
+    calm:    { c1: [0.42, 0.45, 1.0], c2: [1.0, 0.72, 0.50], c3: [0.45, 0.90, 0.85] },
+    careful: { c1: [1.0, 0.78, 0.35], c2: [1.0, 0.60, 0.35], c3: [1.0, 0.88, 0.55] },
+    danger:  { c1: [1.0, 0.35, 0.45], c2: [1.0, 0.50, 0.40], c3: [1.0, 0.62, 0.55] },
+    safe:    { c1: [0.35, 0.88, 0.65], c2: [0.45, 0.80, 1.0], c3: [0.60, 0.95, 0.80] }
+  };
+  FX.light = !document.documentElement.classList.contains('dark');
+  let MOODS = FX.light ? LIGHT : DARK;
   const cur = { c1: [...MOODS.calm.c1], c2: [...MOODS.calm.c2], c3: [...MOODS.calm.c3] };
   let target = MOODS.calm, pulse = 0, mood = 'calm';
   const mouse = { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0 };
@@ -26,13 +34,14 @@
     if (m !== 'calm') pulse = 1;
   };
   FX.mood = () => mood;
+  FX.setTheme = function (light) { FX.light = light; MOODS = light ? LIGHT : DARK; target = MOODS[mood] || MOODS.calm; };
 
   /* ---------------- WebGL aurora ---------------- */
   const bg = document.getElementById('bg');
   let gl = null, prog = null, U = {};
   const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FS = `precision mediump float;
-uniform vec2 r;uniform float t;uniform vec2 m;uniform vec3 c1,c2,c3;uniform float pu;
+uniform vec2 r;uniform float t;uniform vec2 m;uniform vec3 c1,c2,c3;uniform float pu;uniform float lt;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
@@ -41,12 +50,24 @@ void main(){
  vec2 q=vec2(fbm(p*1.5+T),fbm(p*1.5-T+3.1));
  vec2 w=vec2(fbm(p*1.9+q*1.9+vec2(T*1.3,-T)),fbm(p*1.9+q*1.9+vec2(-T,T*.7)+5.2));
  float f=fbm(p*1.3+w*1.7);
+ float md=length(p-m);
+ if(lt>.5){
+  vec3 L=vec3(.969,.961,.945);vec3 A=mix(L,c1,.55),B=mix(L,c2,.6),C=mix(L,c3,.5);
+  vec3 cl=L;
+  cl=mix(cl,A,smoothstep(.32,.92,f)*.62*(.35+.65*uv.y));
+  cl=mix(cl,B,smoothstep(.42,1.,w.x)*.5*(1.-uv.y*.45));
+  cl=mix(cl,C,smoothstep(.5,1.,q.y)*.42);
+  cl+=(A-L)*.22/(md*md*4.+.7);
+  cl=mix(cl,L,.25*pow(length(uv-.5)*1.3,2.));
+  cl+=pu*(c1-L)*.08;
+  cl+=(h(gl_FragCoord.xy+fract(t)*91.)-.5)*.012;
+  gl_FragColor=vec4(cl,1.);return;}
  vec3 col=vec3(.010,.016,.040);
  float band=smoothstep(.30,.95,f)*(.35+.65*uv.y);
  col=mix(col,c1*.85,band*.50);
  col=mix(col,c2*.9,smoothstep(.45,1.,w.x)*.42*(.3+uv.y));
  col+=c3*pow(smoothstep(.55,1.,f),3.)*.55;
- float md=length(p-m);col+=c1*.045/(md*md*5.+.35);
+ col+=c1*.045/(md*md*5.+.35);
  vec2 g=vec2(p.x/(1.25-uv.y*.6),p.y)*16.;vec2 gr=abs(fract(g)-.5);
  float ln=smoothstep(.47,.5,max(gr.x,gr.y));col+=c1*ln*.045*(1.-uv.y)*(1.-uv.y);
  col*=1.-.6*pow(length(uv-.5)*1.25,2.);
@@ -64,7 +85,7 @@ void main(){
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      ['r', 't', 'm', 'c1', 'c2', 'c3', 'pu'].forEach(k => (U[k] = gl.getUniformLocation(prog, k)));
+      ['r', 't', 'm', 'c1', 'c2', 'c3', 'pu', 'lt'].forEach(k => (U[k] = gl.getUniformLocation(prog, k)));
       return true;
     } catch (e) { console.warn('WebGL off:', e.message); gl = null; return false; }
   }
@@ -113,11 +134,11 @@ void main(){
     mouse.ny += ((H / 2 - mouse.y) / H - mouse.ny) * 0.05;
     if (gl) {
       gl.uniform2f(U.r, bg.width, bg.height); gl.uniform1f(U.t, t); gl.uniform2f(U.m, mouse.nx, mouse.ny);
-      gl.uniform3fv(U.c1, cur.c1); gl.uniform3fv(U.c2, cur.c2); gl.uniform3fv(U.c3, cur.c3); gl.uniform1f(U.pu, pulse);
+      gl.uniform3fv(U.c1, cur.c1); gl.uniform3fv(U.c2, cur.c2); gl.uniform3fv(U.c3, cur.c3); gl.uniform1f(U.pu, pulse); gl.uniform1f(U.lt, FX.light ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     cx.clearRect(0, 0, W, H);
-    const col = rgb(cur.c1);
+    const col = rgb(FX.light ? cur.c1.map(v => v * 0.5) : cur.c1), aK = FX.light ? 0.45 : 1;
     // constellation
     for (const d of dots) {
       d.x += d.vx; d.y += d.vy;
@@ -125,7 +146,7 @@ void main(){
       if (dist < 160) { d.x -= dx / dist * 0.4; d.y -= dy / dist * 0.4; }
       if (d.y < -10) { d.y = H + 10; d.x = Math.random() * W; }
       if (d.x < -10) d.x = W + 10; if (d.x > W + 10) d.x = -10;
-      cx.fillStyle = `rgba(${col},${d.a})`;
+      cx.fillStyle = `rgba(${col},${d.a * aK})`;
       cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 6.283); cx.fill();
     }
     cx.lineWidth = 0.6;
@@ -133,10 +154,10 @@ void main(){
       const a = dots[i];
       for (let j = i + 1; j < dots.length; j++) {
         const b = dots[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
-        if (d2 < 11000) { cx.strokeStyle = `rgba(${col},${0.16 * (1 - d2 / 11000)})`; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); }
+        if (d2 < 11000) { cx.strokeStyle = `rgba(${col},${0.16 * aK * (1 - d2 / 11000)})`; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); }
       }
       const mx = a.x - mouse.x, my = a.y - mouse.y, m2 = mx * mx + my * my;
-      if (m2 < 30000) { cx.strokeStyle = `rgba(${col},${0.35 * (1 - m2 / 30000)})`; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(mouse.x, mouse.y); cx.stroke(); }
+      if (m2 < 30000) { cx.strokeStyle = `rgba(${col},${0.35 * aK * (1 - m2 / 30000)})`; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(mouse.x, mouse.y); cx.stroke(); }
     }
     // shock rings
     for (let i = rings.length - 1; i >= 0; i--) {

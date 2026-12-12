@@ -340,13 +340,13 @@
       call.level += (lvl - call.level) * 0.2;
       call.shown += (call.score - call.shown) * 0.08;
       const risk = call.shown / 100;
-      const col = risk >= 0.6 ? [255, 46, 99] : risk >= 0.28 ? [255, 197, 61] : [34, 228, 255];
+      const col = risk >= 0.6 ? [225, 29, 72] : risk >= 0.28 ? [217, 119, 6] : (FX.light ? [67, 56, 202] : [139, 147, 255]);
       const c = `rgb(${col})`, cx0 = w / 2, cy0 = h / 2, R = w * 0.3;
       // outer arc segments (risk)
       const segs = 48;
       for (let i = 0; i < segs; i++) {
         const a0 = -Math.PI / 2 + (i / segs) * Math.PI * 2, on = i / segs < risk;
-        ox.strokeStyle = on ? c : 'rgba(255,255,255,.08)'; ox.lineWidth = 5; ox.shadowColor = c; ox.shadowBlur = on ? 12 : 0;
+        ox.strokeStyle = on ? c : (FX.light ? 'rgba(20,23,43,.08)' : 'rgba(255,255,255,.08)'); ox.lineWidth = 5; ox.shadowColor = c; ox.shadowBlur = on ? 12 : 0;
         ox.beginPath(); ox.arc(cx0, cy0, w * 0.46, a0 + 0.02, a0 + Math.PI * 2 / segs - 0.02); ox.stroke();
       }
       ox.shadowBlur = 0;
@@ -848,5 +848,5 @@
     else if (d) setTimeout(() => runScan(makeDemo(d)), 400);
   });
   addEventListener('hashchange', () => go(location.hash.slice(1)));
-  window.RKApp = { go, showResult, playCall, runScan, makeDemo };
+  window.RKApp = { go, showResult, playCall, runScan, makeDemo, last: () => lastRes };
 })();
