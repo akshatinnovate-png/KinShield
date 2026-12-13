@@ -6,6 +6,7 @@
 
 **Know before you trust.** A free AI shield that runs on any phone. It:
 
+- ⚡ **Real time everywhere**: live call listening on the website, Android app and Windows app; live camera that reads messages, QR codes and labels as you point; live scam alerts from Indian news, refreshed every 6 hours.
 - 📞 **Call Shield**: listens to a call on speaker and flags scam tactics live (digital arrest, fake KYC, fake emergency), then sounds a full-screen alarm.
 - 💬 **Message & Link X-ray**: shows risk while you type. Finds look-alike and phishing links, highlights every scam phrase, and explains why.
 - 📲 **UPI QR X-ray**: catches the "scan to *receive* money" trap and fake "refund desk" payees.

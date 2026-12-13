@@ -6,10 +6,10 @@ cd "$(dirname "$0")"
 BT=$(ls -d android-sdk/bt/*/ | head -1); PF=$(ls -d android-sdk/pf/*/ | head -1)
 JAR="$PF/android.jar"; OUT=android/build
 rm -rf $OUT && mkdir -p $OUT/gen $OUT/classes $OUT/dex $OUT/assets/www
-cp -r ../rakshak/index.html ../rakshak/manifest.webmanifest ../rakshak/sw.js ../rakshak/assets ../rakshak/css ../rakshak/js $OUT/assets/www/
+SRC=${SRC:-../rakshak}; cp -r $SRC/index.html $SRC/manifest.webmanifest $SRC/sw.js $SRC/assets $SRC/css $SRC/js $OUT/assets/www/
 "$BT/aapt2" compile --dir android/res -o $OUT/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A $OUT/assets --min-sdk-version 24 --target-sdk-version 36 \
-  --version-code 1 --version-name 1.0.0 --java $OUT/gen -o $OUT/unsigned.apk $OUT/res.zip
+  --version-code 3 --version-name 2.1.0 --java $OUT/gen -o $OUT/unsigned.apk $OUT/res.zip
 javac --release 11 -nowarn -classpath "$JAR" -d $OUT/classes $(find android/src $OUT/gen -name '*.java') 2>&1 | grep -v "warning" || true
 "$BT/d8.bat" --release --min-api 24 --lib "$JAR" --output $OUT/dex $(find $OUT/classes -name '*.class')
 cp $OUT/unsigned.apk $OUT/with-dex.apk

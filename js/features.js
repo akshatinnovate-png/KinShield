@@ -9,7 +9,7 @@
   const speak = t => { LL.voice.slow = root.classList.contains('senior'); LL.speak(t, H() ? 'hi' : 'en'); };
 
   Object.assign(RK.HI, {
-    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
+    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', alTitle: 'पूरे भारत से लाइव ठगी अलर्ट', alLoading: 'ताज़ा अलर्ट लोड हो रहे हैं…', alMore: 'और अलर्ट दिखाएँ', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
     heroSub: 'किसी भी कॉल, मैसेज, लिंक, QR कोड या दवा को सेकंडों में जाँचें। रक्षक साफ़ और बोलकर बताता है: सुरक्षित, सावधान या ख़तरा।', t1: 'कुछ भी फ़ोन से बाहर नहीं जाता',
     aCall: 'कॉल जाँचें', aCallP: 'कॉल स्पीकर पर रखें। रक्षक सुनकर चेतावनी देता है।', aScan: 'फ़ोटो या QR स्कैन करें', aScanP: 'QR कोड, स्क्रीनशॉट, दवा और खाने के लेबल।', aCheck: 'मैसेज जाँचें', aCheckP: 'SMS, WhatsApp फ़ॉरवर्ड या लिंक पेस्ट करें।',
     aSos: 'मेरे साथ ठगी हुई', aSosP: 'अभी मदद पाएँ: पहले घंटे में क्या करें।', tipLbl: 'आज की सुरक्षा सलाह', mDemo: 'ठगी कॉल रुकते देखें', mQuiz: 'ठगी या सही? क्विज़', mLearn: 'स्कैम लाइब्रेरी', mLog: 'परिवार और इतिहास', mImpact: 'हमारा SDG प्रभाव', mInstall: 'ऐप इंस्टॉल करें',
@@ -160,6 +160,40 @@
     window.open('https://github.com/saharshkumar7/rakshak-sdg/releases/latest', '_blank', 'noopener');
   };
 
+  /* ---------- live scam alerts feed ---------- */
+  const ALERT_URLS = ['https://saharshkumar7.github.io/rakshak-sdg/data/alerts.json', 'data/alerts.json'];
+  const TYPE_ICON = { arrest: '🚔', qr: '📲', kyc: '🏦', job: '💼', invest: '📈', otp: '🔑', family: '🆘', lottery: '🎁', loan: '💳', shop: '🛒', other: '⚠️' };
+  let alerts = null, alShow = 5;
+  const ago = iso => {
+    const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    if (m < 60) return tx(m + ' min ago', m + ' मिनट पहले');
+    const h = Math.round(m / 60); if (h < 24) return tx(h + ' h ago', h + ' घंटे पहले');
+    const d = Math.round(h / 24); return tx(d + (d === 1 ? ' day ago' : ' days ago'), d + ' दिन पहले');
+  };
+  async function loadAlerts() {
+    for (const u of ALERT_URLS) {
+      try {
+        const r = await fetch(u + (u.startsWith('http') ? '?t=' + Math.floor(Date.now() / 6e5) : ''), { cache: 'no-store' });
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j && j.items && j.items.length) { alerts = j; localStorage.setItem('rk.alerts', JSON.stringify(j)); break; }
+      } catch (e) { /* try next */ }
+    }
+    if (!alerts) { try { alerts = JSON.parse(localStorage.getItem('rk.alerts')); } catch (e) { } }
+    renderAlerts();
+  }
+  function renderAlerts() {
+    const box = $('#alList'); if (!box) return;
+    if (!alerts || !alerts.items) { box.innerHTML = `<p class="hint">${tx('Alerts need internet. Showing nothing offline yet.', 'अलर्ट के लिए इंटरनेट चाहिए।')}</p>`; return; }
+    const pref = H() ? 'hi' : 'en';
+    const list = [...alerts.items].sort((a, b) => (b.lang === pref) - (a.lang === pref) || Date.parse(b.date) - Date.parse(a.date));
+    box.innerHTML = list.slice(0, alShow).map(a => `<a class="al" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer"><span class="al-ico">${TYPE_ICON[a.type] || '⚠️'}</span><span><b>${Date.now() - Date.parse(a.date) < 864e5 ? `<span class="new">${tx('NEW', 'नया')}</span>` : ''}${esc(a.title)}</b><small>${esc(a.source || '')} · ${ago(a.date)}</small></span></a>`).join('');
+    $('#alUpd').textContent = tx('Updated ', 'अपडेट: ') + ago(alerts.updated);
+    $('#alMore').hidden = alShow >= list.length;
+  }
+  $('#alMore').onclick = () => { alShow += 8; renderAlerts(); };
+  loadAlerts(); setInterval(loadAlerts, 15 * 60000);
+
   /* ---------- screen hooks + language ---------- */
   function onScreen() {
     const s = (location.hash || '#home').slice(1);
@@ -170,7 +204,7 @@
   $('#langBtn').addEventListener('click', () => setTimeout(() => {
     $$('[data-i]').forEach(el => { const k = el.dataset.i; if (el.dataset.en != null) el.textContent = H() && RK.HI[k] ? RK.HI[k] : el.dataset.en; });
     $$('[data-ph]').forEach(el => { if (el.dataset.phEn == null) el.dataset.phEn = el.placeholder; el.placeholder = H() && RK.HI[el.dataset.ph] ? RK.HI[el.dataset.ph] : el.dataset.phEn; });
-    showTip(); onScreen();
+    showTip(); onScreen(); renderAlerts();
   }, 20));
   addEventListener('hashchange', onScreen);
   if (H()) $$('[data-i]').forEach(el => { const k = el.dataset.i; if (RK.HI[k]) el.textContent = RK.HI[k]; });

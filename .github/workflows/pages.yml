@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"   # refresh the live scam alerts every 6 hours
 
 permissions:
   contents: read
@@ -27,7 +29,8 @@ jobs:
       - name: Collect site files
         run: |
           mkdir -p _site
-          cp -r index.html manifest.webmanifest sw.js assets css js _site/
+          cp -r index.html manifest.webmanifest sw.js assets css js data _site/
+          node tools/fetch-alerts.mjs _site/data/alerts.json || echo "alerts fetch failed, using committed copy"
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

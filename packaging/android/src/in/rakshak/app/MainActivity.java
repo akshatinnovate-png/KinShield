@@ -7,6 +7,10 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import org.json.JSONObject;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -31,6 +35,9 @@ public class MainActivity extends Activity {
     private boolean ttsReady = false;
     private PermissionRequest pendingPerm;
     private ValueCallback<Uri[]> fileCb;
+    private SpeechRecognizer sr;
+    private boolean listening = false;
+    private String srLang = "en-IN";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -109,6 +116,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == 8) {
+            if (has(Manifest.permission.RECORD_AUDIO)) beginListening(); else { listening = false; js("onError", "'permission'"); }
+            return;
+        }
         if (code == 7 && pendingPerm != null) {
             ArrayList<String> ok = new ArrayList<>();
             for (String r : pendingPerm.getResources()) {
@@ -132,7 +143,48 @@ public class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
-    @Override protected void onDestroy() { if (tts != null) tts.shutdown(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { listening = false; if (sr != null) sr.destroy(); if (tts != null) tts.shutdown(); web.destroy(); super.onDestroy(); }
+
+    /* ---------- live call listening: Android's built-in speech recogniser, restarted after every sentence ---------- */
+    private void js(String fn, String arg) {
+        runOnUiThread(() -> web.evaluateJavascript("window.RKNativeSR && RKNativeSR." + fn + "(" + arg + ")", null));
+    }
+    private void beginListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { listening = false; js("onError", "'unavailable'"); return; }
+        if (sr == null) {
+            sr = SpeechRecognizer.createSpeechRecognizer(this);
+            sr.setRecognitionListener(new RecognitionListener() {
+                public void onReadyForSpeech(Bundle p) { }
+                public void onBeginningOfSpeech() { }
+                public void onRmsChanged(float db) { js("onLevel", String.valueOf(db)); }
+                public void onBufferReceived(byte[] b) { }
+                public void onEndOfSpeech() { }
+                public void onError(int e) {
+                    if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { listening = false; js("onError", "'permission'"); return; }
+                    restart(e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 600 : 150);
+                }
+                public void onResults(Bundle r) { send(r, true); restart(50); }
+                public void onPartialResults(Bundle r) { send(r, false); }
+                public void onEvent(int t, Bundle p) { }
+            });
+        }
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, srLang);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
+        try { sr.startListening(i); } catch (Exception ex) { restart(800); }
+    }
+    private void send(Bundle r, boolean fin) {
+        java.util.ArrayList<String> m = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        if (m != null && !m.isEmpty() && m.get(0) != null && !m.get(0).isEmpty()) js("onResult", JSONObject.quote(m.get(0)) + "," + fin);
+    }
+    private void restart(long ms) {
+        if (!listening) return;
+        web.postDelayed(() -> { if (listening) beginListening(); }, ms);
+    }
 
     private static String mime(String p) {
         String l = p.toLowerCase(Locale.ROOT);
@@ -159,5 +211,16 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void stop() { if (ttsReady) tts.stop(); }
         @JavascriptInterface public boolean speaking() { return ttsReady && tts.isSpeaking(); }
+        @JavascriptInterface public void startListening(String lang) {
+            runOnUiThread(() -> {
+                srLang = lang != null && lang.startsWith("hi") ? "hi-IN" : "en-IN";
+                listening = true;
+                if (has(Manifest.permission.RECORD_AUDIO)) beginListening();
+                else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 8);
+            });
+        }
+        @JavascriptInterface public void stopListening() {
+            runOnUiThread(() -> { listening = false; if (sr != null) { sr.cancel(); } });
+        }
     }
 }

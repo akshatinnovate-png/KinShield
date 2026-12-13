@@ -336,6 +336,7 @@
       ox.setTransform(D, 0, 0, D, 0, 0); ox.clearRect(0, 0, w, h);
       let lvl = 0;
       if (call.analyser) { call.analyser.getByteTimeDomainData(data); let s = 0; for (const v of data) s += Math.abs(v - 128); lvl = Math.min(1, s / data.length / 25); }
+      else if (call.extLevel) lvl = call.extLevel;
       else if (call.talking) lvl = 0.35 + 0.35 * Math.abs(Math.sin(t / 90)) * Math.random();
       call.level += (lvl - call.level) * 0.2;
       call.shown += (call.score - call.shown) * 0.08;
@@ -484,43 +485,70 @@
 
   // live microphone
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ANDROID = window.RakshakNative && typeof window.RakshakNative.startListening === 'function' ? window.RakshakNative : null;
+  const DESKTOP = window.RakshakDesktop || null;
+  let interimB = null;
+  // one handler for every engine: text arrives as interim (still speaking) or final (sentence done)
+  function onHeard(t, isFinal) {
+    t = (t || '').trim(); if (!t || !call.active || call.mode !== 'live') return;
+    if (isFinal) {
+      if (interimB) { interimB.remove(); interimB = null; }
+      const b = addBubble('c', esc(t)); call.text += ' ' + t; evaluateCall(t, b);
+    } else {
+      if (!interimB) interimB = addBubble('c', '', true);
+      interimB.querySelector('.bt').textContent = t;
+      const peek = RK.analyzeText(call.text + ' ' + t, 'call'); call.score = Math.max(call.score, peek.score);
+    }
+  }
+  window.RKNativeSR = {
+    onResult: (t, f) => onHeard(t, !!f),
+    onLevel: v => { call.extLevel = Math.max(0, Math.min(1, (v + 2) / 12)); },
+    onError: m => { if (m === 'permission') { toast(S('micDenied'), 4000); endCall(false); } }
+  };
+  if (DESKTOP && DESKTOP.onResult) DESKTOP.onResult((t, f) => onHeard(t, f));
   $('#micBtn').onclick = async () => {
     if (call.mode === 'live' && call.active) { endCall(true); return; }
-    if (!SR) { toast(S('noSR'), 4000); return; }
-    resetCall(L() === 'hi' ? 'लाइव कॉल' : 'Live call', $('#recLang').value === 'hi-IN' ? 'हिंदी' : 'English');
-    call.mode = 'live';
-    try {
-      call.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const a = FX.audioCtx(); if (a) { const src = a.createMediaStreamSource(call.stream); call.analyser = a.createAnalyser(); call.analyser.fftSize = 512; src.connect(call.analyser); }
-    } catch (e) { toast(S('micDenied'), 4000); call.active = false; return; }
-    const rec = new SR(); call.rec = rec;
-    rec.lang = $('#recLang').value; rec.continuous = true; rec.interimResults = true;
-    let interimB = null;
-    rec.onresult = ev => {
-      let interim = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const t = ev.results[i][0].transcript.trim(); if (!t) continue;
-        if (ev.results[i].isFinal) {
-          if (interimB) { interimB.remove(); interimB = null; }
-          const b = addBubble('c', esc(t)); call.text += ' ' + t; evaluateCall(t, b);
-        } else interim += t + ' ';
-      }
-      if (interim) {
-        if (!interimB) interimB = addBubble('c', '', true);
-        interimB.querySelector('.bt').textContent = interim;
-        const peek = RK.analyzeText(call.text + ' ' + interim, 'call'); call.score = Math.max(call.score, peek.score);
-      }
-    };
-    rec.onerror = e => { if (e.error === 'not-allowed') toast(S('micDenied'), 4000); };
-    rec.onend = () => { if (call.active && call.mode === 'live' && call.rec === rec) try { rec.start(); } catch (e) { } };
-    rec.start();
+    const lang = $('#recLang').value;
+    if (!ANDROID && !DESKTOP && !SR) { toast(S('noSR'), 4000); return; }
+    if (DESKTOP && lang === 'hi-IN') {
+      toast(L() === 'hi' ? 'हिंदी में लाइव सुनने के लिए Chrome खुल रहा है…' : 'Opening Chrome for live Hindi listening…', 4000);
+      DESKTOP.openExternal('https://saharshkumar7.github.io/rakshak-sdg/#call'); return;
+    }
+    resetCall(L() === 'hi' ? 'लाइव कॉल' : 'Live call', lang === 'hi-IN' ? 'हिंदी' : 'English');
+    call.mode = 'live'; call.extLevel = 0; interimB = null;
+    if (!ANDROID) { // Android's recogniser needs the mic to itself; elsewhere also draw the live waveform
+      try {
+        call.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const a = FX.audioCtx(); if (a) { const src = a.createMediaStreamSource(call.stream); call.analyser = a.createAnalyser(); call.analyser.fftSize = 512; src.connect(call.analyser); }
+      } catch (e) { if (!DESKTOP) { toast(S('micDenied'), 4000); call.active = false; return; } }
+    }
+    if (ANDROID) { ANDROID.startListening(lang); call.rec = { stop: () => ANDROID.stopListening() }; }
+    else if (DESKTOP) {
+      const ok = await DESKTOP.startListening(lang);
+      if (!ok) { toast(L() === 'hi' ? 'इस कंप्यूटर पर वाक् पहचान नहीं मिली' : 'Speech recognition is not available on this PC', 4000); endCall(false); return; }
+      call.rec = { stop: () => DESKTOP.stopListening() };
+    } else {
+      const rec = new SR(); call.rec = rec;
+      rec.lang = lang; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = ev => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const t = ev.results[i][0].transcript.trim(); if (!t) continue;
+          if (ev.results[i].isFinal) onHeard(t, true); else interim += t + ' ';
+        }
+        if (interim) onHeard(interim, false);
+      };
+      rec.onerror = e => { if (e.error === 'not-allowed') toast(S('micDenied'), 4000); };
+      rec.onend = () => { if (call.active && call.mode === 'live' && call.rec === rec) try { rec.start(); } catch (e) { } };
+      rec.start();
+    }
     $('#recDot').classList.add('on');
     $('#micBtn span').textContent = L() === 'hi' ? 'सुनना बंद करें' : 'Stop listening';
   };
   function stopListening() {
     if (call.rec) { const r = call.rec; call.rec = null; try { r.stop(); } catch (e) { } }
     if (call.stream) { call.stream.getTracks().forEach(t => t.stop()); call.stream = null; }
-    call.analyser = null;
+    call.analyser = null; call.extLevel = 0;
     const s = $('#micBtn span'); if (s) s.textContent = L() === 'hi' ? (RK.HI.listen) : 'Listen live';
   }
 
@@ -553,15 +581,53 @@
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
       video.srcObject = stream; await video.play();
       vp.classList.remove('still'); $('#vpEmpty').hidden = true; $('#snapBtn').disabled = false;
-      qrLoop = setInterval(async () => {
-        if (busy || !stream || video.readyState < 2) return;
-        const code = await findQR(LL.snapshot(video, 900));
-        if (code && !busy) { const c = LL.snapshot(video); c._qr = code; runScan(c); }
-      }, 700);
+      liveStart();
     } catch (e) { toast(S('camErr'), 3500); }
   }
+  /* ---- LIVE camera: reads whatever is in front of the lens, continuously ---- */
+  const hud = $('#liveHud'); let camT = null, liveRes = null, liveGen = 0;
+  const hi = () => L() === 'hi';
+  function liveStart() {
+    const g = ++liveGen; liveRes = null;
+    hud.hidden = false; hud.className = 'live-hud'; hud.innerHTML = `<div class="lh-top"><span class="lh-dot"></span>${hi() ? 'लाइव' : 'LIVE'}</div><b class="lh-title">${hi() ? 'कैमरा किसी मैसेज, QR या लेबल की ओर करें' : 'Point at a message, QR code or label'}</b>`;
+    const tick = async () => {
+      if (g !== liveGen || !stream) return;
+      if (!busy && cur === 'scan' && video.readyState >= 2) {
+        try {
+          const snap = LL.snapshot(video, 1280);
+          const code = await findQR(snap);
+          if (g !== liveGen) return;
+          if (code && !busy) { const c = LL.snapshot(video); c._qr = code; runScan(c); return; }
+          if (window.Tesseract) {
+            const { text } = await LL.ocr.read(snap, '11');
+            if (g !== liveGen || busy) return;
+            liveUpdate(text || '');
+          } else hud.querySelector('.lh-title').textContent = hi() ? 'लाइव पढ़ने के लिए पहली बार इंटरनेट चाहिए' : 'Live reading needs internet the first time';
+        } catch (e) { /* keep going */ }
+      }
+      if (g === liveGen && stream) camT = setTimeout(tick, 350);
+    };
+    tick();
+  }
+  function liveUpdate(text) {
+    const clean = text.replace(/s+/g, ' ').trim();
+    if (clean.length < 18) { hud.className = 'live-hud'; hud.querySelector('.lh-title').textContent = hi() ? 'पढ़ रहे हैं… कैमरा पास और स्थिर रखें' : 'Reading… hold steady and closer'; return; }
+    const sr = RK.analyzeText(text, 'message'), lr = LL.analyze(text, 'auto');
+    const labelish = lr && lr.useful && ((lr.meds && lr.meds.length) || lr.expiry || (lr.food && lr.food.score != null));
+    const r = sr.score >= 28 || !labelish ? sr : labelResult(lr);
+    liveRes = r;
+    const lv = r.level, score = r.kind === 'label' ? r.gaugeValue : r.score;
+    const title = r.kind === 'label' ? r.title : r.level === 'safe' ? (hi() ? 'ठगी के संकेत नहीं' : 'No scam signs') : tl(RK.TACTICS[r.top].head);
+    const chips = (r.tactics || []).slice(0, 3).map(t => `<span>${RK.TACTICS[t.id].icon} ${esc(tacName(t.id))}</span>`).join('');
+    const prev = hud.dataset.lv; hud.dataset.lv = lv;
+    hud.className = 'live-hud ' + lv;
+    hud.innerHTML = `<div class="lh-top"><span class="lh-dot"></span>${hi() ? 'लाइव' : 'LIVE'} · <b>${esc(S(lv))}</b><em class="mono">${score}</em></div><b class="lh-title">${esc(title)}</b>${chips ? `<div class="lh-chips">${chips}</div>` : ''}<button class="btn sm light" id="lhOpen">${hi() ? 'पूरी रिपोर्ट' : 'Full report'} →</button>`;
+    $('#lhOpen').onclick = () => { if (liveRes) { stopCam(); showResult(liveRes); } };
+    FX.setMood(lv === 'safe' ? 'calm' : lv);
+    if (prev !== lv) { FX.sfx(lv === 'danger' ? 'flag' : 'tick'); if (lv === 'danger') { navigator.vibrate && navigator.vibrate(200); FX.shake(vp, 0.6); } }
+  }
   function stopCam() {
-    clearInterval(qrLoop); qrLoop = null;
+    liveGen++; clearTimeout(camT); hud.hidden = true; delete hud.dataset.lv;
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     $('#vpEmpty').hidden = false; $('#snapBtn').disabled = true;
   }

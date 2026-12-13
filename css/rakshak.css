@@ -15,6 +15,7 @@ html.dark{--bg:#0b0d18;--card:#151829;--card2:#1c2036;--ink:#eef0fb;--mute:#a3a8
 [data-mood=careful]{--accent:var(--warn);--accent2:#f97316}
 [data-mood=safe]{--accent:var(--safe);--accent2:#0ea5e9}
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html{background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-font-smoothing:antialiased}
 html[lang=hi]{--fb:'Hind','Plus Jakarta Sans',sans-serif}
 body{min-height:100vh;overflow-x:hidden;background:var(--bg)}
@@ -429,3 +430,29 @@ html.senior .more{grid-template-columns:repeat(3,1fr)}
 html.lite *{animation-duration:.001s!important;animation-iteration-count:1!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}[data-reveal]{opacity:1}}
 @media print{body *{visibility:hidden}#cmpText,#cmpText *{visibility:visible}#cmpText{position:absolute;left:0;top:0;border:0;max-height:none}}
+
+/* live camera HUD */
+.live-hud{position:absolute;left:16px;right:16px;bottom:16px;z-index:3;padding:14px 16px;border-radius:18px;background:rgba(12,15,28,.78);backdrop-filter:blur(10px);color:#fff;display:flex;flex-direction:column;gap:8px;border:2px solid rgba(255,255,255,.18);transition:border-color .3s,background .3s}
+.live-hud.danger{background:rgba(160,10,45,.86);border-color:#ff5c7f;animation:alarmIn .4s var(--ease)}
+.live-hud.careful{background:rgba(150,80,0,.84);border-color:#ffc53d}
+.live-hud.safe{background:rgba(8,110,74,.84);border-color:#2dffb3}
+.lh-top{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.14em}
+.lh-top em{margin-left:auto;font-style:normal;font-size:22px;letter-spacing:0}
+.lh-dot{width:9px;height:9px;border-radius:50%;background:#ff4d6d;animation:ping 1.2s infinite}
+.lh-title{font-size:19px;line-height:1.3}
+.lh-chips{display:flex;flex-wrap:wrap;gap:6px}.lh-chips span{font-size:12.5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.16)}
+.live-hud .btn{align-self:flex-start}
+
+/* live alerts feed */
+.alerts{padding:18px 20px;margin-top:14px}
+.al-head{display:flex;align-items:center;gap:8px}
+.alerts .panel-title small{font-weight:600;letter-spacing:0;text-transform:none;color:var(--dim)}
+.al-list{display:flex;flex-direction:column}
+.al{display:flex;gap:12px;align-items:flex-start;padding:12px 6px;border-bottom:1px solid var(--line);text-decoration:none;border-radius:10px;transition:background .2s}
+.al:hover{background:var(--card2)}
+.al:last-child{border-bottom:0}
+.al-ico{font-size:20px;width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--card2)}
+.al b{display:block;font-size:15.5px;font-weight:600;line-height:1.4}
+.al small{color:var(--dim);font-size:12.5px}
+.al .new{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:6px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;vertical-align:1px}
+#alMore{margin-top:10px}
