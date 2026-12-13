@@ -94,6 +94,11 @@ RK.PATTERNS = [
   ['credentials', 4.2, "\\b(?:share|tell|send|give|read out|read|enter|provide|confirm|forward)\\b[^.?!\\n]{0,25}\\b(?:otp|o\\.t\\.p|one[ -]time password|upi pin|atm pin|m-?pin|\\bpin\\b|cvv|password|card number|card details|net ?banking (?:id|password|details))", true],
   ['credentials', 4.2, "(?:ओटीपी|otp|पिन|pin)\\s*(?:बताएं|बताइए|बताओ|बता\\s*दो|भेजें|भेजो|शेयर|batao|bataiye|bata do|bata dijiye|bhejo|bhej do|share karo|share kar|daalo|dalo|daaliye)"],
 
+  ['credentials', 3.0, "(?<=(?:otp|code|money|₹|rs\\.?|amount|payment|upi)[^.?!\\n]{0,40})(?:sent|came|went|transferred)[^.?!\\n]{0,40}(?:by|in) mistake"],
+  ['money', 3.0, "(?:sent|transferred|paid|credited)[^.?!\\n]{0,30}(?:₹|rs\\.?|money|amount|\\d{3,})[^.?!\\n]{0,30}(?:by|in) mistake"],
+  ['authority', 1.0, "\b(?:customer (?:care|support|service)|helpdesk|help desk|support team)\b"],
+  ['account', 1.5, "process (?:your |the )?refund|refund (?:is |has been )?(?:pending|ready|initiated|approved)"],
+
   // ---------- remote access ----------
   ['remote', 4.2, "\\b(?:anydesk|any desk|teamviewer|team viewer|quick ?support|rustdesk|airdroid|ultraviewer|screen ?share|share (?:your |the )?screen)\\b|एनीडेस्क"],
   ['remote', 2.8, "\\.apk\\b|install (?:this|the|an?|our) (?:app|application|software)|download (?:this|the|our) (?:app|apk|application)"],

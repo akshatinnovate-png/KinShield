@@ -112,6 +112,7 @@
     if (has('account') && has('link')) s += 1.5;
     if (has('account') && has('urgency')) s += 1;
     if (has('family') && has('money')) s += 1.5;
+    if (has('remote') && (has('account') || has('money') || has('credentials') || has('authority'))) s += 2;
     if (has('urgency') && (has('link') || has('credentials'))) s += 1;
     if (urls.length && urls.every(u => u.official) && !has('credentials') && !has('money') && !has('remote')) s -= 1.5;
     const v = Math.round(100 * (1 - Math.exp(-Math.max(0, s) / 6.2)));

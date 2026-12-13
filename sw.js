@@ -1,5 +1,5 @@
 /* Rakshak service worker: works offline after the first visit */
-const CACHE = 'rakshak-v3';
+const CACHE = 'rakshak-v4';
 const SHELL = ['./', 'index.html', 'css/rakshak.css', 'assets/logo.svg', 'assets/icon.png', 'manifest.webmanifest',
   'js/fx.js', 'js/scam-data.js', 'js/scam-engine.js', 'js/scam-samples.js', 'js/i18n-rk.js', 'js/app.js', 'js/learn-data.js', 'js/features.js',
   'js/engine/data-medicines.js', 'js/engine/data-ingredients.js', 'js/engine/analyzer.js', 'js/engine/i18n.js', 'js/engine/ocr.js', 'js/engine/samples.js'];

@@ -52,7 +52,7 @@
       scrollTo({ top: 0, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
       FX.reveal($('#s-' + name));
     };
-    if (document.startViewTransition && !FX.lite && prev) document.startViewTransition(swap); else swap();
+    if (document.startViewTransition && !FX.lite && prev && !go._vt) { const vt = go._vt = document.startViewTransition(swap); ['ready', 'finished', 'updateCallbackDone'].forEach(k => vt[k] && vt[k].catch(() => { })); vt.finished.finally(() => { go._vt = null; }); } else swap();
     if (name !== 'result' && name !== 'call') FX.setMood('calm');
     if (name === 'home') countStats();
     if (name === 'log') renderLog();
