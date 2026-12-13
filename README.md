@@ -17,6 +17,10 @@ subject to safety floors. Every decision is explained to the bank with ranked re
 ExampleBank, its customers, merchants and agents are **fictional**. No real money moves.
 Models are trained and evaluated on **SYNTHETIC** data (see [docs/DATA.md](docs/DATA.md)).
 
+**Submission materials:** [technical report (PDF, 5 pages)](docs/Sutradhar_Technical_Report.pdf), including the
+results summary table against every success metric, and the [demo video (2:32, MP4)](docs/Sutradhar_Demo.mp4).
+The video's narration is local text-to-speech, and its live clips were recorded from this repository's running app.
+
 ## Run it
 
 Needs Python 3.11+ and Node.js 18+. Rust is optional (`make fast` / `python tasks.py fast`).
