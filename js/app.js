@@ -52,7 +52,7 @@
       scrollTo({ top: 0, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
       FX.reveal($('#s-' + name));
     };
-    if (document.startViewTransition && !FX.lite && prev && !go._vt) { const vt = go._vt = document.startViewTransition(swap); ['ready', 'finished', 'updateCallbackDone'].forEach(k => vt[k] && vt[k].catch(() => { })); vt.finished.finally(() => { go._vt = null; }); } else swap();
+    if (false) { const vt = go._vt = document.startViewTransition(swap); ['ready', 'finished', 'updateCallbackDone'].forEach(k => vt[k] && vt[k].catch(() => { })); vt.finished.finally(() => { go._vt = null; }); } else swap();
     if (name !== 'result' && name !== 'call') FX.setMood('calm');
     if (name === 'home') countStats();
     if (name === 'log') renderLog();
@@ -70,6 +70,7 @@
   /* ================= boot ================= */
   function boot() {
     const el = $('#boot');
+    if (!el) return Promise.resolve();
     if (sessionStorage.getItem('rk.booted') || QP.has('noboot')) { el.remove(); return Promise.resolve(); }
     sessionStorage.setItem('rk.booted', '1');
     const logs = ['loading scam-pattern engine · 11 tactics', 'loading link X-ray · 45 brands', 'loading UPI trap detector', 'loading label engine · 45 medicines', 'shield online ✓'];
@@ -176,7 +177,7 @@
     let sub = isLabel ? r.sub : lv === 'safe' ? (r.otpInfo ? S('otpSub') : r.kind === 'upi' ? S('upiSafeSub') : S('safeSub')) : lv === 'careful' ? S('carefulSub') : S('dangerSub');
     if (r.kind === 'upi' && lv === 'safe') sub = S('upiSafeSub');
     const gLabel = isLabel && r.gaugeLabel ? r.gaugeLabel : S('riskScore');
-    const lvIco = lv === 'danger' ? '⛔' : lv === 'careful' ? '⚠️' : '✅';
+    const lvIco = ic(lv === 'danger' ? 'xcircle' : lv === 'careful' ? 'alert' : 'checkcircle');
     let html = `<div class="glass verdict" data-spot>
       ${gaugeSVG(isLabel ? r.gaugeValue : r.score, lv, gLabel)}
       <div class="v-copy">
@@ -196,7 +197,7 @@
       html += `<div class="glass pad"><div class="panel-title"><span>${esc(r.tactics.length ? S('flags') : S('noFlags'))}</span><span class="mono">${r.tactics.length}</span></div>`;
       r.tactics.forEach((t, i) => {
         const T = RK.TACTICS[t.id];
-        html += `<div class="flag" style="--c:${T.color};animation-delay:${0.25 + i * 0.12}s"><div class="fi">${T.icon}</div><div><b>${esc(T[L()] || T.en)}</b><p>${esc(tl(T.why))}</p>${t.hits.length ? `<div class="said">${t.hits.map(h => `<span>“${esc(h)}”</span>`).join('')}</div>` : ''}</div></div>`;
+        html += `<div class="flag" style="--c:${T.color};animation-delay:${0.25 + i * 0.12}s"><div class="fi">${ic(T.icon)}</div><div><b>${esc(T[L()] || T.en)}</b><p>${esc(tl(T.why))}</p>${t.hits.length ? `<div class="said">${t.hits.map(h => `<span>“${esc(h)}”</span>`).join('')}</div>` : ''}</div></div>`;
       });
       if (!r.tactics.length) html += `<p class="hint">✓ ${esc(S('todoSafe')[0])}</p>`;
       html += `</div>`;
@@ -205,7 +206,7 @@
         const u = r.upi;
         html += `<div class="glass pad"><div class="panel-title"><span>${esc(S('upiTitle'))}</span></div>
           <p class="hint">${esc(S('upiSend'))}</p>
-          <div class="upi-dir"><span style="font-size:30px">👛</span><span class="arrow">➜</span><div><div class="upi-big">${esc(u.pn || '—')}</div><div class="mono hint" style="margin:0">${esc(u.pa)}</div></div></div>
+          <div class="upi-dir"><span class="upi-ico">${ic('wallet')}</span><span class="arrow">${ic('arrow')}</span><div><div class="upi-big">${esc(u.pn || '—')}</div><div class="mono hint" style="margin:0">${esc(u.pa)}</div></div></div>
           ${u.am ? `<div class="kv" style="margin-top:12px"><span>${esc(S('upiAmt'))}</span><b>₹${esc(u.am)}</b></div>` : ''}
           ${u.tn ? `<div class="kv" style="margin-top:10px"><span>NOTE</span><b>${esc(u.tn)}</b></div>` : ''}
           <p class="hint">📲 ${esc(S('upiNote'))}</p></div>`;
@@ -226,11 +227,11 @@
     // todo + help
     const todo = isLabel ? (r.todo || []) : S(lv === 'danger' ? 'todoDanger' : lv === 'careful' ? 'todoCareful' : 'todoSafe');
     html += `<div class="glass pad full"><div class="res-grid" style="margin:0"><div><div class="panel-title"><span>${esc(S('todo'))}</span></div><ul class="todo">${todo.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-    if (!isLabel && lv !== 'safe') html += `<div><div class="panel-title"><span>${esc(S('helpL'))}</span></div><div class="help">${RK.HELP[L()].map(([i, b, s]) => `<a href="${b === '1930' ? 'tel:1930' : 'https://' + b}" target="_blank" rel="noopener"><span style="font-size:22px">${i}</span><div><b>${b}</b><small>${esc(s)}</small></div></a>`).join('')}</div></div>`;
+    if (!isLabel && lv !== 'safe') html += `<div><div class="panel-title"><span>${esc(S('helpL'))}</span></div><div class="help">${RK.HELP[L()].map(([i, b, s]) => `<a href="${b === '1930' ? 'tel:1930' : 'https://' + b}" target="_blank" rel="noopener"><span class="help-ico">${ic(i)}</span><div><b>${b}</b><small>${esc(s)}</small></div></a>`).join('')}</div></div>`;
     html += `</div></div></div>`;
 
     const root = $('#result'); root.innerHTML = html;
-    FX.scramble($('#vTitle'), title, 900);
+    $('#vTitle').textContent = title;
     animateGauge(root);
     $('#vSpeak').onclick = () => { if (LL.voice.speaking) LL.stopSpeak(); else speak(speechFor(r)); };
     $('#vAgain').onclick = () => go(r.kind === 'call' ? 'call' : r.kind === 'message' ? 'check' : 'scan');
@@ -238,10 +239,7 @@
     if (!silent) {
       const [x, y] = FX.centerOf(root.querySelector('.gauge'));
       setTimeout(() => {
-        FX.sfx(lv);
-        FX.shock(x, y, LEVEL_COL[lv], 520);
-        if (lv === 'safe') FX.burst(x, y, ['#2dffb3', '#22e4ff', '#ffffff', '#7c5cff'], 90, 1.1);
-        if (lv === 'danger') { FX.shake(document.body, 1); FX.burst(x, y, ['#ff2e63', '#ff7a3d', '#ffb03b'], 50, 0.8); }
+        FX.sfx(lv); void x; void y;
       }, 350);
       if (set.speak) setTimeout(() => speak(speechFor(r)), 900);
     }
@@ -311,7 +309,7 @@
       ['biscuit', '🍪', { en: "'Multigrain' biscuits", hi: "'मल्टीग्रेन' बिस्कुट" }, { en: 'Food label', hi: 'खाने का लेबल' }],
       ['makhana', '🌰', { en: 'Roasted makhana', hi: 'भुना मखाना' }, { en: 'Healthy snack', hi: 'सेहतमंद नाश्ता' }]
     ];
-    $('#scanDemos').innerHTML = D.map(([k, e, a, b]) => `<button class="demo" data-scan="${k}"><span class="e">${e}</span><b>${esc(tl(a))}</b><small>${esc(tl(b))}</small></button>`).join('');
+    $('#scanDemos').innerHTML = D.map(([k, e, a, b]) => `<button class="demo" data-scan="${k}"><span class="e">${ic(e)}</span><b>${esc(tl(a))}</b><small>${esc(tl(b))}</small></button>`).join('');
     $$('#scanDemos [data-scan]').forEach(b => b.onclick = () => runScan(makeDemo(b.dataset.scan)));
   }
   async function typeInto(text) {
@@ -341,32 +339,22 @@
       call.level += (lvl - call.level) * 0.2;
       call.shown += (call.score - call.shown) * 0.08;
       const risk = call.shown / 100;
-      const col = risk >= 0.6 ? [225, 29, 72] : risk >= 0.28 ? [217, 119, 6] : (FX.light ? [67, 56, 202] : [139, 147, 255]);
+      const col = risk >= 0.6 ? [196, 32, 15] : risk >= 0.28 ? [181, 71, 8] : (FX.light ? [31, 63, 168] : [125, 151, 240]);
       const c = `rgb(${col})`, cx0 = w / 2, cy0 = h / 2, R = w * 0.3;
-      // outer arc segments (risk)
-      const segs = 48;
-      for (let i = 0; i < segs; i++) {
-        const a0 = -Math.PI / 2 + (i / segs) * Math.PI * 2, on = i / segs < risk;
-        ox.strokeStyle = on ? c : (FX.light ? 'rgba(20,23,43,.08)' : 'rgba(255,255,255,.08)'); ox.lineWidth = 5; ox.shadowColor = c; ox.shadowBlur = on ? 12 : 0;
-        ox.beginPath(); ox.arc(cx0, cy0, w * 0.46, a0 + 0.02, a0 + Math.PI * 2 / segs - 0.02); ox.stroke();
+      // clean risk ring: grey track + coloured progress, and a calm voice-level waveform inside
+      const RR = w * 0.42, track = FX.light ? 'rgba(16,24,40,.08)' : 'rgba(255,255,255,.10)';
+      ox.lineCap = 'round'; ox.lineWidth = 10;
+      ox.strokeStyle = track; ox.beginPath(); ox.arc(cx0, cy0, RR, Math.PI * 0.75, Math.PI * 2.25); ox.stroke();
+      if (risk > 0.005) { ox.strokeStyle = c; ox.beginPath(); ox.arc(cx0, cy0, RR, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 1.5 * Math.min(1, risk)); ox.stroke(); }
+      ox.fillStyle = `rgba(${col},.06)`; ox.beginPath(); ox.arc(cx0, cy0, RR - 16, 0, 6.283); ox.fill();
+      const bars = 9, bw = 5, gap = 5, total = bars * bw + (bars - 1) * gap, time = t / 1000;
+      ox.fillStyle = `rgba(${col},.85)`;
+      for (let i = 0; i < bars; i++) {
+        const k = 1 - Math.abs(i - (bars - 1) / 2) / ((bars - 1) / 2);
+        const hgt = 4 + (call.level * 30 + (call.active ? 3 : 0)) * (0.35 + 0.65 * k) * (0.6 + 0.4 * Math.abs(Math.sin(time * 6 + i * 1.3)));
+        const x = cx0 - total / 2 + i * (bw + gap), y = cy0 + R * 0.62 - hgt / 2;
+        ox.beginPath(); ox.roundRect ? ox.roundRect(x, y, bw, hgt, 2.5) : ox.rect(x, y, bw, hgt); ox.fill();
       }
-      ox.shadowBlur = 0;
-      // blob
-      const pts = 90, time = t / 1000;
-      ox.beginPath();
-      for (let i = 0; i <= pts; i++) {
-        const a = (i / pts) * Math.PI * 2;
-        const n = Math.sin(a * 3 + time * 2) * 0.5 + Math.sin(a * 5 - time * 3) * 0.3 + Math.sin(a * 8 + time * 5) * 0.2;
-        const r = R * (1 + n * (0.04 + call.level * 0.22) + risk * 0.05 * Math.sin(a * 13 + time * 9));
-        const x = cx0 + Math.cos(a) * r, y = cy0 + Math.sin(a) * r;
-        i ? ox.lineTo(x, y) : ox.moveTo(x, y);
-      }
-      const g = ox.createRadialGradient(cx0, cy0, R * 0.1, cx0, cy0, R * 1.2);
-      g.addColorStop(0, `rgba(${col},.55)`); g.addColorStop(0.6, `rgba(${col},.16)`); g.addColorStop(1, `rgba(${col},0)`);
-      ox.fillStyle = g; ox.fill();
-      ox.strokeStyle = c; ox.lineWidth = 2; ox.shadowColor = c; ox.shadowBlur = 24; ox.stroke(); ox.shadowBlur = 0;
-      // inner rings
-      for (let k = 1; k <= 3; k++) { ox.strokeStyle = `rgba(${col},${0.25 - k * 0.06})`; ox.lineWidth = 1; ox.beginPath(); ox.arc(cx0, cy0, R * (0.45 + k * 0.18 + call.level * 0.1 * k), 0, 7); ox.stroke(); }
       $('#callScore').textContent = Math.round(call.shown);
       if (call.active) $('#callTimer').textContent = new Date(Date.now() - call.t0).toISOString().slice(14, 19);
     };
@@ -411,8 +399,8 @@
       call.tactics.add(t.id);
       const T = RK.TACTICS[t.id];
       const ch = document.createElement('span'); ch.className = 'tchip'; ch.style.setProperty('--c', T.color);
-      ch.textContent = T.icon + ' ' + (T[L()] || T.en); $('#callChips').appendChild(ch);
-      FX.sfx('flag'); const [x, y] = FX.centerOf(ch); FX.burst(x, y, [T.color, '#fff'], 18, 0.5);
+      ch.innerHTML = ic(T.icon) + '<span>' + esc(T[L()] || T.en) + '</span>'; $('#callChips').appendChild(ch);
+      FX.sfx('flag');
     });
     const lv = r.score >= 60 ? 'danger' : r.score >= 28 ? 'careful' : 'calm';
     FX.setMood(lv);
@@ -560,10 +548,9 @@
     $('#alarmTitle').textContent = title; $('#alarmTitle').dataset.text = title;
     $('#alarmSub').textContent = L() === 'hi' ? 'अभी फ़ोन काटें' : 'HANG UP NOW';
     $('#alarmHead').textContent = tl(RK.TACTICS[r.top].head) + ' · ' + r.score + '/100';
-    $('#alarmWhy').innerHTML = r.tactics.slice(0, 5).map(t => `<li>${RK.TACTICS[t.id].icon} ${esc(tacName(t.id))}</li>`).join('');
+    $('#alarmWhy').innerHTML = r.tactics.slice(0, 5).map(t => `<li>${ic(RK.TACTICS[t.id].icon)} ${esc(tacName(t.id))}</li>`).join('');
     a.hidden = false;
-    FX.setMood('danger'); FX.sfx('danger'); FX.shake(document.body, 1.6);
-    FX.shock(innerWidth / 2, innerHeight / 2, '#ff2e63', Math.max(innerWidth, innerHeight));
+    FX.setMood('danger'); FX.sfx('danger');
     navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 600]);
     setTimeout(() => speak(L() === 'hi' ? `ख़तरा! यह ${tl(RK.TACTICS[r.top].head)} है। अभी फ़ोन काटें। कोई पैसा न भेजें, कोई कोड न बताएँ।` : `Danger! This is a ${tl(RK.TACTICS[r.top].head)}. Hang up now. Do not send any money or share any code.`), 1300);
     call.alarmRes = r;
@@ -618,13 +605,13 @@
     liveRes = r;
     const lv = r.level, score = r.kind === 'label' ? r.gaugeValue : r.score;
     const title = r.kind === 'label' ? r.title : r.level === 'safe' ? (hi() ? 'ठगी के संकेत नहीं' : 'No scam signs') : tl(RK.TACTICS[r.top].head);
-    const chips = (r.tactics || []).slice(0, 3).map(t => `<span>${RK.TACTICS[t.id].icon} ${esc(tacName(t.id))}</span>`).join('');
+    const chips = (r.tactics || []).slice(0, 3).map(t => `<span>${ic(RK.TACTICS[t.id].icon)} ${esc(tacName(t.id))}</span>`).join('');
     const prev = hud.dataset.lv; hud.dataset.lv = lv;
     hud.className = 'live-hud ' + lv;
     hud.innerHTML = `<div class="lh-top"><span class="lh-dot"></span>${hi() ? 'लाइव' : 'LIVE'} · <b>${esc(S(lv))}</b><em class="mono">${score}</em></div><b class="lh-title">${esc(title)}</b>${chips ? `<div class="lh-chips">${chips}</div>` : ''}<button class="btn sm light" id="lhOpen">${hi() ? 'पूरी रिपोर्ट' : 'Full report'} →</button>`;
     $('#lhOpen').onclick = () => { if (liveRes) { stopCam(); showResult(liveRes); } };
     FX.setMood(lv === 'safe' ? 'calm' : lv);
-    if (prev !== lv) { FX.sfx(lv === 'danger' ? 'flag' : 'tick'); if (lv === 'danger') { navigator.vibrate && navigator.vibrate(200); FX.shake(vp, 0.6); } }
+    if (prev !== lv) { FX.sfx(lv === 'danger' ? 'flag' : 'tick'); if (lv === 'danger') { navigator.vibrate && navigator.vibrate(200); } }
   }
   function stopCam() {
     liveGen++; clearTimeout(camT); hud.hidden = true; delete hud.dataset.lv;
@@ -699,7 +686,7 @@
       out.gaugeValue = st === 'expired' ? 96 : st === 'soon' ? 55 : st === 'ok' ? 6 : 40;
       out.gaugeLabel = S('riskScore');
       const name = m ? (hi ? m.hiName : m.name) : (hi ? 'दवा' : 'Medicine');
-      out.title = (m ? m.icon + ' ' : '💊 ') + name + ' · ' + S(st === 'expired' ? 'medExpired' : st === 'soon' ? 'medSoon' : st === 'ok' ? 'medOk' : 'medUnknown');
+      out.title = name + ' · ' + S(st === 'expired' ? 'medExpired' : st === 'soon' ? 'medSoon' : st === 'ok' ? 'medOk' : 'medUnknown');
       const span = r.daysLeft != null ? LL.fmtSpan(r.daysLeft) : '';
       out.sub = st === 'expired' ? (hi ? `यह दवा ${span} पहले एक्सपायर हो चुकी है। इसे न खाएँ।` : `This medicine expired ${span} ago. Do not take it.`)
         : st === 'soon' ? (hi ? `सिर्फ़ ${span} बचे हैं। जल्दी इस्तेमाल करें या बदलें।` : `Only ${span} left. Use it soon or replace it.`)
@@ -709,8 +696,8 @@
       if (r.mfg) h += kv(S('mfg'), LL.fmtDate(r.mfg.date, !!r.mfg.d));
       if (r.strength) h += kv(S('strength'), r.strength);
       if (r.batch) h += kv(S('batch'), r.batch);
-      h += `</div>${m ? `<div class="flag" style="--c:#22e4ff;margin-top:12px"><div class="fi">${m.icon}</div><div><b>${esc(S('usedFor'))}</b><p>${esc(hi ? m.hi : m.en)}</p><p style="margin-top:6px">⚠️ ${esc(hi ? m.chi : m.cen)}</p></div></div>` : ''}</div>`;
-      h += `<div class="glass pad"><div class="panel-title"><span>${esc(S('warnings'))}</span></div>${(r.warnings || []).map(w => `<div class="flag" style="--c:#ffc53d"><div class="fi">${w.icon}</div><div><p style="color:var(--ink)">${esc(hi ? w.hi : w.en)}</p></div></div>`).join('') || `<p class="hint">—</p>`}</div>`;
+      h += `</div>${m ? `<div class="flag" style="--c:#22e4ff;margin-top:12px"><div class="fi">${ic('pill')}</div><div><b>${esc(S('usedFor'))}</b><p>${esc(hi ? m.hi : m.en)}</p><p style="margin-top:6px">⚠️ ${esc(hi ? m.chi : m.cen)}</p></div></div>` : ''}</div>`;
+      h += `<div class="glass pad"><div class="panel-title"><span>${esc(S('warnings'))}</span></div>${(r.warnings || []).map(w => `<div class="flag" style="--c:#ffc53d"><div class="fi">${ic('info')}</div><div><p style="color:var(--ink)">${esc(hi ? w.hi : w.en)}</p></div></div>`).join('') || `<p class="hint">—</p>`}</div>`;
       out.html = h;
       out.todo = st === 'expired' ? (hi ? ['इस दवा को न खाएँ।', 'इसे फेंकने से पहले पट्टी काट दें ताकि कोई दोबारा इस्तेमाल न करे।', 'नई दवा लेते समय एक्सपायरी ज़रूर देखें।'] : ['Do not take this medicine.', 'Cut the strip before throwing it away so nobody reuses it.', 'Check the expiry date when you buy a new one.'])
         : (hi ? ['डॉक्टर की बताई मात्रा ही लें।', 'ठंडी, सूखी जगह पर रखें।'] : ['Take only the dose your doctor advised.', 'Store in a cool, dry place.']);
@@ -728,14 +715,14 @@
       : `Health score ${sc}/100. ${bad.length ? 'Contains: ' + bad.map(b => b.ing.name).join(', ') + '.' : 'No major harmful ingredients found.'}`;
     const gc = { A: '#2dffb3', B: '#9bff6b', C: '#ffc53d', D: '#ff8a3d', E: '#ff2e63' }[f.grade] || '#888';
     let h = `<div class="glass pad"><div class="panel-title"><span>${esc(S('ingredients'))}</span><span class="grade" style="background:${gc}">${f.grade || '?'}</span></div>`;
-    h += f.bad.map((b, i) => `<div class="flag" style="--c:${b.ing.level === 'red' ? '#ff2e63' : '#ffc53d'};animation-delay:${0.2 + i * 0.08}s"><div class="fi">${b.ing.level === 'red' ? '⛔' : '⚠️'}</div><div><b>${esc(hi ? b.ing.hi : b.ing.name)}</b><p>${esc(hi ? b.ing.hiWhy : b.ing.en)}</p></div></div>`).join('') || `<p class="hint">✓</p>`;
+    h += f.bad.map((b, i) => `<div class="flag" style="--c:${b.ing.level === 'red' ? '#ff2e63' : '#ffc53d'};animation-delay:${0.2 + i * 0.08}s"><div class="fi">${ic(b.ing.level === 'red' ? 'xcircle' : 'alert')}</div><div><b>${esc(hi ? b.ing.hi : b.ing.name)}</b><p>${esc(hi ? b.ing.hiWhy : b.ing.en)}</p></div></div>`).join('') || `<p class="hint">✓</p>`;
     h += `</div><div class="glass pad">`;
     if (f.tsp && (f.tsp.pack || f.tsp.per100)) {
       const n = f.tsp.pack || f.tsp.per100;
-      h += `<div class="panel-title"><span>🥄 ${esc(S('sugarTsp', { n }))}</span></div><div class="cubes">${Array.from({ length: Math.min(40, Math.round(n)) }, (_, i) => `<i style="animation-delay:${i * 0.03}s"></i>`).join('')}</div>`;
+      h += `<div class="panel-title"><span>${esc(S('sugarTsp', { n }))}</span></div><div class="cubes">${Array.from({ length: Math.min(40, Math.round(n)) }, (_, i) => `<i style="animation-delay:${i * 0.03}s"></i>`).join('')}</div>`;
     }
     const cl = (f.claims || []).filter(c => !c.ok);
-    if (cl.length) h += `<div class="panel-title spaced"><span>${esc(S('claims'))}</span></div>` + cl.map(c => `<div class="flag" style="--c:#ff5ccd"><div class="fi">🕵️</div><div><b>${esc(hi ? c.claim.hi : c.claim.en)}</b><p>${esc(claimWhy(c.why))}</p></div></div>`).join('');
+    if (cl.length) h += `<div class="panel-title spaced"><span>${esc(S('claims'))}</span></div>` + cl.map(c => `<div class="flag" style="--c:#ff5ccd"><div class="fi">${ic('search')}</div><div><b>${esc(hi ? c.claim.hi : c.claim.en)}</b><p>${esc(claimWhy(c.why))}</p></div></div>`).join('');
     h += `</div>`;
     out.html = h;
     out.todo = sc >= 65 ? (hi ? ['अच्छा विकल्प। संतुलित मात्रा में खाएँ।'] : ['Good choice. Enjoy in sensible portions.']) : (hi ? ['इसे रोज़ न खाएँ।', 'कम चीनी, बिना पाम ऑयल वाला विकल्प चुनें।', 'मीठे पैकेट वाले दावों पर भरोसा न करें; पीछे का लेबल पढ़ें।'] : ['Not for every day.', 'Pick an option with less sugar and no palm oil.', "Don't trust the front of the pack. The back label tells the truth."]);
@@ -844,8 +831,8 @@
     const c = q.cards[q.i], ok = saidScam === c.scam;
     const el = $('#deck .qcard:last-child');
     el.style.transform = `translateX(${saidScam ? -1 : 1}00px) rotate(${saidScam ? -6 : 6}deg)`;
-    if (ok) { q.score += 100 + q.streak * 20; q.streak++; q.best = Math.max(q.best, q.streak); FX.sfx('safe'); const [x, y] = FX.centerOf(el); FX.burst(x, y, ['#2dffb3', '#22e4ff', '#fff'], 50, 0.8); }
-    else { q.streak = 0; FX.sfx('careful'); FX.shake(el, 0.7); }
+    if (ok) { q.score += 100 + q.streak * 20; q.streak++; q.best = Math.max(q.best, q.streak); FX.sfx('safe'); }
+    else { q.streak = 0; FX.sfx('careful'); }
     const r = RK.analyzeText(c.text);
     setTimeout(() => {
       el.classList.add('reveal'); el.style.transform = '';
@@ -853,7 +840,7 @@
       el.innerHTML = `<div class="qres" style="color:${ok ? '#2dffb3' : '#ff6b8e'}">${ok ? '✓ ' + esc(S('correct')) : '✕ ' + esc(S('wrong'))}</div>
         <div class="v-level" style="--accent:${c.scam ? '#ff2e63' : '#2dffb3'}">${esc(c.scam ? S('wasScam') : S('wasSafe'))}</div>
         <div class="qtext" style="font-size:16px">${markup(c.text, r.spans)}</div>
-        ${r.tactics.length ? `<div class="qwhy">${esc(S('engineSaw'))} ${r.tactics.map(t => RK.TACTICS[t.id].icon + ' ' + esc(tacName(t.id))).join(' · ')}</div>` : ''}
+        ${r.tactics.length ? `<div class="qwhy">${esc(S('engineSaw'))} ${r.tactics.map(t => ic(RK.TACTICS[t.id].icon) + ' ' + esc(tacName(t.id))).join(' · ')}</div>` : ''}
         <button class="btn primary" id="qNext">→</button>`;
       $('#qScore').textContent = q.score; $('#qStreak').textContent = q.streak + '🔥';
       $('#qNext').onclick = nextCard; $('#qNext').focus();
@@ -889,7 +876,7 @@
     FX.count($('#lsBlocked'), log.filter(x => x.level === 'danger').length);
     FX.count($('#lsMoney'), log.reduce((a, x) => a + (x.money || 0), 0), 1200, v => '₹' + Math.round(v).toLocaleString('en-IN'));
     const best = store.get('rk.quizBest', 0); $('#lsQuiz').textContent = best || '—';
-    const ico = { msg: '💬', call: '📞', qr: '📲', label: '🏷️' };
+    const ico = { msg: ic('message'), call: ic('phone'), qr: ic('qr'), label: ic('pill') };
     $('#timeline').innerHTML = log.length ? log.map(x => `<div class="tl-item"><span class="tl-dot ${x.level}"></span><div><b>${ico[x.k] || '•'} ${esc(x.title)}</b><small>${new Date(x.at).toLocaleString(L() === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div><em>${x.score ?? ''}</em></div>`).join('') : `<p class="hint">${esc(S('emptyLog'))}</p>`;
     $('#gName').value = set.gName; $('#gPhone').value = set.gPhone;
     $('#setSpeak').checked = set.speak; $('#setSlow').checked = set.slow; $('#setLite').checked = FX.lite;

@@ -104,7 +104,7 @@ void main(){
     DPR = Math.min(2, devicePixelRatio || 1);
     W = innerWidth; H = innerHeight;
     cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const n = FX.lite ? 0 : Math.round(Math.min(90, (W * H) / 16000));
+    const n = 0;
     dots = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.18, vy: -0.05 - Math.random() * 0.22, r: Math.random() * 1.6 + 0.3, a: Math.random() * 0.5 + 0.2 }));
   }
   const rgb = c => `${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)}`;
@@ -189,7 +189,7 @@ void main(){
   });
 
   FX.start = function () {
-    if (!FX.lite && initGL()) { sizeGL(); document.documentElement.classList.add('gl'); }
+    /* professional mode: no animated background */
     sizeFX();
     addEventListener('resize', () => { sizeGL(); sizeFX(); });
     requestAnimationFrame(frame);
@@ -211,10 +211,10 @@ void main(){
       if (el) {
         const b = el.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
         el.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); el.style.setProperty('--my', (y * 100).toFixed(1) + '%');
-        if (el.hasAttribute('data-tilt') && !FX.lite) el.style.transform = `perspective(900px) rotateX(${((0.5 - y) * 9).toFixed(2)}deg) rotateY(${((x - 0.5) * 11).toFixed(2)}deg) translateZ(0)`;
+        if (false) el.style.transform = `perspective(900px) rotateX(${((0.5 - y) * 9).toFixed(2)}deg) rotateY(${((x - 0.5) * 11).toFixed(2)}deg) translateZ(0)`;
       }
       const mg = e.target.closest && e.target.closest('[data-magnet]');
-      if (mg && !FX.lite) {
+      if (false && mg) {
         const b = mg.getBoundingClientRect();
         mg.style.transform = `translate(${((e.clientX - b.left - b.width / 2) * 0.22).toFixed(1)}px,${((e.clientY - b.top - b.height / 2) * 0.3).toFixed(1)}px)`;
       }

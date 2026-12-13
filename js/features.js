@@ -9,7 +9,7 @@
   const speak = t => { LL.voice.slow = root.classList.contains('senior'); LL.speak(t, H() ? 'hi' : 'en'); };
 
   Object.assign(RK.HI, {
-    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', alTitle: 'पूरे भारत से लाइव ठगी अलर्ट', alLoading: 'ताज़ा अलर्ट लोड हो रहे हैं…', alMore: 'और अलर्ट दिखाएँ', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
+    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', phLive: 'सुन रहा है', phCaller: 'अनजान कॉलर', phRisk: 'ठगी का ख़तरा', phScam: 'ठगी पकड़ी गई', phScamS: "नकली पुलिस · 'डिजिटल अरेस्ट'", phHang: 'फ़ोन काटें', phWarn: 'परिवार को बताएँ', phCaption: "रक्षक एक असली 'डिजिटल अरेस्ट' स्क्रिप्ट सुनते हुए", alTitle: 'पूरे भारत से लाइव ठगी अलर्ट', alLoading: 'ताज़ा अलर्ट लोड हो रहे हैं…', alMore: 'और अलर्ट दिखाएँ', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
     heroSub: 'किसी भी कॉल, मैसेज, लिंक, QR कोड या दवा को सेकंडों में जाँचें। रक्षक साफ़ और बोलकर बताता है: सुरक्षित, सावधान या ख़तरा।', t1: 'कुछ भी फ़ोन से बाहर नहीं जाता',
     aCall: 'कॉल जाँचें', aCallP: 'कॉल स्पीकर पर रखें। रक्षक सुनकर चेतावनी देता है।', aScan: 'फ़ोटो या QR स्कैन करें', aScanP: 'QR कोड, स्क्रीनशॉट, दवा और खाने के लेबल।', aCheck: 'मैसेज जाँचें', aCheckP: 'SMS, WhatsApp फ़ॉरवर्ड या लिंक पेस्ट करें।',
     aSos: 'मेरे साथ ठगी हुई', aSosP: 'अभी मदद पाएँ: पहले घंटे में क्या करें।', tipLbl: 'आज की सुरक्षा सलाह', mDemo: 'ठगी कॉल रुकते देखें', mQuiz: 'ठगी या सही? क्विज़', mLearn: 'स्कैम लाइब्रेरी', mLog: 'परिवार और इतिहास', mImpact: 'हमारा SDG प्रभाव', mInstall: 'ऐप इंस्टॉल करें',
@@ -47,7 +47,7 @@
   const done = new Set(JSON.parse(localStorage.getItem('rk.sos') || '[]'));
   function renderSOS() {
     const steps = RK.SOS[H() ? 'hi' : 'en'];
-    $('#sosList').innerHTML = steps.map(([i, t, p], k) => `<button class="sos-step ${done.has(k) ? 'done' : ''}" data-k="${k}"><span class="ck">${done.has(k) ? '✓' : ''}</span><span class="si">${i}</span><span><b>${esc(t)}</b><p>${esc(p)}</p></span></button>`).join('');
+    $('#sosList').innerHTML = steps.map(([i, t, p], k) => `<button class="sos-step ${done.has(k) ? 'done' : ''}" data-k="${k}"><span class="ck">${done.has(k) ? '✓' : ''}</span><span class="si">${ic(i)}</span><span><b>${esc(t)}</b><p>${esc(p)}</p></span></button>`).join('');
     $('#sosProg').textContent = done.size + '/' + steps.length;
     $('#sosBar').style.width = (done.size / steps.length * 100) + '%';
     $$('#sosList .sos-step').forEach(b => b.onclick = () => {
@@ -77,12 +77,12 @@
     const q = ($('#learnSearch').value || '').toLowerCase();
     const L = H() ? 'hi' : 'en';
     $('#lib').innerHTML = RK.LIBRARY.filter(x => !q || JSON.stringify(x.en).toLowerCase().includes(q) || JSON.stringify(x.hi).includes(q))
-      .map(x => `<button class="lcard" style="--c:${x.color}" data-id="${x.id}"><span class="li">${x.icon}</span><b>${esc(x[L].t)}</b><p>${esc(x[L].s)}</p><span class="more-l">${tx('How it works →', 'कैसे होती है →')}</span></button>`).join('');
+      .map(x => `<button class="lcard" style="--c:${x.color}" data-id="${x.id}"><span class="li">${ic(x.icon)}</span><b>${esc(x[L].t)}</b><p>${esc(x[L].s)}</p><span class="more-l">${tx('How it works →', 'कैसे होती है →')}</span></button>`).join('');
     $$('#lib .lcard').forEach(b => b.onclick = () => openLib(b.dataset.id));
   }
   function openLib(id) {
     const x = RK.LIBRARY.find(y => y.id === id), d = x[H() ? 'hi' : 'en'];
-    $('#modalBody').innerHTML = `<span style="font-size:42px">${x.icon}</span><h3>${esc(d.t)}</h3><p style="color:var(--mute)">${esc(d.s)}</p>
+    $('#modalBody').innerHTML = `<span class="m-ico" style="--c:${x.color}">${ic(x.icon)}</span><h3>${esc(d.t)}</h3><p style="color:var(--mute)">${esc(d.s)}</p>
       <h4>${tx('How it works', 'यह कैसे होती है')}</h4><p>${esc(d.how)}</p>
       <h4>${tx('Red flags', 'ख़तरे के संकेत')}</h4><ul class="fl">${d.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <h4>${tx('What to do', 'क्या करें')}</h4><ul class="ac">${d.act.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
@@ -160,9 +160,31 @@
     window.open('https://github.com/saharshkumar7/rakshak-sdg/releases/latest', '_blank', 'noopener');
   };
 
+  /* ---------- hero: an animated phone catching a 'digital arrest' call ---------- */
+  (function heroPhone() {
+    const ph = $('#heroPhone'); if (!ph) return;
+    const lines = [...ph.querySelectorAll('#phLines p')], meter = $('#phMeter'), num = $('#phNum'), al = $('#phAlert'), time = $('#phTime');
+    const scores = [24, 46, 72, 94];
+    let t0 = 0, timers = [];
+    const setScore = v => { FX.count(num, v, 700); meter.style.width = v + '%'; ph.dataset.lv = v >= 60 ? 'danger' : v >= 28 ? 'careful' : 'safe'; };
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    function run() {
+      timers.forEach(clearTimeout); timers = [];
+      lines.forEach(p => p.classList.remove('in', 'hl')); al.classList.remove('in');
+      num.dataset.v = 0; num.textContent = '0'; meter.style.width = '0%'; ph.dataset.lv = 'safe'; t0 = Date.now();
+      lines.forEach((p, i) => { at(700 + i * 2000, () => p.classList.add('in')); at(1500 + i * 2000, () => { p.classList.add('hl'); setScore(scores[i]); }); });
+      at(1500 + 3 * 2000 + 900, () => al.classList.add('in'));
+      at(1500 + 3 * 2000 + 900 + 5000, run);
+    }
+    setInterval(() => { if (!t0) return; const s = Math.floor((Date.now() - t0) / 1000) + 134; time.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { lines.forEach(p => p.classList.add('in', 'hl')); al.classList.add('in'); num.textContent = '94'; meter.style.width = '94%'; ph.dataset.lv = 'danger'; return; }
+    // only animate while the hero is on screen
+    new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !timers.length) run(); else if (!e.isIntersecting) { timers.forEach(clearTimeout); timers = []; } })).observe(ph);
+  })();
+
   /* ---------- live scam alerts feed ---------- */
   const ALERT_URLS = ['https://saharshkumar7.github.io/rakshak-sdg/data/alerts.json', 'data/alerts.json'];
-  const TYPE_ICON = { arrest: '🚔', qr: '📲', kyc: '🏦', job: '💼', invest: '📈', otp: '🔑', family: '🆘', lottery: '🎁', loan: '💳', shop: '🛒', other: '⚠️' };
+  const TYPE_ICON = { arrest: 'siren', qr: 'qr', kyc: 'landmark', job: 'briefcase', invest: 'trending', otp: 'key', family: 'users', lottery: 'gift', loan: 'card', shop: 'cart', other: 'news' };
   let alerts = null, alShow = 5;
   const ago = iso => {
     const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -187,7 +209,7 @@
     if (!alerts || !alerts.items) { box.innerHTML = `<p class="hint">${tx('Alerts need internet. Showing nothing offline yet.', 'अलर्ट के लिए इंटरनेट चाहिए।')}</p>`; return; }
     const pref = H() ? 'hi' : 'en';
     const list = [...alerts.items].sort((a, b) => (b.lang === pref) - (a.lang === pref) || Date.parse(b.date) - Date.parse(a.date));
-    box.innerHTML = list.slice(0, alShow).map(a => `<a class="al" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer"><span class="al-ico">${TYPE_ICON[a.type] || '⚠️'}</span><span><b>${Date.now() - Date.parse(a.date) < 864e5 ? `<span class="new">${tx('NEW', 'नया')}</span>` : ''}${esc(a.title)}</b><small>${esc(a.source || '')} · ${ago(a.date)}</small></span></a>`).join('');
+    box.innerHTML = list.slice(0, alShow).map(a => `<a class="al" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer"><span class="al-ico">${ic(TYPE_ICON[a.type] || 'news')}</span><span><b>${Date.now() - Date.parse(a.date) < 864e5 ? `<span class="new">${tx('NEW', 'नया')}</span>` : ''}${esc(a.title)}</b><small>${esc(a.source || '')} · ${ago(a.date)}</small></span></a>`).join('');
     $('#alUpd').textContent = tx('Updated ', 'अपडेट: ') + ago(alerts.updated);
     $('#alMore').hidden = alShow >= list.length;
   }
