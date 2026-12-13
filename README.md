@@ -1,5 +1,9 @@
 # 🛡️ Rakshak: AI shield against scams, fakes & expired
 
+**🌐 Live app: https://saharshkumar7.github.io/rakshak-sdg/** · **⬇️ [Windows & Android apps](https://github.com/saharshkumar7/rakshak-sdg/releases/latest)** · **📊 [Pitch deck (PPTX)](docs/Rakshak-Pitch-Deck.pptx) / [PDF](docs/Rakshak-Pitch-Deck.pdf)** · **🎤 [Pitch script](docs/PITCH-SCRIPT.md)**
+
+> Built for the SDG Innovation Challenge · SDG 16 · 3 · 10 · 4
+
 **Know before you trust.** A free AI shield that runs on any phone. It:
 
 - 📞 **Call Shield**: listens to a call on speaker and flags scam tactics live (digital arrest, fake KYC, fake emergency), then sounds a full-screen alarm.
