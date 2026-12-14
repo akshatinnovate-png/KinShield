@@ -3,7 +3,7 @@
 **Total time: 4 minutes + Q&A.** Slide numbers refer to `Rakshak-Pitch-Deck.pptx`.
 Words in *italics* are stage directions. **Bold** words are the ones to stress.
 
-> Before you go on stage: open https://saharshkumar7.github.io/rakshak-sdg/ on the laptop **once with internet**, turn the volume up, and have the **Call Shield** screen ready in a second tab.
+> Before you go on stage: open https://saharshkumar7.github.io/Rakshak-v2/ on the laptop **once with internet**, turn the volume up, and have the **Call Shield** screen ready in a second tab.
 
 ---
 

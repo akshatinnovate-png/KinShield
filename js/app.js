@@ -500,7 +500,7 @@
     if (!ANDROID && !DESKTOP && !SR) { toast(S('noSR'), 4000); return; }
     if (DESKTOP && lang === 'hi-IN') {
       toast(L() === 'hi' ? 'हिंदी में लाइव सुनने के लिए Chrome खुल रहा है…' : 'Opening Chrome for live Hindi listening…', 4000);
-      DESKTOP.openExternal('https://saharshkumar7.github.io/rakshak-sdg/#call'); return;
+      DESKTOP.openExternal('https://saharshkumar7.github.io/Rakshak-v2/#call'); return;
     }
     resetCall(L() === 'hi' ? 'लाइव कॉल' : 'Live call', lang === 'hi-IN' ? 'हिंदी' : 'English');
     call.mode = 'live'; call.extLevel = 0; interimB = null;
