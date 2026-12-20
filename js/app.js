@@ -142,10 +142,11 @@
     let out = '', i = 0;
     for (const sp of spans || []) {
       if (sp.s < i) continue;
+      let end = sp.e; while (end < text.length && /[a-z]/i.test(text[end - 1]) && /[a-z]/i.test(text[end])) end++; // finish the word
       const tac = RK.TACTICS[sp.t];
       const c = tac ? tac.color : sp.t === 'official' ? '#2dffb3' : '#ffc53d';
-      out += esc(text.slice(i, sp.s)) + `<mark class="${sp.t}" style="--c:${c}">${esc(text.slice(sp.s, sp.e))}</mark>`;
-      i = sp.e;
+      out += esc(text.slice(i, sp.s)) + `<mark class="${sp.t}" style="--c:${c}">${esc(text.slice(sp.s, end))}</mark>`;
+      i = end;
     }
     return out + esc(text.slice(i));
   }
@@ -339,14 +340,13 @@
       call.level += (lvl - call.level) * 0.2;
       call.shown += (call.score - call.shown) * 0.08;
       const risk = call.shown / 100;
-      const col = risk >= 0.6 ? [196, 32, 15] : risk >= 0.28 ? [181, 71, 8] : (FX.light ? [31, 63, 168] : [125, 151, 240]);
+      const col = risk >= 0.6 ? [214, 51, 29] : risk >= 0.28 ? [21, 23, 28] : (FX.light ? [21, 23, 28] : [243, 244, 239]);
       const c = `rgb(${col})`, cx0 = w / 2, cy0 = h / 2, R = w * 0.3;
       // clean risk ring: grey track + coloured progress, and a calm voice-level waveform inside
       const RR = w * 0.42, track = FX.light ? 'rgba(16,24,40,.08)' : 'rgba(255,255,255,.10)';
-      ox.lineCap = 'round'; ox.lineWidth = 10;
+      ox.lineCap = 'round'; ox.lineWidth = 20;
       ox.strokeStyle = track; ox.beginPath(); ox.arc(cx0, cy0, RR, Math.PI * 0.75, Math.PI * 2.25); ox.stroke();
       if (risk > 0.005) { ox.strokeStyle = c; ox.beginPath(); ox.arc(cx0, cy0, RR, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 1.5 * Math.min(1, risk)); ox.stroke(); }
-      ox.fillStyle = `rgba(${col},.06)`; ox.beginPath(); ox.arc(cx0, cy0, RR - 16, 0, 6.283); ox.fill();
       const bars = 9, bw = 5, gap = 5, total = bars * bw + (bars - 1) * gap, time = t / 1000;
       ox.fillStyle = `rgba(${col},.85)`;
       for (let i = 0; i < bars; i++) {
@@ -500,7 +500,7 @@
     if (!ANDROID && !DESKTOP && !SR) { toast(S('noSR'), 4000); return; }
     if (DESKTOP && lang === 'hi-IN') {
       toast(L() === 'hi' ? 'हिंदी में लाइव सुनने के लिए Chrome खुल रहा है…' : 'Opening Chrome for live Hindi listening…', 4000);
-      DESKTOP.openExternal('https://saharshkumar7.github.io/rakshak-sdg/#call'); return;
+      DESKTOP.openExternal('https://saharshkumar7.github.io/Rakshak-v2/#call'); return;
     }
     resetCall(L() === 'hi' ? 'लाइव कॉल' : 'Live call', lang === 'hi-IN' ? 'हिंदी' : 'English');
     call.mode = 'live'; call.extLevel = 0; interimB = null;
@@ -797,7 +797,7 @@
   }
   function renderQuiz() {
     const q = quiz, deck = $('#deck');
-    $('#qScore').textContent = q.score; $('#qStreak').textContent = q.streak + '🔥';
+    $('#qScore').textContent = q.score; $('#qStreak').textContent = q.streak;
     $('#qProg').style.width = (q.i / q.cards.length * 100) + '%';
     if (q.i >= q.cards.length) return quizEnd();
     deck.innerHTML = '';
@@ -842,7 +842,7 @@
         <div class="qtext" style="font-size:16px">${markup(c.text, r.spans)}</div>
         ${r.tactics.length ? `<div class="qwhy">${esc(S('engineSaw'))} ${r.tactics.map(t => ic(RK.TACTICS[t.id].icon) + ' ' + esc(tacName(t.id))).join(' · ')}</div>` : ''}
         <button class="btn primary" id="qNext">→</button>`;
-      $('#qScore').textContent = q.score; $('#qStreak').textContent = q.streak + '🔥';
+      $('#qScore').textContent = q.score; $('#qStreak').textContent = q.streak;
       $('#qNext').onclick = nextCard; $('#qNext').focus();
     }, 380);
   }
@@ -854,7 +854,7 @@
     const rank = S('quizRank')[Math.min(4, Math.floor(pct * 5))];
     const best = Math.max(store.get('rk.quizBest', 0), q.score); store.set('rk.quizBest', best);
     $('#quizBtns').hidden = true;
-    $('#deck').innerHTML = `<div class="glass quiz-end"><div class="big mono">${q.score}</div><h3>${esc(S('quizDone'))} ${esc(rank)}</h3><p class="hint">🔥 ${q.best} · 🏆 ${best}</p><div class="v-actions" style="justify-content:center"><button class="btn primary" id="qAgain">↺ ${esc(S('playAgain'))}</button><button class="btn ghost" id="qShare"><svg><use href="#i-share"/></svg>${esc(S('share'))}</button></div></div>`;
+    $('#deck').innerHTML = `<div class="glass quiz-end"><div class="big mono">${q.score}</div><h3>${esc(S('quizDone'))} ${esc(rank)}</h3><p class="hint">${L() === 'hi' ? 'सबसे लंबी लय' : 'Best streak'} ${q.best}, ${L() === 'hi' ? 'सर्वश्रेष्ठ' : 'high score'} ${best}</p><div class="v-actions" style="justify-content:center"><button class="btn primary" id="qAgain">↺ ${esc(S('playAgain'))}</button><button class="btn ghost" id="qShare"><svg><use href="#i-share"/></svg>${esc(S('share'))}</button></div></div>`;
     $('#qProg').style.width = '100%';
     FX.sfx('safe'); FX.setMood('safe'); const [x, y] = FX.centerOf($('#deck')); FX.shock(x, y, '#2dffb3'); FX.burst(x, y, ['#2dffb3', '#22e4ff', '#7c5cff', '#ff5ccd', '#fff'], 160, 1.3);
     $('#qAgain').onclick = startQuiz;

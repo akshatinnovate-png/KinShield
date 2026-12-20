@@ -9,7 +9,9 @@
   const speak = t => { LL.voice.slow = root.classList.contains('senior'); LL.speak(t, H() ? 'hi' : 'en'); };
 
   Object.assign(RK.HI, {
-    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', phLive: 'सुन रहा है', phCaller: 'अनजान कॉलर', phRisk: 'ठगी का ख़तरा', phScam: 'ठगी पकड़ी गई', phScamS: "नकली पुलिस · 'डिजिटल अरेस्ट'", phHang: 'फ़ोन काटें', phWarn: 'परिवार को बताएँ', phCaption: "रक्षक एक असली 'डिजिटल अरेस्ट' स्क्रिप्ट सुनते हुए", alTitle: 'पूरे भारत से लाइव ठगी अलर्ट', alLoading: 'ताज़ा अलर्ट लोड हो रहे हैं…', alMore: 'और अलर्ट दिखाएँ', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
+    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', heroSub2: 'मैसेज यहाँ पेस्ट करें। रक्षक उसे पढ़कर बोलकर बताएगा कि भरोसा करें या नहीं।', askLbl: 'जाँचने के लिए मैसेज या लिंक', askPh: 'आपका SBI खाता आज बंद हो जाएगा। KYC अपडेट करें…', askGo: 'जाँचें', askDemo: 'मैसेज नहीं है? एक उदाहरण आज़माएँ', say: 'मैं मुंबई पुलिस से बोल रहा हूँ। घर में किसी को मत बताना।', sayStamp: 'ठगी',
+    aCallP2: 'कॉल स्पीकर पर रखें। रक्षक चालें पहचानता है और बताता है कि फ़ोन कब काटना है।', aScanP2: 'UPI कोड, दवा की पट्टी, खाने के लेबल, स्क्रीनशॉट।', aSosP2: 'पहले घंटे में क्या करें, और आपके लिए लिखी हुई शिकायत।', quizP2: 'आठ मैसेज। क्या आपका परिवार नकली पहचान सकता है?', qd1: 'आपने ₹25 लाख जीते! पाने के लिए ₹12,500 भरें।', qd2: '482913 आपका OTP है। किसी को न बताएँ।',
+    feedH: 'ठगी की ताज़ा ख़बरें', namesH: 'इन्हें नाम से पहचानें', lossA: '2024 में भारतीयों ने साइबर ठगी में', lossB: 'करोड़ गँवाए। पिछले साल से तीन गुना।', lossSrc: 'गृह मंत्रालय, लोकसभा में जवाब, जुलाई 2025', footQ: 'पैसे गए? अभी कॉल करें।', footNote2: 'मैसेज और फ़ोटो आपके डिवाइस पर ही जाँचे जाते हैं। लाइव कॉल सुनने में ब्राउज़र की स्पीच सेवा इस्तेमाल होती है। रक्षक सामान्य मार्गदर्शन देता है, क़ानूनी, वित्तीय या चिकित्सीय सलाह नहीं।', phCaller: 'अनजान कॉलर', phRisk: 'ठगी का ख़तरा', phScam: 'ठगी पकड़ी गई', phScamS: "नकली पुलिस · 'डिजिटल अरेस्ट'", phHang: 'फ़ोन काटें', phWarn: 'परिवार को बताएँ', phCaption: "रक्षक एक असली 'डिजिटल अरेस्ट' स्क्रिप्ट सुनते हुए", alTitle: 'पूरे भारत से लाइव ठगी अलर्ट', alLoading: 'ताज़ा अलर्ट लोड हो रहे हैं…', alMore: 'और अलर्ट दिखाएँ', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
     heroSub: 'किसी भी कॉल, मैसेज, लिंक, QR कोड या दवा को सेकंडों में जाँचें। रक्षक साफ़ और बोलकर बताता है: सुरक्षित, सावधान या ख़तरा।', t1: 'कुछ भी फ़ोन से बाहर नहीं जाता',
     aCall: 'कॉल जाँचें', aCallP: 'कॉल स्पीकर पर रखें। रक्षक सुनकर चेतावनी देता है।', aScan: 'फ़ोटो या QR स्कैन करें', aScanP: 'QR कोड, स्क्रीनशॉट, दवा और खाने के लेबल।', aCheck: 'मैसेज जाँचें', aCheckP: 'SMS, WhatsApp फ़ॉरवर्ड या लिंक पेस्ट करें।',
     aSos: 'मेरे साथ ठगी हुई', aSosP: 'अभी मदद पाएँ: पहले घंटे में क्या करें।', tipLbl: 'आज की सुरक्षा सलाह', mDemo: 'ठगी कॉल रुकते देखें', mQuiz: 'ठगी या सही? क्विज़', mLearn: 'स्कैम लाइब्रेरी', mLog: 'परिवार और इतिहास', mImpact: 'हमारा SDG प्रभाव', mInstall: 'ऐप इंस्टॉल करें',
@@ -124,22 +126,21 @@
   function shareCard() {
     const r = window.RKApp && RKApp.last && RKApp.last(); if (!r) return;
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
-    const col = { danger: '#e11d48', careful: '#d97706', safe: '#0e9f6e' }[r.level];
-    const g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, col); g.addColorStop(1, '#1e1b4b'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
-    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(900, 220, 260, 0, 7); x.fill();
-    x.fillStyle = '#fff'; x.font = '800 54px "Plus Jakarta Sans", sans-serif'; x.fillText('🛡️ Rakshak', 80, 130);
-    const lvl = { danger: tx('⛔ DANGER: SCAM ALERT', '⛔ ख़तरा: ठगी चेतावनी'), careful: tx('⚠️ BE CAREFUL', '⚠️ सावधान रहें'), safe: tx('✅ LOOKS SAFE', '✅ सुरक्षित लगता है') }[r.level];
-    x.font = '800 66px "Plus Jakarta Sans", sans-serif'; x.fillText(lvl, 80, 300);
+    const col = { danger: '#d6331d', careful: '#8f5a00', safe: '#127448' }[r.level];
+    x.fillStyle = col; x.fillRect(0, 0, 1080, 1350);
+        x.fillStyle = '#fff'; x.font = '800 54px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText('Rakshak', 80, 130);
+    const lvl = { danger: tx('DANGER: SCAM ALERT', 'ख़तरा: ठगी चेतावनी'), careful: tx('BE CAREFUL', 'सावधान रहें'), safe: tx('LOOKS SAFE', 'सुरक्षित लगता है') }[r.level];
+    x.font = '800 66px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(lvl, 80, 300);
     const title = document.getElementById('vTitle') ? document.getElementById('vTitle').textContent : '';
-    const wrap = (t, y, size, lh, max = 920) => { x.font = `700 ${size}px "Plus Jakarta Sans", "Hind", sans-serif`; let line = ''; for (const w of t.split(' ')) { const tt = line ? line + ' ' + w : w; if (x.measureText(tt).width > max && line) { x.fillText(line, 80, y); y += lh; line = w; } else line = tt; } x.fillText(line, 80, y); return y + lh; };
+    const wrap = (t, y, size, lh, max = 920) => { x.font = `700 ${size}px "Anek Latin", "Anek Devanagari", sans-serif`; let line = ''; for (const w of t.split(' ')) { const tt = line ? line + ' ' + w : w; if (x.measureText(tt).width > max && line) { x.fillText(line, 80, y); y += lh; line = w; } else line = tt; } x.fillText(line, 80, y); return y + lh; };
     let y = wrap(title, 420, 58, 70);
-    x.font = '800 200px "Plus Jakarta Sans", sans-serif'; x.fillText(String(r.score != null && r.kind !== 'label' ? r.score : r.gaugeValue), 80, y + 170);
-    x.font = '700 40px sans-serif'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('/100 ' + tx('risk', 'ख़तरा'), 80 + x.measureText('000').width * 3.2, y + 170);
+    x.font = '800 200px "Anek Latin", "Anek Devanagari", sans-serif'; const big = String(r.score != null && r.kind !== 'label' ? r.score : r.gaugeValue); x.fillText(big, 80, y + 170); const bigW = x.measureText(big).width;
+    x.font = '700 40px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('/100 ' + tx('risk', 'ख़तरा'), 80 + bigW + 22, y + 170);
     y += 260; x.fillStyle = '#fff';
     (r.tactics || []).slice(0, 4).forEach(t => { y = wrap('• ' + (RK.TACTICS[t.id][H() ? 'hi' : 'en']), y, 44, 64); });
     x.fillStyle = 'rgba(255,255,255,.15)'; x.fillRect(0, 1150, 1080, 200);
-    x.fillStyle = '#fff'; x.font = '800 44px sans-serif'; x.fillText(tx('Scammed? Call 1930', 'ठगी हुई? 1930 पर कॉल करें'), 80, 1235);
-    x.font = '600 34px sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'saharshkumar7.github.io/rakshak-sdg', 80, 1295);
+    x.fillStyle = '#fff'; x.font = '800 44px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(tx('Scammed? Call 1930', 'ठगी हुई? 1930 पर कॉल करें'), 80, 1235);
+    x.font = '600 34px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'saharshkumar7.github.io/Rakshak-v2', 80, 1295);
     c.toBlob(async b => {
       const file = new File([b], 'rakshak-warning.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Rakshak' }); return; } catch (e) { } }
@@ -157,33 +158,28 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
   $('#installBtn').onclick = async () => {
     if (deferred) { deferred.prompt(); deferred = null; return; }
-    window.open('https://github.com/saharshkumar7/rakshak-sdg/releases/latest', '_blank', 'noopener');
+    window.open('https://github.com/saharshkumar7/Rakshak-v2/releases/latest', '_blank', 'noopener');
   };
 
-  /* ---------- hero: an animated phone catching a 'digital arrest' call ---------- */
-  (function heroPhone() {
-    const ph = $('#heroPhone'); if (!ph) return;
-    const lines = [...ph.querySelectorAll('#phLines p')], meter = $('#phMeter'), num = $('#phNum'), al = $('#phAlert'), time = $('#phTime');
-    const scores = [24, 46, 72, 94];
-    let t0 = 0, timers = [];
-    const setScore = v => { FX.count(num, v, 700); meter.style.width = v + '%'; ph.dataset.lv = v >= 60 ? 'danger' : v >= 28 ? 'careful' : 'safe'; };
-    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-    function run() {
-      timers.forEach(clearTimeout); timers = [];
-      lines.forEach(p => p.classList.remove('in', 'hl')); al.classList.remove('in');
-      num.dataset.v = 0; num.textContent = '0'; meter.style.width = '0%'; ph.dataset.lv = 'safe'; t0 = Date.now();
-      lines.forEach((p, i) => { at(700 + i * 2000, () => p.classList.add('in')); at(1500 + i * 2000, () => { p.classList.add('hl'); setScore(scores[i]); }); });
-      at(1500 + 3 * 2000 + 900, () => al.classList.add('in'));
-      at(1500 + 3 * 2000 + 900 + 5000, run);
-    }
-    setInterval(() => { if (!t0) return; const s = Math.floor((Date.now() - t0) / 1000) + 134; time.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { lines.forEach(p => p.classList.add('in', 'hl')); al.classList.add('in'); num.textContent = '94'; meter.style.width = '94%'; ph.dataset.lv = 'danger'; return; }
-    // only animate while the hero is on screen
-    new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !timers.length) run(); else if (!e.isIntersecting) { timers.forEach(clearTimeout); timers = []; } })).observe(ph);
-  })();
+  /* ---------- home: ask box + scam names ---------- */
+  const askIn = $('#askIn');
+  $('#askForm').onsubmit = e => {
+    e.preventDefault(); const v = askIn.value.trim();
+    if (!v) { askIn.focus(); toast(tx('Paste a message or link first', 'पहले मैसेज या लिंक पेस्ट करें')); return; }
+    $('#msgIn').value = v; RKApp.showResult(RK.analyzeText(v, 'message'));
+  };
+  askIn.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#askForm').requestSubmit(); };
+  $('#askPaste').onclick = async () => { try { askIn.value = await navigator.clipboard.readText(); } catch (e) { toast(tx('Long-press the box and choose Paste', 'बॉक्स को दबाकर रखें और पेस्ट चुनें')); } askIn.focus(); };
+  $('#askDemo').onclick = () => { askIn.value = RK.MESSAGES.kyc.text; setTimeout(() => $('#askForm').requestSubmit(), 650); };
+  function renderNames() {
+    const L = H() ? 'hi' : 'en';
+    $('#namesList').innerHTML = RK.LIBRARY.map(x => `<button type="button" data-id="${x.id}">${esc(x[L].t.replace(/^'|'$/g, ''))}</button>`).join('<i aria-hidden="true">/</i> ');
+    $$('#namesList button').forEach(b => b.onclick = () => openLib(b.dataset.id));
+  }
+  renderNames();
 
   /* ---------- live scam alerts feed ---------- */
-  const ALERT_URLS = ['https://saharshkumar7.github.io/rakshak-sdg/data/alerts.json', 'data/alerts.json'];
+  const ALERT_URLS = ['https://saharshkumar7.github.io/Rakshak-v2/data/alerts.json', 'data/alerts.json'];
   const TYPE_ICON = { arrest: 'siren', qr: 'qr', kyc: 'landmark', job: 'briefcase', invest: 'trending', otp: 'key', family: 'users', lottery: 'gift', loan: 'card', shop: 'cart', other: 'news' };
   let alerts = null, alShow = 5;
   const ago = iso => {
@@ -226,7 +222,7 @@
   $('#langBtn').addEventListener('click', () => setTimeout(() => {
     $$('[data-i]').forEach(el => { const k = el.dataset.i; if (el.dataset.en != null) el.textContent = H() && RK.HI[k] ? RK.HI[k] : el.dataset.en; });
     $$('[data-ph]').forEach(el => { if (el.dataset.phEn == null) el.dataset.phEn = el.placeholder; el.placeholder = H() && RK.HI[el.dataset.ph] ? RK.HI[el.dataset.ph] : el.dataset.phEn; });
-    showTip(); onScreen(); renderAlerts();
+    showTip(); onScreen(); renderAlerts(); renderNames();
   }, 20));
   addEventListener('hashchange', onScreen);
   if (H()) $$('[data-i]').forEach(el => { const k = el.dataset.i; if (RK.HI[k]) el.textContent = RK.HI[k]; });

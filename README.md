@@ -1,6 +1,6 @@
 # 🛡️ Rakshak: AI shield against scams, fakes & expired
 
-**🌐 Live app: https://saharshkumar7.github.io/rakshak-sdg/** · **⬇️ [Windows & Android apps](https://github.com/saharshkumar7/rakshak-sdg/releases/latest)** · **🎤 [Pitch script](docs/PITCH-SCRIPT.md)**
+**🌐 Live app: https://saharshkumar7.github.io/Rakshak-v2/** · **⬇️ [Windows & Android apps](https://github.com/saharshkumar7/Rakshak-v2/releases/latest)** · **🎤 [Pitch script](docs/PITCH-SCRIPT.md)**
 
 > Built for the SDG Innovation Challenge · SDG 16 · 3 · 10 · 4
 
