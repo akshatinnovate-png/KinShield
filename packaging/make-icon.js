@@ -6,7 +6,7 @@ const N = +sizeArg || 512, SS = 3; // 3x3 supersampling
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const mix = (c1, c2, t) => [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
-const CY = [34, 228, 255], VI = [124, 92, 255], PK = [255, 92, 205], BG1 = [8, 12, 36], BG2 = [3, 5, 12];
+const CY = [34, 228, 255], VI = [124, 92, 255], PK = [255, 92, 205], BG1 = [255, 191, 31], BG2 = [255, 191, 31];
 const plasma = t => (t < 0.55 ? mix(CY, VI, t / 0.55) : mix(VI, PK, (t - 0.55) / 0.45));
 
 // shield outline in a 128 unit box: top point, shoulders, curved bottom
@@ -28,12 +28,8 @@ function shade(u, v) { // u,v in 0..128
   const r = 28, qx = Math.max(Math.abs(u - 64) - (64 - r), 0), qy = Math.max(Math.abs(v - 64) - (64 - r), 0);
   if (Math.hypot(qx, qy) > r) return null;
   let c = mix(BG1, BG2, v / 128);
-  const glow = Math.max(0, 1 - Math.hypot(u - 64, v - 60) / 60);
-  c = mix(c, VI, glow * 0.25);
-  const outer = inShield(u, v, 0), inner = inShield(u, v, -5);
-  if (outer && !inner) c = plasma((u + v) / 256);          // gradient rim
-  else if (inner) c = mix(c, plasma((u + v) / 256), 0.22); // tinted body
-  if (distSeg(u, v, 47, 62, 59, 74) < 4.2 || distSeg(u, v, 59, 74, 82, 50) < 4.2) c = [255, 255, 255];
+  if (inShield(u, v, 0)) c = [214, 51, 29];
+  if (distSeg(u, v, 47, 62, 59, 74) < 5.4 || distSeg(u, v, 59, 74, 82, 50) < 5.4) c = [255, 255, 255];
   return c;
 }
 const raw = Buffer.alloc((N * 4 + 1) * N);

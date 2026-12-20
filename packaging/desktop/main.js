@@ -44,7 +44,7 @@ ipcMain.handle('open-external', (e, url) => { if (/^https:\/\//.test(url)) shell
 function createWindow() {
   win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 380, minHeight: 600,
-    backgroundColor: '#f6f4ef', title: 'Rakshak', autoHideMenuBar: true,
+    backgroundColor: '#ffffff', title: 'Rakshak', autoHideMenuBar: true,
     icon: path.join(__dirname, 'app', 'assets', 'icon.png'),
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
