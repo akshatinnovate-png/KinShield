@@ -18,7 +18,7 @@
 - 👵 **Senior mode** (big text, slow voice), light / dark theme, shareable warning images.
 - 🔊 Speaks every verdict in **Hindi or English**. One-tap **WhatsApp warning** to family. Links to **1930**, cybercrime.gov.in and Sanchar Saathi.
 
-Everything runs **on the device**. No build step.
+Messages, links and photos are checked **on the device**. Live call listening uses the browser's or phone's speech service (the Windows app listens offline). No build step.
 
 ## Run
 `start.bat` (or `python -m http.server 8090`) → http://localhost:8090

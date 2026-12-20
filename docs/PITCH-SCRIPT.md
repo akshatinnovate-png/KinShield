@@ -35,7 +35,7 @@ Kamla ji did everything right. She was careful. She was honest. She only made on
 
 ## 0:45 – 1:15 · The problem (slides 3–4)
 
-*(Slide 3)* "And she is not alone. Last year, Indians lost **twenty-two thousand eight hundred crore rupees** to cyber fraud. More than **thirty-six lakh** complaints. And those are only the people who reported it.
+*(Slide 3)* "And she is not alone. In 2024, Indians lost **twenty-two thousand eight hundred crore rupees** to cyber fraud. More than **thirty-six lakh** complaints. And those are only the people who reported it.
 
 *(Slide 4)* Here's what I realised: **scams don't hack phones. They hack trust.**
 
@@ -49,13 +49,13 @@ Today's apps can tell you **who** is calling. Nothing tells you **what they are 
 
 *(Slide 5)* "So we built **Rakshak**. It means *protector*.
 
-Rakshak is a free AI shield that runs on the phone people **already own**. Four big buttons: **check a call, scan a photo or QR, check a message**, and **'I was scammed'**. Every answer is one word: **SAFE, CAREFUL or DANGER**, spoken out loud in Hindi or English.
+Rakshak is a free AI shield that runs on the phone people **already own**. You can **paste a message**, **put a call on speaker**, or **point the camera** at a QR code or a medicine strip. And if it's already too late, there's a red button: **'I was scammed'**. Every answer is one word: **SAFE, CAREFUL or DANGER**, spoken out loud in Hindi or English.
 
 Let me show you."
 
 *(Switch to the browser → Call Shield → tap "'Digital arrest' call". Step back from the laptop.)*
 
-*Let the scammer's voice play. As the orb turns amber, point at the screen:*
+*Let the scammer's voice play. As the panel turns yellow, then red, point at the screen:*
 
 "Watch the words light up: **fake authority… keeps you isolated… asks for money**…"
 
@@ -69,13 +69,13 @@ And with one tap, her son gets a WhatsApp message: *'Someone is trying to scam M
 
 ---
 
-## 2:30 – 3:15 · Why it wins (slides 7–17, move fast: pick 3)
+## 2:30 – 3:15 · Why it wins (slides 8–17, move fast: pick 3)
 
 "Three things make Rakshak different.
 
 **One: it explains.** It doesn't just say 'danger'. It shows the exact words and tells you why, because a warning you don't understand is a warning you ignore.
 
-**Two: it's private and free.** Everything runs **on the phone**. Nothing is uploaded. It works offline. No sign-up. No ads. *(Slide 17)* A hardware device costs a thousand rupees and takes years to reach a crore people. Rakshak costs **zero** and reaches them with **a link**.
+**Two: it's private and free.** Messages and photos are checked **on the phone itself**, even offline. No sign-up. No ads. *(Slide 17)* A hardware device costs a thousand rupees and takes years to reach a crore people. Rakshak costs **zero** and reaches them with **a link**.
 
 **Three: it helps after the worst happens.** *(Point to SOS.)* If you've already been scammed, Rakshak walks you through the **first hour**: call **1930**, block your bank, save evidence, and it even **writes your complaint** for you."
 
@@ -113,24 +113,24 @@ Thank you. *Dhanyavaad.*"
 
 ## 60-second version (for corridor judges or a quick round)
 
-"Last year Indians lost twenty-two thousand crore rupees to scams, mostly from calls and messages that **pressure** people into paying: fake police, fake KYC, fake prizes. The victims are often elderly and first-time smartphone users.
+"In 2024, Indians lost twenty-two thousand crore rupees to scams, mostly from calls and messages that **pressure** people into paying: fake police, fake KYC, fake prizes. The victims are often elderly and first-time smartphone users.
 
 Rakshak is a free AI shield on the phone they already have. Put a call on speaker and it **listens**, highlights every scam trick live, and sounds an alarm: *'Hang up now.'* It checks messages, links and UPI QR codes, reads medicine expiry dates, and if you've already been scammed, it guides you to 1930 and writes your complaint.
 
-It explains every warning in Hindi or English, it's private, it works offline, and it costs **zero rupees** per family. *(Hand them the phone.)* Try the quiz: can you tell which message is a scam?"
+It explains every warning in Hindi or English, it asks for no account, and it costs **zero rupees** per family. *(Hand them the phone.)* Try the quiz: can you tell which message is a scam?"
 
 ---
 
 ## Judge Q&A: prepared answers
 
 **"Is this really AI?"**
-"It's an on-device, *explainable* AI engine: over 60 weighted patterns for 11 scam tactics in English, Hindi and Hinglish, plus tactic combinations (police + secrecy + money scores far higher), link analysis for look-alike domains, a UPI QR parser and OCR. We chose explainable on purpose: it shows *why*, and that builds trust. Next step: a small on-device language model to learn new scam scripts."
+"It's an on-device, *explainable* AI engine: 45 weighted pattern groups for 11 scam tactics in English, Hindi and Hinglish, plus tactic combinations (police + secrecy + money scores far higher), link analysis for look-alike domains, a UPI QR parser and OCR. We chose explainable on purpose: it shows *why*, and that builds trust. Next step: a small on-device language model to learn new scam scripts."
 
 **"What about false alarms?"**
 "In our test set, every everyday message (real OTPs, bank debit alerts, delivery updates, family chats) scored **zero**. A real OTP message that says 'never share this code' is recognised as advice, not a threat. *(Offer: "Give me any message and I'll test it live.")*"
 
 **"Does it record my calls? What about privacy?"**
-"No recording is stored, and nothing is uploaded. Speech is turned into text only to check it. Everything else runs on the device."
+"We store no recordings and ask for no account. Messages, links and photos are checked on the device. Live call listening needs speech-to-text: the Windows app does that offline, while the website uses the browser's speech service and the Android app uses the phone's. Those may process the audio online, and we say so on our home page."
 
 **"How is this different from Truecaller or Google's spam warnings?"**
 "Those tell you *who* is calling, using number databases. Rakshak understands *what* is being said: the tactics. A scammer calling from a new number still sounds like a scammer. It also covers links, UPI QR codes, medicine and food, and helps after fraud. And it's built for elderly users, in Hindi."
@@ -142,7 +142,7 @@ It explains every warning in Hindi or English, it's private, it works offline, a
 "Citizens never pay. Revenue comes from those who lose money and trust to fraud: an SDK for banks and UPI apps, licensed awareness editions for police and government, and CSR grants for digital inclusion."
 
 **"Where do your numbers come from?"**
-"Loss and complaint figures are from the Indian Cyber Crime Coordination Centre (I4C), Ministry of Home Affairs, for 2024. The impact chart is an estimate with stated assumptions; you can change them live in the app's Impact calculator."
+"Loss and complaint figures are for 2024, from the Ministry of Home Affairs' reply to the Lok Sabha in July 2025. The impact chart is an estimate with stated assumptions; you can change them live in the app's Impact calculator."
 
 **"What's next?"**
 "A 100-family pilot with senior-citizen clubs and a school, five more Indian languages, a WhatsApp helpline bot, and a bank/UPI-app integration that warns *before* a risky payment."
@@ -158,5 +158,6 @@ It explains every warning in Hindi or English, it's private, it works offline, a
 - During the demo, **stop talking** when the alarm fires. The silence is the most powerful moment of the pitch.
 - Speak **slower** than feels natural. Pause after every number.
 - Look at a different judge for each of the three "why it wins" points.
+- **Slide 7 ("SCAM DETECTED") is your backup.** Skip it if the live demo worked; show it in silence if it did not.
 - If the internet fails: every demo works offline after one visit, and the Windows app runs without internet.
 - Kamla ji is a **composite story** built from publicly reported cases. If asked, say so honestly; it makes you more credible, not less.
