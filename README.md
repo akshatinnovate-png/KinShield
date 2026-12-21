@@ -83,6 +83,23 @@ Use `localhost` (not an IP address): browsers only allow WebCrypto security keys
 | app_scam | Asha is talked into a fresh ₹50,000 mandate to a "safe account" | stopped: hold or block, whichever costs less (K2, P2, P5) |
 | onboarding_farm | A script opens four accounts from one device | manual KYC review (K3) |
 
+## Family Mandate (with the Rakshak app)
+
+In an APP or "digital arrest" scam the scammer talks the victim through their own confirmation, so
+a step-up to the account holder does not protect them. A customer can link a **family checker**: the
+public keys of their own phone and of a family member's phone, made by the
+[Rakshak](https://github.com/saharshkumar7/Rakshak-v2) app.
+
+- **F1:** for a linked customer, a payment Sutradhar would step up is **held for the family** instead.
+- The customer's phone signs a request naming the held payment; the checker's phone signs yes or no
+  over that request's hash. `POST /api/family/release` checks both signatures (Ed25519, or P-256 for
+  browsers without Ed25519), the payee, amount, 30-minute expiry and a single-use nonce, then settles
+  or cancels. Blocks are never overridable.
+- `sutradhar/family.py`; tests in `tests/test_family.py`, including tokens made by the app's own
+  JavaScript (`tests/fixtures/family_js.json`).
+- When the app's folder is present (`RAKSHASUTRA_SHIELD`, default `../shield`), the bank serves it at
+  `/shield`, and **Approvals** shows "Ask <checker> on RakshaSutra" for each held payment.
+
 ## Models and evaluation
 
 ```bash

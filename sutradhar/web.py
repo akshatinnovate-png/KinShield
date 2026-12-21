@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import config, decision as decision_mod, probes, scorer
+from . import config, decision as decision_mod, family, probes, scorer
 from . import models as models_mod
 from .crypto import httpsig, jws, keys
 from .crypto.keys import load_public_jwk
@@ -32,6 +32,9 @@ HERE = Path(__file__).parent
 app = FastAPI(title="Sutradhar · ExampleBank demo", docs_url="/sutradhar/docs", openapi_url="/sutradhar/openapi.json")
 app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET, session_cookie="eb_session", same_site="lax")
 app.mount("/static", StaticFiles(directory=HERE / "bank" / "static"), name="static")
+SHIELD = (config.SHIELD_DIR / "index.html").is_file()
+if SHIELD:  # RakshaSutra: the citizen app, same origin as the bank so it can hand back family approvals
+    app.mount("/shield", StaticFiles(directory=config.SHIELD_DIR, html=True), name="shield")
 templates = Jinja2Templates(directory=[str(HERE / "bank" / "templates"), str(HERE / "service" / "templates")])
 templates.env.globals.update(probe_pad=probes.pad, MCC_LABELS=MCC_LABELS, FMT=present.js_constants(),
                              ACTOR=present.ACTOR_LABELS, FAMILIES=present.REASON_FAMILIES)
@@ -154,6 +157,14 @@ async def settle(tid: str) -> None:
 
 async def apply_decision(d: dict, tid: str, principal_id: str) -> dict:
     """Carry out Sutradhar's action in the bank's ledger."""
+    link = store.family_link(principal_id)
+    if link and d["action"] == "step_up":
+        # Family Mandate (F1): in an APP / "digital arrest" scam the scammer talks the victim through their own
+        # confirmation, so a customer who linked a family checker gets the family's signed answer instead.
+        who = link["guardian"].get("name") or "the family checker"
+        d["action"] = "hold"
+        d["family"] = True
+        d["reason_codes"] = [f"F1: held for {who}: the account holder asked for family approval instead of confirming alone"] + d["reason_codes"]
     store.save_decision(d["decision_id"], d.get("session_id"), tid, d)
     status = {"allow": "completed", "step_up": "pending_step_up", "hold": "held", "block": "blocked"}[d["action"]]
     store.set_txn(tid, "scoring", d["decision_id"])
@@ -339,7 +350,10 @@ async def approvals_page(request: Request):
         a["decision"] = store.decision(a["decision_id"]) if a["decision_id"] else None
         a["agent"] = agents.get(a["agent_kid"])
         items.append(a)
-    return _page(request, "approvals.html", user=user, nav="approvals", items=items)
+    fam = _family_view(user)
+    for h in fam["held"]:  # hand-off link into the RakshaSutra app (only fills its form; the bank checks signatures)
+        h["ask"] = "/shield/#fm=bank." + keys.b64u(json.dumps({"tid": h["id"], "pa": h["vpa"], "pn": h["name"], "am": h["amount"]}).encode())
+    return _page(request, "approvals.html", user=user, nav="approvals", items=items, family=fam)
 
 
 @app.get("/device", response_class=HTMLResponse, include_in_schema=False)
@@ -856,6 +870,68 @@ async def score_api(body: ScoreIn):
 @app.get("/sutradhar/panel", response_class=HTMLResponse, include_in_schema=False)
 async def panel(request: Request, compact: int = 0):
     return templates.TemplateResponse(request, "panel.html", {"request": request, "compact": bool(compact), "nav": "console"})
+
+
+# --------------------------------------------------------------------------- Family Mandate
+def _family_view(user: dict) -> dict:
+    link = store.family_link(user["id"])
+    return {"shield": SHIELD, "linked": bool(link),
+            "guardian": {"name": link["guardian"].get("name", ""), "fp": link["guardian"]["pub"][:8]} if link else None,
+            "held": [{"id": t["id"], "vpa": t["vpa"], "amount": t["amount"], "memo": t["memo"],
+                      "name": (store.payee(t["vpa"]) or {}).get("registered_name", "")} for t in store.held_for(user["id"])]}
+
+
+@app.get("/api/family", tags=["family"])
+async def api_family(request: Request):
+    return _family_view(_api_user(request))
+
+
+@app.post("/api/family/link", tags=["family"])
+async def api_family_link(request: Request):
+    """Register the customer's phone key and their family checker's key (both from the Rakshak app)."""
+    user = _api_user(request)
+    body = await request.json()
+    if body.get("unlink"):
+        store.set_family_link(user["id"], None)
+        return _family_view(user)
+    elder, guardian = body.get("elder") or {}, body.get("guardian") or {}
+    if not family.valid_key(elder) or not family.valid_key(guardian) or elder.get("pub") == guardian.get("pub"):
+        raise HTTPException(400, "Both keys are needed, and they must be different phones.")
+    store.set_family_link(user["id"], {"elder": {"alg": elder["alg"], "pub": elder["pub"]},
+                                       "guardian": {"alg": guardian["alg"], "pub": guardian["pub"],
+                                                    "name": str(guardian.get("name", ""))[:60]}})
+    return _family_view(user)
+
+
+@app.post("/api/family/release", tags=["family"])
+async def api_family_release(request: Request):
+    """Settle or cancel a held payment on the family checker's signed answer."""
+    user = _api_user(request)
+    body = await request.json()
+    link = store.family_link(user["id"])
+    if not link:
+        raise HTTPException(400, "No family checker is linked to this account.")
+    req = family.open_token(str(body.get("req", "")))
+    tid = req["body"].get("bank") if req else None
+    t = store.txn(str(tid)) if tid else None
+    if not t or t["principal_id"] != user["id"] or t["status"] != "held":
+        raise HTTPException(404, "No held payment matches this request.")
+    res = family.check_release(str(body.get("req", "")), str(body.get("dec", "")), link=link, txn=t)
+    if not res["ok"]:
+        raise HTTPException(400, family.WHY.get(res["why"], res["why"]))
+    if not store.consume_nonce(res["request_id"], "family", time.time() + 7200):
+        raise HTTPException(409, family.WHY["used"])
+    if res["approve"]:
+        if t["amount"] > store.principal(user["id"])["balance"]:
+            raise HTTPException(400, "Insufficient balance.")
+        await settle(t["id"])
+    else:
+        store.set_txn(t["id"], "rejected")
+    t = store.txn(t["id"])
+    via = f"family {'approval' if res['approve'] else 'refusal'} ({link['guardian'].get('name') or 'checker'})"
+    await hub.publish("txn", {"txn": t, "via": via})
+    await hub.publish("ledger", {"principal_id": user["id"]})
+    return {"txn": t, "approve": res["approve"]}
 
 
 @app.get("/sutradhar/api/decisions", tags=["sutradhar"])

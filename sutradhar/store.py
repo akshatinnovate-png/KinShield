@@ -51,6 +51,7 @@ CREATE INDEX IF NOT EXISTS ledger_kid ON agent_ledger(agent_kid, ts);
 CREATE TABLE IF NOT EXISTS agent_status (agent_kid TEXT PRIMARY KEY, status TEXT, reason TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS fingerprints (fp TEXT, session_id TEXT, principal_id TEXT, kind TEXT, ts REAL);
 CREATE INDEX IF NOT EXISTS fp_idx ON fingerprints(fp, ts);
+CREATE TABLE IF NOT EXISTS family_links (principal_id TEXT PRIMARY KEY, body TEXT, created_at REAL);
 CREATE TABLE IF NOT EXISTS approvals (
   id TEXT PRIMARY KEY, txn_id TEXT, principal_id TEXT, challenge TEXT, status TEXT,
   created_at REAL, resolved_at REAL);
@@ -349,6 +350,20 @@ class Store:
 
     def resolve_approval(self, aid: str, status: str) -> None:
         self._exec("UPDATE approvals SET status=?, resolved_at=? WHERE id=?", status, time.time(), aid)
+
+    # -- Family Mandate: a family checker who can release this customer's held payments --------
+    def set_family_link(self, pid: str, link: dict | None) -> None:
+        if link is None:
+            self._exec("DELETE FROM family_links WHERE principal_id=?", pid)
+        else:
+            self._exec("INSERT OR REPLACE INTO family_links VALUES (?,?,?)", pid, json.dumps(link), time.time())
+
+    def family_link(self, pid: str) -> dict | None:
+        r = self._one("SELECT body FROM family_links WHERE principal_id=?", pid)
+        return json.loads(r["body"]) if r else None
+
+    def held_for(self, pid: str) -> list[dict]:
+        return self._all("SELECT * FROM transactions WHERE principal_id=? AND status='held' ORDER BY created_at DESC", pid)
 
     def held_txns(self) -> list[dict]:
         return self._all("SELECT t.*, p.display_name FROM transactions t JOIN principals p ON p.id=t.principal_id "

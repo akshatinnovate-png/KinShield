@@ -39,7 +39,7 @@
     const text = {
       completed: a === "step_up" ? "Confirmed by you and paid." : `Paid. ExampleBank executed it after Sutradhar allowed it.`,
       pending_step_up: "Waiting for the account holder's confirmation.",
-      held: "Held for review by ExampleBank's fraud team. Your money hasn't moved.",
+      held: "Held for review by ExampleBank's fraud team. Your money hasn't moved. A family member can also release or stop it: see Approvals.",
       blocked: "Declined. No money has left your account.",
       declined: "Cancelled by you. No money moved.",
       rejected: "Rejected after review. No money moved.",

@@ -54,6 +54,7 @@ REASON_FAMILIES = {
     "C": "Decision policy",
     "K": "Cross-account typology",
     "U": "Uncertainty",
+    "F": "Family Mandate",
 }
 
 FEATURE_LABELS = {
