@@ -1,0 +1,78 @@
+# RakshaSutra · the thread that guards your family's money
+
+> A *raksha sutra* is the protective thread a family ties around your wrist.
+> RakshaSutra ties a family's phones and their bank into one shield against cyber fraud.
+
+**Young Innovators Programme 2026–27 (IIT Kharagpur) · Theme 6: Cyber Fraud Defense & Safe Digital Payments**
+Team **Going Again**, Gulmohur High School: Saharsh Kumar, Akshat Sarkar, Aarush. Mentor: Vipul Kumar.
+
+[![Tests](https://github.com/akshatinnovate-png/RakshaSutra/actions/workflows/tests.yml/badge.svg)](https://github.com/akshatinnovate-png/RakshaSutra/actions/workflows/tests.yml)
+**Try the app:** https://akshatinnovate-png.github.io/RakshaSutra/
+
+Indians lost **₹22,845 crore** to cyber fraud in 2024, three times the year before (MHA, Lok Sabha, July 2025).
+The costliest scams, "digital arrest" and fake-refund calls, do not hack anyone. The scammer stays on
+the phone and talks the victim through every step, including the bank's own "confirm it's you" check.
+A second calm person would stop almost all of them. RakshaSutra makes that second person part of the payment.
+
+## Three layers, one thread
+
+| Layer | What it does | Where |
+|---|---|---|
+| **Rakshak** (the person) | Checks calls, messages, links and QR codes on the phone, out loud, in Hindi and English. Nothing leaves the phone. | [`shield/`](shield) |
+| **Family Mandate** (the thread) | Risky payments wait until a family member approves **on their own phone**. Every approval is signed with a key that never leaves that phone, is bound to one exact payment, expires in 30 minutes and works once. Travels over WhatsApp: no server. | [`shield/js/mandate-core.js`](shield/js/mandate-core.js) |
+| **Sutradhar** (the bank) | Scores every payment (person, bot or AI agent) for who is acting, whether they were allowed and whether it is what the customer meant, then allows, steps up, holds or blocks. With a family linked, **the bank itself checks the family's signature** before releasing a held payment, so payments made outside the app are covered too. | [`bank/`](bank) |
+
+```mermaid
+sequenceDiagram
+    participant S as Scammer on the call
+    participant D as Dadi's phone (Rakshak)
+    participant B as Bank (Sutradhar)
+    participant A as Aarav's phone (Rakshak)
+    S->>D: "Move ₹49,000 to the RBI safe account"
+    D->>B: payment
+    B-->>D: HELD (F1: family check)
+    D->>A: signed request (WhatsApp link)
+    Note over A: Aarav calls Dadi: "Hang up. Police never ask for money."
+    A->>D: signed NO
+    D->>B: request + signed answer
+    B-->>D: cancelled. No money moved.
+```
+
+## Run it
+
+**The app alone** (no install): open https://akshatinnovate-png.github.io/RakshaSutra/, or serve `shield/` with any static server.
+
+**The full system with the bank** (Python 3.11+):
+
+```powershell
+cd bank
+py tasks.py setup      # .venv and packages (Playwright is only for the bot-data collectors)
+py tasks.py run        # http://localhost:8000
+```
+
+1. Open http://localhost:8000/login, sign in as `asha` / `demo1234` (fictional demo customer).
+2. Open http://localhost:8000/shield/#family, set up a family checker and send the invitation. Open
+   it on the checker's phone (the public app) or in a second browser profile, accept, and open the reply.
+3. Tap **Link my bank**. From now on, payments Sutradhar would ask Asha to confirm wait for her family.
+4. Run a scenario from http://localhost:8000/demo (for example *no_mandate*), then **Approvals → Ask … on RakshaSutra**.
+
+## Tests
+
+```powershell
+node --test shield/tests/mandate.test.cjs     # 20 tests: rules, keys, forged and replayed links
+cd bank; py -m pytest -q                      # 55 tests, including tokens made by the app's JavaScript
+```
+
+## What is real and what is simulated
+
+- The app, the signing, the rules and the bank's checks are real code with tests.
+- ExampleBank, its customers and agents are **fictional**; no real money moves. Sutradhar's models are
+  trained on synthetic data (see [`bank/docs/DATA.md`](bank/docs/DATA.md)).
+- A real deployment would need a bank to adopt the family-release API; the app works on its own today.
+
+## History
+
+This repository joins two projects with their full histories:
+[Rakshak-v2](https://github.com/saharshkumar7/Rakshak-v2) by Saharsh Kumar (the app) and
+[Sutradhar-BFSI](https://github.com/akshatinnovate-png/Sutradhar-BFSI) by Akshat Sarkar (the bank engine,
+winner of an Agentic AI track). MIT licensed.
