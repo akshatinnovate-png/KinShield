@@ -1,0 +1,11 @@
+{
+  "name": "Rakshak: AI Shield Against Scams, Fakes & Expired",
+  "short_name": "Rakshak",
+  "description": "Catches scam calls live, checks messages, links and UPI QR codes, reads medicine and food labels, and speaks the verdict in English or Hindi.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }, { "src": "assets/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

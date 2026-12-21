@@ -1,0 +1,197 @@
+/* Rakshak — scam detection engine (runs fully on the device, nothing is uploaded).
+   analyzeText(text)  → messages, call transcripts, screenshots
+   analyzeUrl(url)    → phishing / look-alike link X-ray
+   analyzeQR(payload) → UPI QR codes ("scan to receive money" trap) and QR links */
+(function () {
+  const RK = window.RK = window.RK || {};
+  const COMPILED = RK.PATTERNS.map(([tactic, w, src, neg]) => ({ tactic, w, re: new RegExp(src, 'gi'), neg: !!neg }));
+  const CAP = 6.5;
+
+  /* ---------- helpers ---------- */
+  function lev(a, b) {
+    if (a === b) return 0;
+    const m = a.length, n = b.length; if (!m || !n) return m || n;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  const deLeet = s => s.replace(/0/g, 'o').replace(/1/g, 'l').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/-/g, '');
+  function negated(text, idx) {
+    let before = text.slice(Math.max(0, idx - 40), idx);
+    const cut = Math.max(before.lastIndexOf('.'), before.lastIndexOf('!'), before.lastIndexOf('?'), before.lastIndexOf('\n'), before.lastIndexOf('।'));
+    if (cut >= 0) before = before.slice(cut + 1);
+    return /(?:\bnever\b|\bnot\b|\bdon'?t\b|\bdo not\b|\bno one\b|\bnobody\b|\bkabhi\b|\bmat\b|नहीं|कभी|मत)/i.test(before);
+  }
+
+  /* ---------- URLs ---------- */
+  const BASES = (() => {
+    const set = new Set();
+    Object.values(RK.BRANDS).forEach(list => list.forEach(d => { const b = d.split('.')[0]; if (b.length >= 5) set.add(b); }));
+    return [...set];
+  })();
+  const URL_RE = new RegExp("(?:https?:\\/\\/[^\\s<>\"'`]+|\\b(?:www\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:" + RK.TLDS + ")\\b(?:[\\/?#][^\\s<>\"'`]*)?)", 'gi');
+
+  RK.extractUrls = function (text) {
+    const out = []; let m; URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text))) {
+      if (m.index > 0 && /[@\w]/.test(text[m.index - 1])) continue; // e-mail addresses / mid-word
+      const raw = m[0].replace(/[),.;:!?'"\]]+$/, '');
+      if (!/[a-z]/i.test(raw.split(/[\/?#]/)[0].replace(/^https?:\/\//i, ''))) continue;
+      out.push({ raw, s: m.index, e: m.index + raw.length });
+    }
+    return out;
+  };
+
+  RK.analyzeUrl = function (raw) {
+    const u = raw.trim().replace(/[),.;:!?'"\]]+$/, '');
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(u);
+    let url;
+    try { url = new URL(hasScheme ? u : 'http://' + u); } catch (e) { return null; }
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const labels = host.split('.');
+    const two = ['co', 'gov', 'org', 'net', 'ac', 'nic', 'res', 'edu', 'gen', 'firm', 'ind'];
+    const reg = labels.length >= 3 && two.includes(labels[labels.length - 2]) ? labels.slice(-3).join('.') : labels.slice(-2).join('.');
+    const regLabel = reg.split('.')[0];
+    const tld = labels[labels.length - 1];
+    const path = (url.pathname + url.search).toLowerCase();
+    const reasons = []; let w = 0;
+    const add = (pts, k, v) => { w += pts; reasons.push({ k, v, pts }); };
+
+    let officialBrand = null;
+    for (const [brand, list] of Object.entries(RK.BRANDS)) for (const d of list) if (d.includes('.') && (host === d || host.endsWith('.' + d))) officialBrand = officialBrand || brand;
+    const gov = /\.(gov|nic)\.in$|\.gov$/.test(host);
+
+    if (officialBrand || gov) {
+      add(-3, gov ? 'gov' : 'official', officialBrand ? officialBrand.toUpperCase() : host);
+      if (/\.apk(\?|$)/.test(path)) add(3, 'apk');
+    } else {
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add(3.5, 'ip');
+      if (host.includes('xn--')) add(4, 'puny');
+      if (RK.SHORTENERS.includes(host) || RK.SHORTENERS.includes(reg)) add(2, 'short');
+      if (RK.BAD_TLDS.includes(tld)) add(2, 'tld', '.' + tld);
+      let brandHit = null;
+      for (const brand of Object.keys(RK.BRANDS)) {
+        if (brand.length < 3) continue;
+        if (host.includes(brand) || deLeet(host).includes(brand) || (brand.length >= 4 && path.includes(brand))) { brandHit = brand; break; }
+      }
+      if (brandHit) add(4.2, 'brand', brandHit.toUpperCase());
+      else {
+        const parts = [regLabel, ...regLabel.split('-')].filter(x => x.length >= 4);
+        outer: for (const part of parts) {
+          const norm = deLeet(part), plain = part.replace(/-/g, '');
+          for (const b of BASES) {
+            const d = lev(norm, b), tol = b.length >= 8 ? 2 : b.length >= 6 ? 1 : 0;
+            if ((d > 0 && d <= tol) || (d === 0 && plain !== b)) { add(4.2, 'typo', b); break outer; }
+          }
+        }
+      }
+      const lure = host.match(RK.LURE_WORDS);
+      if (lure) add(1.5, 'lure', lure[0]);
+      if ((host.match(/-/g) || []).length >= 2) add(1, 'hyphen');
+      if (labels.length >= 5) add(1, 'deep');
+      if (/^[^\/]*@/.test(u.replace(/^[a-z]+:\/\//i, ''))) add(2.5, 'at');
+      if (/\.apk(\?|$)/.test(path)) add(4, 'apk');
+      if (/^http:\/\//i.test(u)) add(0.7, 'http');
+      if (w === 0) add(0.6, 'unknown', host);
+    }
+    return { raw: u, host, reg, w, reasons, official: !!(officialBrand || gov) };
+  };
+
+  /* ---------- core scorer ---------- */
+  function score(tac, urls) {
+    let s = 0;
+    for (const id in tac) s += Math.min(CAP, tac[id].w);
+    const has = id => tac[id] && tac[id].w > 0;
+    if (has('authority') && (has('money') || has('credentials') || has('secrecy'))) s += 2;
+    if (has('secrecy') && has('money')) s += 2;
+    if (has('bait') && has('money')) s += 1.5;
+    if (has('account') && has('link')) s += 1.5;
+    if (has('account') && has('urgency')) s += 1;
+    if (has('family') && has('money')) s += 1.5;
+    if (has('remote') && (has('account') || has('money') || has('credentials') || has('authority'))) s += 2;
+    if (has('urgency') && (has('link') || has('credentials'))) s += 1;
+    if (urls.length && urls.every(u => u.official) && !has('credentials') && !has('money') && !has('remote')) s -= 1.5;
+    const v = Math.round(100 * (1 - Math.exp(-Math.max(0, s) / 6.2)));
+    return Math.max(0, Math.min(99, v));
+  }
+  const levelOf = v => (v >= 60 ? 'danger' : v >= 28 ? 'careful' : 'safe');
+
+  function pack(kind, text, tac, spans, urls, extra) {
+    const v = score(tac, urls);
+    const tactics = Object.entries(tac).filter(([, t]) => t.w > 0).map(([id, t]) => ({ id, w: t.w, hits: [...new Set(t.hits)].slice(0, 4) })).sort((a, b) => b.w - a.w);
+    return Object.assign({ kind, text, score: v, level: levelOf(v), tactics, top: tactics[0] ? tactics[0].id : null, spans, urls, at: Date.now() }, extra || {});
+  }
+
+  RK.analyzeText = function (text, kind = 'message') {
+    text = String(text || '');
+    const tac = {}; const spans = [];
+    const hit = (id, w, s, e, phrase) => {
+      const t = tac[id] || (tac[id] = { w: 0, hits: [], n: 0 });
+      t.w += w; t.n++;
+      t.hits.push(phrase.trim().slice(0, 48));
+      if (s != null) spans.push({ s, e, t: id });
+    };
+    for (const p of COMPILED) {
+      p.re.lastIndex = 0; let m, seen = 0;
+      while ((m = p.re.exec(text))) {
+        if (!m[0].length) { p.re.lastIndex++; continue; }
+        if (p.neg && negated(text, m.index)) continue;
+        if (spans.some(x => m.index < x.e && m.index + m[0].length > x.s)) continue;
+        hit(p.tactic, seen ? Math.min(0.3, p.w * 0.15) : p.w, m.index, m.index + m[0].length, m[0]);
+        seen++;
+      }
+    }
+    // A real OTP message ("123456 is your OTP. Do not share") is information, not an attack.
+    const otpInfo = RK.OTP_DELIVERY.test(text) && !['money', 'authority', 'bait', 'remote', 'qrtrap', 'family', 'secrecy'].some(k => tac[k]);
+    if (otpInfo && tac.credentials) delete tac.credentials;
+
+    const urls = [];
+    for (const x of RK.extractUrls(text)) {
+      const a = RK.analyzeUrl(x.raw);
+      if (!a) continue;
+      a.s = x.s; a.e = x.e; urls.push(a);
+      spans.push({ s: x.s, e: x.e, t: a.w >= 2 ? 'link' : a.official ? 'official' : 'linkInfo' });
+      if (a.w >= 2) {
+        const t = tac.link || (tac.link = { w: 0, hits: [], n: 0 });
+        t.w = Math.max(t.w, a.w); t.n++; t.hits.push(a.host);
+      }
+    }
+    if (urls.length && tac.link == null && urls.some(u => !u.official) && Object.keys(tac).length) {
+      // an unknown link inside an already-suspicious message adds a little risk
+      tac.link = { w: 1, hits: urls.filter(u => !u.official).map(u => u.host), n: 1 };
+    }
+    spans.sort((a, b) => a.s - b.s);
+    return pack(kind, text, tac, spans, urls, { otpInfo });
+  };
+
+  /* ---------- QR codes ---------- */
+  RK.analyzeUPI = function (payload) {
+    const q = payload.slice(payload.indexOf('?') + 1);
+    const P = new URLSearchParams(q);
+    const upi = { pa: P.get('pa') || '', pn: P.get('pn') || '', am: P.get('am') || '', tn: P.get('tn') || '', mode: P.get('mode') || '' };
+    const words = (upi.pn + ' . ' + upi.tn);
+    const r = RK.analyzeText(words, 'upi');
+    const tac = {}; r.tactics.forEach(t => (tac[t.id] = { w: t.w, hits: t.hits }));
+    const add = (id, w, h) => { const t = tac[id] || (tac[id] = { w: 0, hits: [] }); t.w += w; t.hits.push(h); };
+    if (/refund|cash ?back|prize|reward|lottery|kbc|receive|credit|bonus|won|winning|gift|इनाम|रिफ़ंड/i.test(words)) add('qrtrap', 5, upi.tn || upi.pn);
+    const personal = /@(ybl|ibl|axl|paytm|ptyes|ptaxis|okaxis|oksbi|okhdfcbank|okicici|upi|apl|yapl|fbl|jupiteraxis|slc|kotak|icici|sbi|hdfcbank)$/i.test(upi.pa) || /^\d{10}@/.test(upi.pa);
+    if (/bank|rbi|sbi|police|govt|government|income ?tax|customer ?care|support|helpdesk|cyber|court|customs|electricity|bijli/i.test(upi.pn) && personal) add('authority', 3.2, upi.pn);
+    if (upi.am && +upi.am > 0) add('qrtrap', +upi.am >= 2000 ? 1.6 : 0.8, '₹' + upi.am);
+    const res = pack('upi', payload, tac, [], [], { upi });
+    return res;
+  };
+
+  RK.analyzeQR = function (payload) {
+    payload = String(payload || '').trim();
+    if (/^upi:\/\//i.test(payload)) return RK.analyzeUPI(payload);
+    const r = RK.analyzeText(payload, 'qr');
+    r.qr = true;
+    return r;
+  };
+
+  RK._internals = { lev, deLeet, negated, score };
+})();

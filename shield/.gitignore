@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+*.keystore
+packaging/android/build/
+packaging/android-sdk*/
+packaging/desktop/app/
