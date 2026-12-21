@@ -103,7 +103,7 @@ def check_release(req_token: str, dec_token: str, *, link: dict, txn: dict, now:
 
 
 WHY = {
-    "format": "These are not RakshaSutra family links.",
+    "format": "These are not KinShield family links.",
     "request_signature": "The request was not signed by this customer's registered phone.",
     "approval_signature": "The approval was not signed by the registered family checker.",
     "other_payment": "The approval is for a different payment.",

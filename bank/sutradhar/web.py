@@ -33,7 +33,7 @@ app = FastAPI(title="Sutradhar · ExampleBank demo", docs_url="/sutradhar/docs",
 app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET, session_cookie="eb_session", same_site="lax")
 app.mount("/static", StaticFiles(directory=HERE / "bank" / "static"), name="static")
 SHIELD = (config.SHIELD_DIR / "index.html").is_file()
-if SHIELD:  # RakshaSutra: the citizen app, same origin as the bank so it can hand back family approvals
+if SHIELD:  # KinShield: the citizen app, same origin as the bank so it can hand back family approvals
     app.mount("/shield", StaticFiles(directory=config.SHIELD_DIR, html=True), name="shield")
 templates = Jinja2Templates(directory=[str(HERE / "bank" / "templates"), str(HERE / "service" / "templates")])
 templates.env.globals.update(probe_pad=probes.pad, MCC_LABELS=MCC_LABELS, FMT=present.js_constants(),
@@ -351,7 +351,7 @@ async def approvals_page(request: Request):
         a["agent"] = agents.get(a["agent_kid"])
         items.append(a)
     fam = _family_view(user)
-    for h in fam["held"]:  # hand-off link into the RakshaSutra app (only fills its form; the bank checks signatures)
+    for h in fam["held"]:  # hand-off link into the KinShield app (only fills its form; the bank checks signatures)
         h["ask"] = "/shield/#fm=bank." + keys.b64u(json.dumps({"tid": h["id"], "pa": h["vpa"], "pn": h["name"], "am": h["amount"]}).encode())
     return _page(request, "approvals.html", user=user, nav="approvals", items=items, family=fam)
 

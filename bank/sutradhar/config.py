@@ -9,9 +9,9 @@ VAR_DIR = Path(os.environ.get("SUTRADHAR_VAR", ROOT / "var"))
 DB_PATH = VAR_DIR / "sutradhar.db"
 AGENT_KEY_DIR = VAR_DIR / "agent_keys"
 
-# Family Mandate: the Rakshak app, served at /shield when its folder is present (the RakshaSutra
+# Family Mandate: the Rakshak app, served at /shield when its folder is present (the KinShield
 # repository keeps it next to this one, in ../shield).
-SHIELD_DIR = Path(os.environ.get("RAKSHASUTRA_SHIELD", ROOT.parent / "shield"))
+SHIELD_DIR = Path(os.environ.get("KINSHIELD_APP", ROOT.parent / "shield"))
 
 # Salt for hashing account numbers and payee identifiers (privacy, F2).
 SALT = os.environ.get("SUTRADHAR_SALT", "dev-only-salt-change-me")
