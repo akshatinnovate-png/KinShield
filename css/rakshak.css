@@ -302,3 +302,4 @@ html.lite .snake,html.lite .held,html.lite .eyes{animation:none}
 .fm-no{background:var(--red);color:#fff}.fm-no .fm-kicker{color:#fff}
 .fm-panel{order:-1}
 @media (max-width:860px){.fm-grid{grid-template-columns:minmax(0,1fr)}.fm-me{grid-row:auto}}
+.fm-focus>.row .btn.xl,.fm-hold .btn.xl{flex:1 1 140px;justify-content:center;white-space:nowrap;padding-inline:14px}
