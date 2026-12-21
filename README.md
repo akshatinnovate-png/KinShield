@@ -97,8 +97,8 @@ public keys of their own phone and of a family member's phone, made by the
   or cancels. Blocks are never overridable.
 - `sutradhar/family.py`; tests in `tests/test_family.py`, including tokens made by the app's own
   JavaScript (`tests/fixtures/family_js.json`).
-- When the app's folder is present (`RAKSHASUTRA_SHIELD`, default `../shield`), the bank serves it at
-  `/shield`, and **Approvals** shows "Ask <checker> on RakshaSutra" for each held payment.
+- When the app's folder is present (`KINSHIELD_APP`, default `../shield`), the bank serves it at
+  `/shield`, and **Approvals** shows "Ask <checker> on KinShield" for each held payment.
 
 ## Models and evaluation
 
