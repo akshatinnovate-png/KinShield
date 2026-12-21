@@ -1,20 +1,20 @@
-# RakshaSutra · the thread that guards your family's money
+# KinShield · your family is your shield against cyber fraud
 
-> A *raksha sutra* is the protective thread a family ties around your wrist.
-> RakshaSutra ties a family's phones and their bank into one shield against cyber fraud.
+> A scammer can fool one frightened person. Fooling two, with the bank watching, is a different problem.
+> KinShield ties a family's phones and their bank into one shield against cyber fraud.
 
 **Young Innovators Programme 2026–27 (IIT Kharagpur) · Theme 6: Cyber Fraud Defense & Safe Digital Payments**
-Team **Going Again**, Gulmohur High School: Saharsh Kumar, Akshat Sarkar, Aarush. Mentor: Vipul Kumar.
+Team **GoingAgain**, Gulmohur High School: Saharsh Kumar, Akshat Sarkar, Aarush. Mentor: Vipul Kumar.
 
-[![Tests](https://github.com/akshatinnovate-png/RakshaSutra/actions/workflows/tests.yml/badge.svg)](https://github.com/akshatinnovate-png/RakshaSutra/actions/workflows/tests.yml)
-**Try the app:** https://akshatinnovate-png.github.io/RakshaSutra/
+[![Tests](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml/badge.svg)](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml)
+**Try the app:** https://akshatinnovate-png.github.io/KinShield/
 
 Indians lost **₹22,845 crore** to cyber fraud in 2024, three times the year before (MHA, Lok Sabha, July 2025).
 The costliest scams, "digital arrest" and fake-refund calls, do not hack anyone. The scammer stays on
 the phone and talks the victim through every step, including the bank's own "confirm it's you" check.
-A second calm person would stop almost all of them. RakshaSutra makes that second person part of the payment.
+A second calm person would stop almost all of them. KinShield makes that second person part of the payment.
 
-## Three layers, one thread
+## Three layers, one shield
 
 | Layer | What it does | Where |
 |---|---|---|
@@ -40,7 +40,7 @@ sequenceDiagram
 
 ## Run it
 
-**The app alone** (no install): open https://akshatinnovate-png.github.io/RakshaSutra/, or serve `shield/` with any static server.
+**The app alone** (no install): open https://akshatinnovate-png.github.io/KinShield/, or serve `shield/` with any static server.
 
 **The full system with the bank** (Python 3.11+):
 
@@ -54,7 +54,7 @@ py tasks.py run        # http://localhost:8000
 2. Open http://localhost:8000/shield/#family, set up a family checker and send the invitation. Open
    it on the checker's phone (the public app) or in a second browser profile, accept, and open the reply.
 3. Tap **Link my bank**. From now on, payments Sutradhar would ask Asha to confirm wait for her family.
-4. Run a scenario from http://localhost:8000/demo (for example *no_mandate*), then **Approvals → Ask … on RakshaSutra**.
+4. Run a scenario from http://localhost:8000/demo (for example *no_mandate*), then **Approvals → Ask … on KinShield**.
 
 ## Tests
 

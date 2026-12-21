@@ -1,4 +1,4 @@
-# Publishes the RakshaSutra app (shield/) to GitHub Pages on every push to main.
+# Publishes the KinShield app (shield/) to GitHub Pages on every push to main.
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Deploy the app to GitHub Pages
 
