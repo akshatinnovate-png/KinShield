@@ -140,7 +140,7 @@
       : `<p class="hint">${T('When a parent or grandparent sends you a Rakshak invitation, open the link and they will appear here. Their payment requests will come to you on WhatsApp.', 'जब माता-पिता या दादा-दादी आपको रक्षक न्योता भेजें, लिंक खोलें। वे यहाँ दिखेंगे और उनके भुगतान अनुरोध WhatsApp पर आएँगे।')}</p>`;
     if (st.decisions.length) h += `<div class="panel-title spaced"><span>${T('Your recent answers', 'आपके हाल के जवाब')}</span></div>` + st.decisions.slice(0, 6).map(d => `<div class="fm-row static"><b>${d.ok ? '✓' : '✕'} ${rs(d.am)} → ${esc(d.pn || d.pa)}</b><small>${esc(d.from)} · ${new Date(d.at).toLocaleString(H() ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>`).join('');
     h += `</div>`;
-    // the bank, when this app is served by it (RakshaSutra: Sutradhar at /shield)
+    // the bank, when this app is served by it (KinShield: Sutradhar at /shield)
     if (bank.here && !(bank.signin && !c)) { // a checker who is not this bank's customer does not need it
       h += `<div class="card pad fm-bank"><div class="panel-title"><span>${T('My bank', 'मेरा बैंक')}</span>${bank.linked ? `<span class="fm-ok">✓ ${T('Linked', 'जुड़ा')}</span>` : ''}</div>`;
       if (bank.signin) h += `<p class="hint">${T('Sign in to ExampleBank in this browser, then come back here.', 'इस ब्राउज़र में ExampleBank में साइन इन करें, फिर यहाँ लौटें।')}</p><a class="btn ghost" href="/login">${T('Sign in to the bank', 'बैंक में साइन इन करें')}</a>`;
