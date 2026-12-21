@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Approvals{% endblock %}
+{% block heading %}Approvals{% endblock %}
+{% block subheading %}<p>Payments that need you to confirm it's you</p>{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Payments waiting for you</h2>
+  <p class="small muted">Sutradhar sends a confirmation to you, never to the agent. A hijacked agent cannot approve its own payment.</p>
+  {% for a in items %}
+    <div class="card" style="margin:.8rem 0;box-shadow:none" id="ap-{{ a.id }}">
+      <h2><span>{{ a.amount | inr }} to {% if payee_names.get(a.vpa) %}{{ payee_names[a.vpa] }} <span class="mono small muted">{{ a.vpa }}</span>{% else %}<span class="mono">{{ a.vpa }}</span>{% endif %}</span>
+        <span>{% if a.channel == 'agent' %}<span class="chip agent">{{ a.agent.name if a.agent else 'Agent' }}</span>{% endif %}</span></h2>
+      <div class="small muted">{{ a.memo }} · requested {{ a.created_at | when }}</div>
+      {% if a.decision %}<div style="margin:.7rem 0"><strong class="small">Why Sutradhar asked you</strong>
+        <ul class="reasons">{% for r in a.decision.reason_codes %}{% set c, t = r | reason %}<li data-k="{{ c[:1] }}">{% if c %}<span class="rc">{{ c }}</span>{% endif %}<span>{{ t }}</span></li>{% endfor %}</ul></div>{% endif %}
+      <button class="btn gold" type="button" onclick="resolve('{{ a.id }}','approve')">Approve with security key</button>
+      <button class="btn danger" type="button" onclick="resolve('{{ a.id }}','decline')">Decline</button>
+      <span class="small" id="msg-{{ a.id }}"></span>
+    </div>
+  {% else %}<p class="muted">Nothing is waiting for your confirmation.</p>{% endfor %}
+</section>
+{% if family.held %}
+<section class="card" id="family">
+  <h2>Held by Sutradhar</h2>
+  <p class="small muted">Your money has not moved. The bank's team will review these{% if family.shield %}, or a family member you trust can release or stop them from their own phone with RakshaSutra. The bank checks their signature before anything happens{% endif %}.</p>
+  {% for h in family.held %}
+    <div class="card" style="margin:.8rem 0;box-shadow:none">
+      <h2><span>{{ h.amount | inr }} to {% if h.name %}{{ h.name }} <span class="mono small muted">{{ h.vpa }}</span>{% else %}<span class="mono">{{ h.vpa }}</span>{% endif %}</span></h2>
+      {% if family.shield %}{% if family.linked %}
+        <a class="btn gold" href="{{ h.ask }}">Ask {{ family.guardian.name or 'my family' }} on RakshaSutra</a>
+      {% else %}<a class="btn" href="/shield/#family">Link a family checker first</a>{% endif %}{% endif %}
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+async function resolve(aid, decision) {
+  const msg = document.getElementById("msg-" + aid);
+  try {
+    const body = { decision };
+    if (decision === "approve") {
+      const rec = await localKey();
+      if (!rec) { msg.innerHTML = 'No security key in this browser. <a href="/device?next=/approvals">Register one</a>.'; return; }
+      const ch = await api(`/api/approvals/${aid}/challenge`);
+      const s = await SecurityKey.sign(ME, ch.message);
+      body.kid = s.kid; body.signature = s.signature;
+    }
+    const r = await api(`/api/approvals/${aid}`, body);
+    msg.innerHTML = r.txn.status === "completed" ? '<span class="chip allow">Approved and paid</span>' : '<span class="chip block">Declined</span>';
+    setTimeout(() => location.reload(), 900);
+  } catch (e) { msg.textContent = e.message; }
+}
+</script>
+{% endblock %}
