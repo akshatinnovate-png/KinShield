@@ -45,6 +45,26 @@ def _amount(num: str, unit: str | None) -> float:
     return v
 
 
+CASHLIKE = re.compile(r"\b(?:gift|voucher|coupon|wallet|crypto|bitcoin|usdt|recharge|licen[cs]e|fee|donation|tip|insurance|warranty|subscription|top ?up|deposit|cards?)\b")
+
+
+def purpose_gap(intent: str, item: str) -> str | None:
+    """Does what the AI says it is buying fit the sentence the account holder signed? None if it fits.
+
+    A mandate fixes the payee and the cap, so a tricked AI can still buy a gift card from the right shop. The
+    purpose is the AI's own word: this catches an AI that was fooled, not one that lies."""
+    words = lambda s: {w for w in re.findall(r"[^\W\d_][\w\u0900-\u097f]*", s.lower()) if len(w) > 2}  # noqa: E731
+    kinds = lambda s: {c for c, ks in MCC_KEYWORDS.items() if any(k in s.lower() for k in ks)}  # noqa: E731
+    if not item.strip():
+        return "the AI did not say what this payment is for"
+    extra = [w for w in CASHLIKE.findall(item.lower()) if w not in intent.lower()]
+    if extra:
+        return f"the AI is paying for “{item[:60]}”, which the account holder never asked for"
+    if words(item) & words(intent) or kinds(item) & kinds(intent):
+        return None
+    return f"“{item[:60]}” does not match the request the account holder signed: “{intent[:80]}”"
+
+
 def draft_from_instruction(text: str, saved_payees: list[dict], now: datetime | None = None) -> dict:
     """Deterministic drafter: instruction -> editable mandate fields."""
     now = now or datetime.now(config.IST)

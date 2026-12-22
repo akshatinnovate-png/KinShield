@@ -76,7 +76,8 @@ CREATE TABLE IF NOT EXISTS baseline(owner TEXT PRIMARY KEY, body TEXT NOT NULL);
 
 class Engine:
     def __init__(self, directory: str | Path, key: HybridKey, scam=None, on_event=lambda kind, body: None, circle=None):
-        """`circle(pa)` is what other banks saw together (circle.py): {banks, mule} or None."""
+        """`circle(pa)` is what other banks saw together: {banks, mule} or None. A ring.Node also has `suspect`, which is
+        told when a stranger pushes a customer towards a UPI ID. Neither may wait for a network."""
         d = Path(directory)
         d.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(str(d / "engine.db"), check_same_thread=False, isolation_level=None)
@@ -163,6 +164,8 @@ class Engine:
                 raise
         out = {"id": did, "act": act, "why": next(f["why"] for f in found if f["act"] == act), "found": found, "hold": hold, "leaf": leaf,
                "ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if hasattr(self.circle, "suspect") and any(f["check"] == "origin.payee" and f["act"] == "family" and f.get("src") for f in found):
+            self.circle.suspect(pay["pa"], req["owner"])
         self.emit("payment." + {"pay": "clear", "ask": "question", "family": "held", "stop": "stopped"}[act], out)
         return out
 

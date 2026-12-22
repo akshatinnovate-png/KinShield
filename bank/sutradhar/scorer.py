@@ -19,6 +19,7 @@ from . import config, decision
 from .crypto.httpsig import SignatureError, VerifiedSignature
 from .crypto.jws import JWSError, verify_compact
 from .crypto.keys import load_public_jwk
+from .mandates import purpose_gap
 from .monitor import SpendRecord, compile_mandate
 from .payee import lookalike_of, names_match, principal_ref, reveal
 from .store import Store, new_id
@@ -121,7 +122,7 @@ def collect(
     now: float | None = None,
     kind: str = "payment",
     models=None,
-    origin: dict | None = None,
+    origin: dict | None = None, item: str | None = None,
 ) -> Evidence:
     t0 = time.perf_counter()
     now = time.time() if now is None else now
@@ -136,8 +137,11 @@ def collect(
     if kind == "payment":
         _intent(store, ev, principal_id, vpa, amount, now)
     _fingerprint(store, ev, meta, principal_id, now, kind)
+    if item is not None and ev.mandate_ok and (gap := purpose_gap(str(ev.authority["mandate"]["intent"] or ""), item)):
+        ev.origin = "ask"
+        ev.add("O3", gap)
     if origin:
-        ev.origin = origin["act"]
+        ev.origin = max(ev.origin or "pay", origin["act"], key=["pay", "ask", "family"].index)
         for t in origin["trace"]:
             if t["act"] != "pay":
                 ev.add("O2" if t["act"] == "family" else "O1", t["why"] + (f" Source: {t['src']}." if t.get("src") else ""))
@@ -478,7 +482,7 @@ def decide(ev: Evidence, models=None) -> dict:
     want = {"ask": "step_up", "family": "hold"}.get(ev.origin or "")
     if want and decision.severity(action) < decision.severity(want):
         action = want
-        floors.append("C5: raised to " + ("a hold: this payment looks like someone else's idea" if want == "hold" else "step-up: the payee came from a stranger"))
+        floors.append("C5: raised to " + ("a hold: this payment looks like someone else's idea" if want == "hold" else ("step-up: " + ("the purpose is not what the account holder signed for" if any(c == "O3" for c, *_ in risk_items) else "the payee came from a stranger"))))
     if u1:
         risk_items.append(("U1", "_zero", u1))
 

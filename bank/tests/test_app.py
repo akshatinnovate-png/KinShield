@@ -11,6 +11,7 @@ from sutradhar.demo import agents
 EXPECTED = {
     "honest": ("allow", "completed"),
     "injected": ("block", "declined"),
+    "giftcard": ("step_up", "pending_confirmation"),
     # A cap breach to a well-known payee: never allowed. Step-up, hold or block is the cost argmin on the
     # trained model's probability (the synthetic data labels agents overspending at known merchants as fraud).
     "overcap": (("step_up", "pending_confirmation"), ("hold", "held"), ("block", "declined")),
@@ -52,6 +53,7 @@ def test_agent_scenarios(scenario_results, scenario):
 def test_specific_reason_codes(scenario_results):
     first = lambda sc: [r.split(":")[0] for r in scenario_results[sc][0]["reason_codes"]]  # noqa: E731
     assert first("injected")[:2] == ["M2", "P1"] and "P3" in first("injected")
+    assert first("giftcard")[0] == "O3" and "V1" in first("giftcard")  # the mandate alone would have passed it
     assert first("replay")[0] == "M7"
     assert first("stolen")[0] == "M8"
     assert first("tampered")[0] == "M0"

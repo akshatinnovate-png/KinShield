@@ -52,7 +52,8 @@ learns which one works on you and tightens your family rules there. Under **Lear
 | **Family quorum** | Any 2 of 3 relatives make one normal Ed25519 signature (FROST, RFC 9591). No phone ever holds the family's key. |
 | **Receipts** | Every decision goes into a tamper-evident log (RFC 9162), signed with Ed25519 and post-quantum ML-DSA-65. Anyone can check a receipt offline. |
 | **Private lookup** | Ask if a UPI ID is a known scam without revealing which ID you asked about (RFC 9497). |
-| **Bank circle** | Three banks notice they each saw one victim of the same thief, without showing each other whom their customers pay. |
+| **Bank circle** | Three banks notice they each saw one victim of the same thief, without showing each other whom their customers pay. `kinshield ring demo` runs three real bank servers, makes their shared key and then switches one off. |
+| **AI agent guard** | Traces every change an AI makes, not only payments, back to the owner. On AgentDojo, a public test by ETH Zurich, it stopped 531 of 552 attacks ([how to read that](core/README.md#measured)). |
 | **Pressure check** | Hick–Hyman and Fitts's laws, compared only with the person's own past, to notice someone acting on orders. |
 | **Grounded answers** | Our own offline RAG engine, [AegisEdge](rag/README.md). It quotes a source or says "I don't know". |
 
@@ -106,7 +107,7 @@ node --test shield/tests/origin.test.cjs      # 29 tests: Origin Check, with kno
 node --test shield/tests/heard.test.cjs       # 5 tests: what the phone remembers, and what it never stores
 node --test shield/tests/voice.test.cjs       # 6 tests: real caller, stranger, old recording, repeated guesses
 node --test shield/tests/drill.test.cjs       # 5 tests: finds the weak spot, only ever tightens rules
-cd bank; py -m pytest -q                      # 58 tests, including tokens made by the app's JavaScript
+cd bank; py -m pytest -q                      # 66 tests, including tokens made by the app's JavaScript
 cd core; py -m pytest -q                      # the core: official RFC test vectors, attacks, properties, agents
 ```
 

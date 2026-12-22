@@ -740,7 +740,7 @@ async def agent_payment(request: Request):
                            agent_kid=ctx.signature.keyid if ctx.signature else None,
                            mandate_jti=_mandate_jti(ctx))
     d = scorer.score(store, principal_id=principal["id"], vpa=vpa, amount=amount, mcc=str(body.get("mcc") or reg["mcc"]),
-                     channel="agent", session_id=None, txn_id=tid, agent_ctx=ctx, models=MODELS)
+                     channel="agent", session_id=None, txn_id=tid, agent_ctx=ctx, models=MODELS, item=str(body.get("memo") or "")[:80])
     await apply_decision(d, tid, principal["id"])
     await record_agent_outcome(d, ctx, principal, vpa)
     # Agents get the outcome, never the reasons: reason codes would teach an attacker what to change.
@@ -1280,7 +1280,7 @@ async def lab_attack(body: LabIn):
                 payload.update(max_per_txn_inr=1_000_000, payees=[{"vpa": body.vpa.strip().lower()}], mcc=[body.mcc])
                 fk = keys.generate()
                 token = jws.sign_compact(payload, fk, keys.thumbprint(keys.public_jwk(fk)))
-            req = {"vpa": body.vpa.strip(), "amount": body.amount, "mcc": body.mcc, "memo": "Attack Lab",
+            req = {"vpa": body.vpa.strip(), "amount": body.amount, "mcc": body.mcc, "memo": MCC_LABELS.get(body.mcc, "Payment"),
                    "on_behalf_of": body.on_behalf_of}
             raw = json.dumps(req).encode()
             headers = {"Content-Type": "application/json"}

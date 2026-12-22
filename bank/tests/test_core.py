@@ -113,3 +113,11 @@ def test_probes_are_neutral_and_hidden_from_assistive_tech():
     assert str(probes.label(p, "Amount")).replace("<span></span>", "") == "Amount"
     assert str(probes.pad(probes.none())) == ""
 
+
+
+@pytest.mark.parametrize("item,fits", [("Weekly groceries", True), ("Vegetables and milk", True), ("Gift card", False), ("Grocery gift card", False),
+                                       ("", False), ("Mobile recharge", False), ("Party lights", False)])
+def test_purpose_must_fit_the_signed_request(item, fits):
+    from sutradhar.mandates import purpose_gap
+    assert (purpose_gap("Weekly groceries from my two usual stores", item) is None) == fits
+    assert purpose_gap("Buy a gift card for Riya", "Gift card for Riya") is None and purpose_gap("घर का किराया भरो", "किराया") is None

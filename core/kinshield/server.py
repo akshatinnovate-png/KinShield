@@ -21,16 +21,19 @@ from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__, claim, grounded, oprf, writer
 from .agents.case import prepare
+from .circle import CircleError
 from .codec import b64, canon, unb64
 from .curve import enc_scalar, scalar
 from .engine import BadRequest, Engine
 from .flow import Chase, Rates, Transfer, trace
 from .knowledge import Knowledge
+from .ring import MAX_BYTES, Node
 from .signer import HybridKey, Key
 
 
@@ -144,7 +147,8 @@ class State:
         for v in f.read_text("utf-8").split() if f.exists() else []:
             self.report(v)
         self.hooks, self.outbox = hooks, queue.Queue(10_000)
-        self.engine = Engine(directory, self.key, scam=lambda pa: pa in self.scam_ids, on_event=self.event)
+        self.ring = Node(directory / "ring", every=float(os.environ.get("KS_RING_EVERY", 30))) if (directory / "ring" / "node.json").exists() else None
+        self.engine = Engine(directory, self.key, scam=lambda pa: pa in self.scam_ids, on_event=self.event, circle=self.ring)
         self.kb: Knowledge | None = None
         self.idem = sqlite3.connect(str(directory / "idem.db"), check_same_thread=False, isolation_level=None)
         self.idem.execute("CREATE TABLE IF NOT EXISTS idem(k TEXT PRIMARY KEY, req TEXT, res TEXT, ts REAL)")
@@ -217,13 +221,32 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
     async def life(app):
         if s.fresh_key:
             print(f"\n  Your API key (shown once): {s.fresh_key}\n", flush=True)
+        if s.ring:
+            s.ring.start()
         yield
+        if s.ring:
+            s.ring.stop.set()
     app = FastAPI(title="KinShield", version=__version__, lifespan=life, description="Was this payment the owner's own idea? Decide, ask the family, prove it, and chase the money.")
     app.state.ks = s
 
     @app.exception_handler(BadRequest)
     async def bad(_: Request, e: BadRequest):
         return JSONResponse({"detail": str(e)}, 422)
+
+    if s.ring:
+        @app.post("/ring", include_in_schema=False)
+        async def ring(request: Request):  # other banks talk here. Their signature is the key, so there is no API key
+            if not s.allow("ring"):
+                raise HTTPException(429, "slow down")
+            raw = b""
+            async for part in request.stream():
+                raw += part
+                if len(raw) > MAX_BYTES:
+                    raise HTTPException(413, "too long")
+            try:
+                return Response(await run_in_threadpool(s.ring.receive, raw), media_type="application/json")
+            except CircleError as e:
+                raise HTTPException(403, str(e)) from None
 
     def caller(request: Request, authorization: str = Header("")) -> str:
         got = hashlib.sha256(authorization.removeprefix("Bearer ").encode()).hexdigest()
@@ -239,6 +262,11 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
     auth, anyone = [Depends(caller)], [Depends(public)]
 
     # ---- payments
+    @app.get("/v1/circle", dependencies=[Depends(caller)])
+    def circle() -> dict:
+        """Which banks this one compares codes with, and whether the shared key is ready."""
+        return s.ring.status() if s.ring else {"bank": None, "ready": False}
+
     @app.post("/v1/decisions", dependencies=auth, tags=["payments"], summary="Check a payment before it is made")
     def decide(p: Payment, idempotency_key: str = Header("", max_length=100)) -> dict:
         req = p.model_dump(by_alias=True)
