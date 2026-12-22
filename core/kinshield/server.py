@@ -24,7 +24,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, claim, oprf
+from . import __version__, claim, grounded, oprf
+from .agents.case import prepare
 from .codec import b64, canon, unb64
 from .curve import enc_scalar, scalar
 from .engine import BadRequest, Engine
@@ -99,6 +100,16 @@ class ClaimReq(Strict):
     reported_at: float
     recovered_paise: int = Field(0, ge=0)
     complaint: str | None = Field(None, max_length=100)
+
+
+class CaseReq(Strict):
+    decisions: list[str] = Field(min_length=1, max_length=20)
+    words: str = Field("", max_length=20_000, description="What happened, in the victim's own words.")
+
+
+class Line(Strict):
+    text: str = Field(min_length=1, max_length=2000)
+    evidence: list[str] = Field(max_length=50)
 
 
 class Move(Strict):
@@ -290,6 +301,14 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
             return claim.pack([s.engine.receipt(d) for d in c.decisions], s.key.public, reported_at=c.reported_at, recovered=c.recovered_paise, complaint=c.complaint)
         except ValueError as e:
             raise BadRequest(str(e)) from None
+
+    @app.post("/v1/cases", dependencies=auth, tags=["proof"], summary="A complaint where every sentence cites its evidence")
+    def cases(c: CaseReq) -> dict:
+        return prepare(s.engine, c.decisions, c.words, now=time.time(), knowledge=s.knowledge(), scam=lambda pa: pa in s.scam_ids)
+
+    @app.post("/v1/grounded", dependencies=auth, tags=["proof"], summary="May this sentence be said, given this evidence?")
+    def is_grounded(x: Line) -> dict:
+        return grounded.check(x.text, x.evidence)
 
     # ---- private lookup
     @app.get("/v1/lookup/list", dependencies=anyone, tags=["private lookup"], summary="Published filter. Contains no UPI IDs")

@@ -35,6 +35,7 @@ against messages and calls it has already heard and sends the bank **only the ve
 | What | Why it matters |
 |---|---|
 | **Chase agent** | Follows stolen money across banks and asks for holds while it is still moving. It holds the stolen amount, not the account, and an officer approves each hold. |
+| **Case agent** | Writes the police complaint from the bank's sealed record and the victim's words, and asks when the two disagree. Any sentence without evidence is refused, even if an AI wrote it. |
 | **Red-team agent** | Attacks our own Origin Check, then keeps only the repairs that do not bother honest people. It found 14 kinds of hole. All are closed. |
 | **MCP guard** | Sits in front of any AI agent's tools. A hijacked agent's payment never leaves the computer. |
 | **Family quorum** | Any 2 of 3 relatives make one normal Ed25519 signature (FROST, RFC 9591). No phone ever holds the family's key. |
@@ -91,7 +92,7 @@ To try a family approval through the bank:
 node --test shield/tests/mandate.test.cjs     # 20 tests: rules, keys, forged and replayed links
 node --test shield/tests/origin.test.cjs      # 29 tests: Origin Check, with known misses pinned
 node --test shield/tests/heard.test.cjs       # 5 tests: what the phone remembers, and what it never stores
-cd bank; py -m pytest -q                      # 56 tests, including tokens made by the app's JavaScript
+cd bank; py -m pytest -q                      # 58 tests, including tokens made by the app's JavaScript
 cd core; py -m pytest -q                      # the core: official RFC test vectors, attacks, properties, agents
 ```
 

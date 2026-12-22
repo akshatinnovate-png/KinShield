@@ -40,7 +40,8 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 | `pressure.py` | Choosing, or being told? | Hick–Hyman law, Fitts's law, Ville's inequality |
 | `claim.py` | Proof pack and possible compensation | RBI/2026-27/167, from published summaries |
 | `knowledge.py` | Quoted, sourced answers | [AegisEdge](../rag/README.md), our offline hybrid RAG |
-| `agents/` | Runtime with budgets and approvals, chase agent, red-team agent | |
+| `agents/` | Runtime with budgets and approvals, chase agent, case agent, red-team agent | |
+| `grounded.py` | Refuses any sentence whose amounts, IDs, dates or words are not in the evidence. Used on every complaint, whoever writes it | |
 | `mcp.py` | Guard for any AI agent, plus a read-only tool server | Model Context Protocol |
 
 ## Measured
@@ -64,4 +65,5 @@ FROST and the private lookup reproduce the official RFC test vectors exactly.
 - **Enough relatives fooled together.** A 2 of 3 quorum falls to two.
 - **Pressure on a new customer.** With under 20 past taps we do not judge.
 - **Timing attacks on `curve.py`.** Python integers are not constant time. Use FROST and the lookup key only on machines you control. Nobody outside the team has audited this code.
+- **A true-sounding mix-up.** `grounded.py` compares facts and words, not grammar. "A paid B" and "B paid A" look the same to it, so a person must read the complaint.
 - **Banks that do not answer.** The chase needs banks to return statements and place holds within minutes. That is an agreement, not code.

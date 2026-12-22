@@ -1,7 +1,9 @@
 """Central configuration. Every constant the decision depends on lives here."""
 from __future__ import annotations
 
+import json
 import os
+import secrets
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -14,8 +16,24 @@ AGENT_KEY_DIR = VAR_DIR / "agent_keys"
 SHIELD_DIR = Path(os.environ.get("KINSHIELD_APP", ROOT.parent / "shield"))
 
 # Salt for hashing account numbers and payee identifiers (privacy, F2).
-SALT = os.environ.get("SUTRADHAR_SALT", "dev-only-salt-change-me")
-SESSION_SECRET = os.environ.get("SUTRADHAR_SESSION_SECRET", "dev-only-session-secret")
+# Without environment variables, each installation makes its own secrets on first start. Nothing secret is in the code.
+def _own_secrets() -> dict:
+    p = VAR_DIR / "secrets.json"
+    if not p.exists():
+        VAR_DIR.mkdir(parents=True, exist_ok=True)
+        # A database made before this file existed was hashed with the old public salt; changing it would orphan its records.
+        old = "dev-only-salt-change-me" if DB_PATH.exists() else None
+        try:
+            fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w") as f:
+                json.dump({"salt": old or secrets.token_hex(32), "session": secrets.token_hex(32)}, f)
+        except FileExistsError:
+            pass  # another process of this bank made it first
+    return json.loads(p.read_text("utf-8"))
+
+
+SALT = os.environ.get("SUTRADHAR_SALT") or _own_secrets()["salt"]
+SESSION_SECRET = os.environ.get("SUTRADHAR_SESSION_SECRET") or _own_secrets()["session"]
 
 # Host the bank presents itself as; RFC 9421 @authority is checked against the Host header.
 BANK_AUTHORITY = os.environ.get("SUTRADHAR_BANK_AUTHORITY", "bank.local")

@@ -108,6 +108,23 @@
   }
   ['rAmt', 'rPa', 'rAct'].forEach(i => $(i).addEventListener('input', checkRec)); $('rForm').onsubmit = e => e.preventDefault(); $('rBack').onclick = reset; reset();
 
+  // ------------------------------------------------------------ the complaint
+  let K; const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+  const no = m => m.length === 1 && m[0] === 'any evidence' ? 'Refused. Nothing backs this up.' : `Refused. There is no evidence for ${list(m.slice(0, 4).map(x => `“${x}”`))}.`;
+  function draw(k) {
+    K = k; $('kWords').value = k.words; $('kAsk').replaceChildren(...(k.questions.length ? k.questions.map(q => el('li', '', q.ask)) : [el('li', '', 'Nothing. It has all it needs.')]));
+    $('kDraft').replaceChildren(...k.draft.map(line)); $('kSay').textContent = ''; for (const x of k.refused) $('kDraft').append(cut(x.text, `An AI helper tried to add this. ${no(x.missing)}`));
+  }
+  const cut = (t, why) => { const li = el('li', 'cut'); li.append(el('s', '', t), el('div', '', why)); return li; };
+  function line(x) { const li = el('li'), b = el('button', '', x.text), d = el('div', 'src'); b.type = 'button'; d.hidden = true; b.setAttribute('aria-expanded', false);
+    d.append(...x.from.map(i => { const e = el('div'); e.append(el('b', '', K.evidence[i].title), document.createTextNode(K.evidence[i].text)); return e; })); b.onclick = () => { d.hidden = !d.hidden; b.setAttribute('aria-expanded', !d.hidden); }; li.append(b, d); return li; }
+  $('kForm').onsubmit = e => { e.preventDefault(); const t = $('kLine').value.trim() || $('kLine').placeholder, ids = Object.keys(K.evidence).filter(i => i !== 'advice'), r = RK.Grounded.check(t, ids.map(i => K.evidence[i].text), K.disputed); $('kSay').className = r.ok ? '' : 'bad';
+    const odds = !r.ok && RK.Grounded.check(t, ids.map(i => K.evidence[i].text)).ok;
+    $('kSay').textContent = r.ok ? 'Added. Every word and number is in the evidence.' : odds ? 'Refused. Ramesh and the bank disagree on that amount, so he has to settle it first.' : no(r.missing.length ? r.missing : ['any evidence']); if (r.ok) { $('kDraft').append(line({ text: t, from: ids.filter(i => RK.Grounded.check(t, [K.evidence[i].text]).ok).slice(0, 1).concat(ids.some(i => RK.Grounded.check(t, [K.evidence[i].text]).ok) ? [] : ids) })); $('kLine').value = ''; } };
+  const write = words => api('/lab/case', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(words ? { words } : {}) });
+  draw(live ? await write().catch(() => runs.case) : runs.case);
+  if (live) { $('kWords').readOnly = false; $('kRun').hidden = false; $('kRun').onclick = async () => { $('kRun').disabled = true; try { draw(await write($('kWords').value)); } catch { $('kSay').className = 'bad'; $('kSay').textContent = 'That did not work. Try again in a moment.'; } $('kRun').disabled = false; }; }
+
   // ------------------------------------------------------------ payback (same rules as core/kinshield/claim.py)
   const Y = story.pack.rules, back = () => { const p = Math.round((Number($('yAmt').value.replace(/,/g, '')) || 0) * 100), d = Number($('yDay').value);
     const no = p > Y.loss_cap ? `The small-loss payback is only for losses up to ${rs(Y.loss_cap)}. Other protection may still apply, so report it.` : d > Y.report_days ? `It has to be reported within ${Y.report_days} days.` : '';

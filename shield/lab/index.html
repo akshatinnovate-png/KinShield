@@ -6,7 +6,7 @@
 <link rel="preload" href="../show/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../home.css"><link rel="stylesheet" href="lab.css"></head><body>
 <header><a class="logo" href="../"><img src="../assets/logo.svg" alt="" width="40" height="40"><b>KINSHIELD</b></a>
-<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#use">Use it</a></nav></header>
+<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#case">Complaint</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#use">Use it</a></nav></header>
 <main>
 <section class="tile stage" id="chase" aria-labelledby="cH">
   <div class="top"><div><h1 id="cH">₹9,00,000 was just stolen. Go.</h1><p id="cSub"></p></div>
@@ -32,6 +32,13 @@
   <div class="proof"><div id="verdict" aria-live="polite"></div><ol id="path"></ol></div>
 </section>
 
+<section class="tile case" id="case" aria-labelledby="kH">
+  <div><h2 id="kH">Then it writes the police complaint</h2><p>Ramesh paid the scammer. This is what he told us. The agent checks it against the bank’s record and asks about anything that doesn’t match.</p>
+  <label class="sr" for="kWords">What Ramesh wrote</label><textarea id="kWords" rows="7" readonly></textarea><div class="row"><button class="btn dark" id="kRun" type="button" hidden>Write it again</button></div>
+  <h3>It still needs to know</h3><ol id="kAsk"></ol></div>
+  <div class="paper"><h3>Complaint, ready to read out to 1930</h3><p class="hint">Tap a line to see its proof.</p><ol id="kDraft"></ol>
+  <form id="kForm" autocomplete="off"><label for="kLine">Now add something that isn’t true</label><div><input id="kLine" placeholder="I paid ₹90,000 to rbi.verify@ybl"><button class="go" type="submit">Add</button></div></form><p id="kSay" role="status"></p></div>
+</section>
 <section class="tile pay2" id="payback" aria-labelledby="yH"><div><h2 id="yH">Scammed after 1 January 2027? You may get some back</h2>
   <p>New RBI rules start that day. They are reported to cover payments people were frightened into making, so banks will need proof of what happened.</p>
   <form id="yForm"><label>Amount lost, in rupees<input id="yAmt" inputmode="numeric" value="20000"></label><label>Days before you reported it<input id="yDay" type="number" min="0" max="60" value="1"></label></form></div>
@@ -47,4 +54,4 @@
   <p id="uP"></p><pre id="code" role="tabpanel" tabindex="0"></pre></section>
 </main>
 <footer id="foot"></footer>
-<script src="../js/pressure-core.js"></script><script src="lab.js"></script></body></html>
+<script src="../js/pressure-core.js"></script><script src="../js/grounded-core.js"></script><script src="lab.js"></script></body></html>
