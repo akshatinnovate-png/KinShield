@@ -1,0 +1,9 @@
+{
+  "dim": 256,
+  "vocab": 32000,
+  "source": "l2_supercat_256",
+  "sha256": "ea5ecb779ea5c85520ae7e0bfb618e309679dfddc195b8e442729d61aee63d7c",
+  "reranker_sha256": "4d6f91be37f8931d8722e3efc5b3bc5c733a844500e1c5918dcd081765dec08f",
+  "tokenizer_sha256": "93248f2a9ec36c7b35f700a033d5f36228aae48db61aee31007fa49062cdeb68",
+  "provenance": "wordllama l2_supercat token embeddings (Llama-3 distilled), compiled to ONNX locally; no network fetch"
+}

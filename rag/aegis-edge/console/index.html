@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AegisEdge</title>
+<meta name="description" content="Offline-first edge memory and intelligence node console. Every figure is read from the node." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="use.css" />
+<link rel="stylesheet" href="prove.css" />
+<link rel="stylesheet" href="qdrant.css" />
+</head>
+<body data-mode="console">
+
+<!-- ─────────────────────── COLD BOOT ─────────────────────── -->
+<div class="boot" id="boot">
+  <div class="boot__post" id="post" aria-hidden="true"></div>
+
+  <div class="boot__center">
+    <div class="boot__mark">
+      <span class="boot__aegis">Aegis</span><span class="boot__edge">Edge</span>
+      <sup class="boot__tm">v0.1</sup>
+    </div>
+    <div class="boot__rule"></div>
+    <div class="boot__bar" role="progressbar" aria-label="Cold boot">
+      <div class="boot__blocks">
+        <i></i><i></i><i></i>
+      </div>
+    </div>
+    <div class="boot__caption" id="bootCaption">contacting node…</div>
+  </div>
+
+  <div class="boot__foot">
+    <span>QDRANT · EMBEDDED</span>
+    <span id="bootProvider">CONTACTING NODE…</span>
+    <span>CODE CUBICLE 6.0 · PS03</span>
+  </div>
+  <div class="boot__flash" id="bootFlash"></div>
+</div>
+
+<!-- ─────────────────────── ATMOSPHERE ─────────────────────── -->
+<div class="haze" aria-hidden="true">
+  <div class="haze__blob haze__blob--a"></div>
+  <div class="haze__blob haze__blob--b"></div>
+  <div class="haze__blob haze__blob--c"></div>
+</div>
+<div class="grain" aria-hidden="true"></div>
+<div class="scan" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ─────────────────────── CHROME ─────────────────────── -->
+<header class="top">
+  <div class="top__mark">AEGIS<span>EDGE</span></div>
+  <div class="top__meta" id="topMeta">NODE · <span id="nodeId">edge-00</span></div>
+  <div class="mode-switch">
+    <button data-mode="use" aria-pressed="false">USE IT</button>
+    <button data-mode="prove" aria-pressed="false">PROVE IT</button>
+    <button data-mode="console" aria-pressed="true">INSPECT IT</button>
+  </div>
+  <div class="link" id="linkPill" data-state="offline">
+    <span class="link__dot"></span>
+    <span class="link__label" id="linkLabel">OFFLINE</span>
+    <span class="link__rtt" id="linkRtt">—</span>
+  </div>
+</header>
+
+<div class="rail rail--left" aria-hidden="true">LOCAL FIRST · NETWORK OPTIONAL</div>
+<div class="rail rail--right" aria-hidden="true" id="railRight">SYNC CURSOR · IDLE</div>
+
+<main class="page" id="page">
+
+
+  <!-- ── HERO: deliberately off-grid ── -->
+  <section class="hero">
+    <p class="hero__kicker">Problem Statement 03 — Edge Memory &amp; Intelligence</p>
+
+    <h1 class="hero__title">
+      <span class="hero__l1">IT REMEMBERS</span>
+      <span class="hero__l2">WITHOUT</span>
+      <span class="hero__l3">THE&nbsp;CLOUD<em>.</em></span>
+    </h1>
+
+    <p class="hero__lede">
+      A semantic memory that lives <b>on the device</b>. Sub-10&nbsp;ms hybrid
+      retrieval with the cable pulled. It decides what is allowed to leave, and
+      when the link returns it reconciles in <b>kilobytes</b>, not gigabytes.
+    </p>
+
+    <div class="hero__stamp">
+      <span>QDRANT</span><span>ONNX RUNTIME</span><span>CRDT SYNC</span><span>CONFORMAL CONFIDENCE</span>
+    </div>
+
+    <aside class="hero__note hero__note--a">
+      <em>01</em> offline is not a failure mode — it is the default state
+    </aside>
+    <aside class="hero__note hero__note--b">
+      <em>02</em> the link comes back in <b id="reconnMs">—</b> ms, cursor intact
+    </aside>
+  </section>
+
+
+  <!-- ── USE MODE — the product, not the dashboard ── -->
+  <section id="use">
+    <div class="console__head">
+      <h2>FIELD</h2>
+      <div style="display:flex;gap:14px;align-items:center">
+        <span style="font:400 10px/1 var(--mono);letter-spacing:.14em;color:var(--dim)">
+          WORKING AS <b id="activeDevice" style="color:var(--orange)">DEVICE A</b></span>
+        <button class="btn btn--ghost" id="usePeer">PAIR DEVICES</button>
+        <button class="btn btn--ghost" id="useReconcile">RECONCILE</button>
+      </div>
+    </div>
+
+    <div class="devices" id="devices"></div>
+
+    <div class="field">
+      <div>
+        <div class="tabs">
+          <button data-pane="capture" aria-selected="true">CAPTURE</button>
+          <button data-pane="ask" aria-selected="false">ASK</button>
+          <button data-pane="recall" aria-selected="false">RECALL</button>
+        </div>
+
+        <div class="pane" id="pane-capture" data-open="true">
+          <div class="compose">
+            <textarea id="useText" placeholder="What did you just see on the floor?
+e.g. bay 3 conveyor vibration crossed 4.2 mm/s at 02:14, bearing signature matches March"></textarea>
+            <div class="compose__bar">
+              <select id="useCollection">
+                <option value="episodic">episodic — what happened</option>
+                <option value="sensor">sensor — a reading</option>
+                <option value="semantic">semantic — a rule that holds</option>
+                <option value="procedural">procedural — how to do it</option>
+              </select>
+              <button class="btn" id="useSave">REMEMBER</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-ask" data-open="false">
+          <div class="compose__bar">
+            <input id="useAsk" placeholder="Ask the device something it might know"
+              style="flex:1;background:rgba(0,0,0,.45);border:1px solid var(--line);
+              color:var(--ink);font:400 13px/1 var(--mono);padding:13px 15px;outline:none" />
+            <button class="btn" id="useAskGo">ASK</button>
+          </div>
+          <div id="useAnswer"></div>
+        </div>
+
+        <div class="pane" id="pane-recall" data-open="false">
+          <div class="compose__bar">
+            <input id="useFind" placeholder="Search local memory — misspell it, it will cope"
+              style="flex:1;background:rgba(0,0,0,.45);border:1px solid var(--line);
+              color:var(--ink);font:400 13px/1 var(--mono);padding:13px 15px;outline:none" />
+            <button class="btn" id="useFindGo">FIND</button>
+          </div>
+          <div class="hits" id="useHits"></div>
+        </div>
+      </div>
+
+      <aside class="tracerail">
+        <div class="trace__head">WHAT THE NODE JUST DID</div>
+        <div class="trace__body" id="traceBody"></div>
+      </aside>
+    </div>
+  </section>
+
+
+  <!-- ── PROVE IT — four claims and the buttons that would break them ── -->
+  <section id="prove">
+    <div class="console__head">
+      <h2>PROVE IT</h2>
+      <span style="font:400 10px/1.6 var(--mono);letter-spacing:.08em;color:var(--dim);max-width:52ch">
+        Every claim on this page has a button that would falsify it. Press them.
+      </span>
+    </div>
+
+    <div class="proof">
+      <div class="proof__head">
+        <span class="proof__title">01 · DURABILITY</span>
+        <span class="proof__claim">Nothing becomes searchable before it is recoverable.
+          The WAL is fsynced before a write is acknowledged, so losing the process
+          costs milliseconds and no memories.</span>
+      </div>
+      <div class="proof__body">
+        <div class="grid2">
+          <div>
+            <div class="figure"><span class="figure__n" id="durCount">—</span>
+              <span class="figure__u">MEMORIES RESIDENT</span></div>
+            <div class="kv">
+              <span>WAL sequence</span><b id="durWal">—</b>
+              <span>process generation</span><b id="durGen">—</b>
+              <span>supervisor</span><b id="durSupervised">—</b>
+            </div>
+            <div style="margin-top:14px">
+              <button class="danger" id="durKill">KILL THIS NODE · SIGKILL</button>
+            </div>
+            <div class="faults">
+              <button data-fault="corrupt_wal">corrupt the WAL</button>
+              <button data-fault="corrupt_segment">corrupt a segment</button>
+              <button data-fault="disk_full">fill the disk</button>
+              <button data-fault="clock_skew">skew the clock</button>
+              <button data-fault="memory_pressure">memory pressure</button>
+              <button data-fault="query_storm">query storm</button>
+              <button id="durFsck">run fsck</button>
+            </div>
+          </div>
+          <div>
+            <div class="verdict verdict--wait" id="durVerdict">
+              Count the memories, kill the process, and count again. SIGKILL runs no
+              handler, flushes no buffer and tidies nothing — which is the only kind of
+              crash worth testing.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="proof__head">
+        <span class="proof__title">02 · DEGRADATION UNDER LOAD</span>
+        <span class="proof__claim">The ladder sheds optional stages to protect p99 rather
+          than letting every query get slower together. Drive it until it does.</span>
+      </div>
+      <div class="proof__body">
+        <div class="dial">
+          <input type="range" id="dial" min="0" max="1500" step="25" value="0" />
+          <span class="dial__v" id="dialValue">idle</span>
+        </div>
+        <div class="faults" style="margin:0 0 12px">
+          <button data-pin="ECONOMISE">pin ECONOMISE</button>
+          <button data-pin="TRIM">pin TRIM</button>
+          <button data-pin="ESSENTIAL">pin ESSENTIAL</button>
+          <button data-pin="SURVIVAL">pin SURVIVAL</button>
+          <button data-pin="">release the pin</button>
+        </div>
+        <div class="ladder" id="ladder">
+          <span class="rung" data-rung="FULL" data-on="true">FULL</span>
+          <span class="rung" data-rung="ECONOMISE">ECONOMISE</span>
+          <span class="rung" data-rung="TRIM">TRIM</span>
+          <span class="rung" data-rung="ESSENTIAL">ESSENTIAL</span>
+          <span class="rung" data-rung="SURVIVAL">SURVIVAL</span>
+        </div>
+        <div class="figure__sub" id="sloReason"></div>
+        <div style="margin-top:8px" id="sloShed"></div>
+        <div class="spark" id="spark"></div>
+        <div class="kv" style="margin-top:12px">
+          <span>p50 / p99 observed here</span><b><span id="loadP50">0</span> / <span id="loadP99">0</span> ms</b>
+          <span>error-budget burn rate</span><b id="loadBurn">0.00</b>
+          <span>requests in flight</span><b id="loadInflight">0</b>
+        </div>
+        <div class="mono-note">Bars are individual queries; <em>red</em> ones missed the
+          latency objective. The ladder will not move on a burst — it holds a rung for a
+          dwell period so a spike cannot make it flap, and it climbs one rung per
+          evaluation rather than jumping to the bottom.</div>
+        <div class="mono-note">If the dial cannot make this node breach its objective,
+          that is the honest result and not a broken demo — one browser can only generate
+          so much load. The pins above show what each rung actually disables, and are
+          labelled as pins because a manual override is not the same evidence as organic
+          shedding.</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="proof">
+        <div class="proof__head"><span class="proof__title">03 · ENERGY</span></div>
+        <div class="proof__body">
+          <div class="figure"><span class="figure__n" id="energyN">—</span>
+            <span class="figure__u" id="energyU">ANSWERS PER 1% OF BATTERY</span></div>
+          <div class="figure__sub" id="energySub"></div>
+          <div style="margin-top:10px" id="energySource"></div>
+          <div class="mono-note" id="energyHow"></div>
+          <div class="mono-note">Latency is the figure everything reports and the wrong
+            one to optimise a battery-powered device against. Answering in 4 ms while
+            holding four cores flat is worse, on a robot, than 12 ms on one.</div>
+        </div>
+      </div>
+
+      <div class="proof">
+        <div class="proof__head"><span class="proof__title">04 · PROVENANCE</span></div>
+        <div class="proof__body">
+          <div class="kv">
+            <span>source files hashed</span><b id="provFiles">—</b>
+            <span>model artefacts</span><b id="provModels">—</b>
+            <span>commit</span><b id="provCommit">—</b>
+            <span>branch</span><b id="provBranch">—</b>
+            <span>working tree</span><b id="provClean">—</b>
+          </div>
+          <div style="margin-top:10px;font:400 10px/1.6 var(--mono);color:var(--orange);
+            word-break:break-all" id="provRoot">—</div>
+          <div class="mono-note">Clone the repository and run
+            <em>python3 -m aegis.core.provenance</em>. If the roots match, the process
+            answering you is the code you are reading. This is integrity, not
+            authenticity: it does not prove who wrote the tree.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="proof__head">
+        <span class="proof__title">05 · TIME TRAVEL</span>
+        <span class="proof__claim">The graph is bitemporal: when a fact was true, and
+          when this device believed it, are separate axes. Retracting is not deleting.</span>
+      </div>
+      <div class="proof__body">
+        <div class="dial">
+          <input type="range" id="ttSlider" min="0" max="72" step="1" value="0" />
+          <span class="dial__v" id="ttWhen">now</span>
+        </div>
+        <div class="kv">
+          <span>facts believed then</span><b id="ttFacts">—</b>
+          <span>entities known then</span><b id="ttEntities">—</b>
+        </div>
+        <div id="ttDiff"></div>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="proof__head">
+        <span class="proof__title">06 · A PEER THAT LIES</span>
+        <span class="proof__claim">A CRDT merges what it is given, which assumes every
+          peer is honest — an odd thing to assume about a mesh of field devices, where one
+          lost handset is one dishonest peer. Mount the attacks against this node and
+          watch what it does with them.</span>
+      </div>
+      <div class="proof__body">
+        <div class="grid2">
+          <div>
+            <div class="faults" style="margin-top:0">
+              <button data-attack="honest">send an honest operation</button>
+              <button data-attack="tamper">rewrite it in flight</button>
+              <button data-attack="impersonate">write in another device's name</button>
+              <button data-attack="unsigned">send it unsigned</button>
+            </div>
+            <div class="kv" style="margin-top:14px">
+              <span>this device</span><b id="atkDevice">—</b>
+              <span>keys known</span><b id="atkKeys">—</b>
+              <span>this drill verified</span><b id="atkVerified">—</b>
+              <span>this drill refused</span><b id="atkForged">—</b>
+              <span>real forgeries seen</span><b id="atkPolicy">—</b>
+            </div>
+          </div>
+          <div>
+            <div class="verdict verdict--wait" id="atkVerdict">
+              Each button builds a real operation, encodes it with the real wire codec and
+              hands it to the same handler a peer device reaches over the mesh. The honest
+              one is the control: a node that refused everything would pass the other three
+              for the wrong reason.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── LIVE CONSOLE ── -->
+  <section class="console" id="console">
+    <div class="console__head">
+      <h2>NODE CONSOLE</h2>
+      <span class="console__src" id="dataSrc">CONTACTING NODE…</span>
+    </div>
+
+    <div class="console__grid">
+
+      <!-- memory -->
+      <article class="card card--mem">
+        <h3>LOCAL MEMORY</h3>
+        <div class="big" id="memTotal">—</div>
+        <div class="sub">points resident · <span id="memCollections">—</span> collections</div>
+        <div class="tiers" id="tiers">
+          <div class="tier" data-tier="hot"><span>HOT</span><b id="tHot">—</b><i></i></div>
+          <div class="tier" data-tier="warm"><span>WARM</span><b id="tWarm">—</b><i></i></div>
+          <div class="tier" data-tier="cold"><span>COLD</span><b id="tCold">—</b><i></i></div>
+        </div>
+      </article>
+
+      <!-- inference -->
+      <article class="card card--inf">
+        <h3>LOCAL INFERENCE</h3>
+        <div class="kv"><span>execution provider</span><b id="epName">—</b></div>
+        <div class="kv"><span>embedder</span><b id="embName">—</b></div>
+        <div class="kv"><span>token budget</span><b id="precName">—</b></div>
+        <div class="kv"><span>embed p95</span><b id="embP95">—</b></div>
+        <div class="kv"><span>escalations → triton</span><b id="escCount">—</b></div>
+      </article>
+
+      <!-- sync -->
+      <article class="card card--sync">
+        <h3>SYNC</h3>
+        <div class="kv"><span>state</span><b id="syncState">—</b></div>
+        <div class="kv"><span>queued ops</span><b id="syncQueued">—</b></div>
+        <div class="kv"><span>divergent ranges</span><b id="syncDiv">—</b></div>
+        <div class="kv"><span>conflicts</span><b id="syncConf">—</b></div>
+        <div class="bar"><i id="syncBar" style="width:0%"></i></div>
+        <button class="btn" id="syncBtn" type="button">FORCE RECONCILE</button>
+      </article>
+
+      <!-- renewal -->
+      <article class="card card--ren">
+        <h3>DATA RENEWAL</h3>
+        <div class="kv"><span>dual-space migration</span><b id="renState">—</b></div>
+        <div class="kv"><span>re-embedded</span><b id="renDone">—</b></div>
+        <div class="kv"><span>stale points</span><b id="renStale">—</b></div>
+        <div class="bar"><i id="renBar" style="width:0%"></i></div>
+      </article>
+
+      <!-- search -->
+      <article class="card card--search">
+        <h3>HYBRID RETRIEVAL</h3>
+        <form class="search" id="searchForm">
+          <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="ask the node what it remembers…" />
+          <button class="btn btn--go" type="submit">RETRIEVE</button>
+        </form>
+        <div class="search__meta" id="searchMeta">dense + sparse · RRF · late-interaction rerank</div>
+        <ol class="results" id="results"></ol>
+      </article>
+
+
+      <!-- qdrant -->
+      <article class="card card--qdrant" id="qdPanel">
+        <h3>QDRANT · QUERY ENGINE</h3>
+        <div class="qd__top" id="qdBadges"></div>
+
+        <div class="qd__body">
+          <div>
+            <div class="qd__planwrap">
+              <svg class="qd__plan" id="qdPlan" viewBox="0 0 520 190"
+                   role="img" aria-label="The query plan Qdrant executed"></svg>
+              <div class="qd__caption" id="qdCaption">contacting node…</div>
+            </div>
+            <div class="kv"><span>query path</span><b id="qdPath">—</b></div>
+            <div class="kv"><span>named vectors</span><b id="qdVectors">—</b></div>
+            <div class="kv"><span>late interaction</span><b id="qdLate">—</b></div>
+            <div class="kv"><span>points in qdrant</span><b id="qdPoints">—</b></div>
+            <div class="kv"><span>last query</span><b id="qdLastQuery">—</b></div>
+          </div>
+
+          <div class="qd__race">
+            <div class="qd__racehead">
+              <h4>ENGINE vs LOCAL INDEX</h4>
+              <button class="btn" id="qdRaceBtn" type="button">RACE BOTH PATHS</button>
+            </div>
+            <div class="qd-lane qd-lane--idx">
+              <span>local index</span><i id="qdLaneIdx"></i><b id="qdMsIdx">—</b>
+            </div>
+            <div class="qd-lane">
+              <span>qdrant engine</span><i id="qdLaneEng"></i><b id="qdMsEng">—</b>
+            </div>
+            <div class="qd__verdict" id="qdVerdict">
+              the same query, both paths, measured here — not quoted from a README
+            </div>
+            <h4 class="qd__facethead" id="qdFacetHead" hidden>
+              SENSITIVITY · COUNTED BY THE ENGINE
+            </h4>
+            <div class="qd__facets" id="qdFacets"></div>
+          </div>
+        </div>
+      </article>
+
+
+      <!-- the corpus, projected -->
+      <article class="card card--vmap" id="vmPanel">
+        <h3>THE CORPUS, AS QDRANT HOLDS IT</h3>
+        <div class="vm__head">
+          <span class="vm__meta" id="vmMeta">—</span>
+          <button class="btn" id="vmReloadBtn" type="button">RESAMPLE</button>
+        </div>
+        <div class="vm__wrap">
+          <svg class="vm__plot" id="vmPlot" viewBox="0 0 460 300"
+               role="img" aria-label="Stored vectors projected to two dimensions"></svg>
+          <div class="vm__caption" id="vmCaption">contacting node…</div>
+        </div>
+      </article>
+
+
+      <!-- egress -->
+      <article class="card card--egress" id="egPanel">
+        <h3>EGRESS — WHAT THE LINK WOULD CARRY</h3>
+        <div class="eg__head">
+          <span class="eg__link" id="egLink">—</span>
+          <button class="btn" id="egRefreshBtn" type="button">RE-PRICE THE QUEUE</button>
+        </div>
+        <div class="bar"><i id="egBar" style="width:0%"></i></div>
+        <div class="eg__budget" id="egBudget">—</div>
+        <div class="eg__rows" id="egRows"></div>
+        <div class="eg__caption" id="egCaption">contacting node…</div>
+      </article>
+
+      <!-- events -->
+      <article class="card card--log">
+        <h3>EVENT STREAM</h3>
+        <div class="log" id="log" aria-live="polite"></div>
+      </article>
+
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>AEGISEDGE</span>
+    <span>OFFLINE-FIRST EDGE INTELLIGENCE</span>
+    <span>CODE CUBICLE 6.0</span>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+<script src="use.js"></script>
+<script src="prove.js"></script>
+<script src="qdrant.js"></script>
+<script src="vectormap.js"></script>
+<script src="egress.js"></script>
+</body>
+</html>

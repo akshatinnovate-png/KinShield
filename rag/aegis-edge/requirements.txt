@@ -1,0 +1,31 @@
+# Runtime — all required. The node refuses to start without real weights or a
+# real vector store rather than silently substituting a stand-in.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+numpy>=1.26
+PyYAML>=6.0
+httpx>=0.27
+
+# Inference: real ONNX graphs compiled at first boot from pretrained weights.
+onnxruntime>=1.17
+onnx>=1.15
+tokenizers>=0.15,<1
+safetensors>=0.4
+wordllama>=0.4            # ships the pretrained token embeddings + BPE tokenizer
+
+# Vector store: Qdrant, embedded by default, or a server via AEGIS_QDRANT_URL.
+qdrant-client>=1.9
+
+# Platform telemetry for the thermal/power governor.
+psutil>=5.9
+
+# Device identity: Ed25519 signing over every operation, and the fleet
+# enrolment certificates. Not optional — aegis.node imports it at start-up, so
+# a node without it does not boot. It was briefly missing from this file, which
+# nothing caught locally because it was already installed; CI on a clean
+# machine found it in fourteen seconds.
+cryptography>=42
+
+# Optional, auto-detected at runtime:
+# tritonclient[grpc]      # cloud escalation tier (needs a reachable server)
