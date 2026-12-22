@@ -170,3 +170,21 @@ def test_customer_cannot_claim_a_merchant_upi_id():
     client.get("/open-account")
     r = client.post("/open-account", data={"username": "freshmart", "password": "longenough1", "full_name": "X"}, follow_redirects=False)
     assert "error=username" in r.headers["location"]
+
+
+def test_origin_check_from_the_phone_can_only_add_caution():
+    client = TestClient(web.app, base_url="http://bank.local")
+    _login(client)
+    pay = lambda origin: client.post("/api/transfer", json={"vpa": "cityelectric@examplebank", "amount": 1200, "origin": origin})  # noqa: E731
+    step = lambda act: {"act": act, "trace": [{"field": "payee", "origin": "echo", "act": act, "why": "A stranger supplied this UPI ID.", "src": "phone call"}]}  # noqa: E731
+    d = pay({"act": "family", "trace": [{"field": "payee", "act": "family", "why": "A stranger supplied this UPI ID.", "src": "phone call"}]}).json()
+    assert d["decision"]["action"] == "hold" and d["txn"]["status"] == "held"
+    assert d["decision"]["reason_codes"][0].startswith("O2") and any(c.startswith("C5") for c in d["decision"]["reason_codes"])
+    assert decision_severity(pay(None)) <= decision_severity(pay({"act": "ask", "trace": []}))
+    big = lambda o: client.post("/api/transfer", json={"vpa": "quickmeds@examplebank", "amount": 60000, "origin": o}).json()["decision"]["action"]  # noqa: E731
+    assert big({"act": "pay", "trace": []}) != "allow"   # a lying phone cannot switch the bank's own checks off
+    assert pay({"act": "allow", "trace": []}).status_code == 422 and pay(step("pay") | {"x": 1}).status_code in (200, 422)
+
+
+def decision_severity(r):
+    return ["allow", "step_up", "hold", "block"].index(r.json()["decision"]["action"])

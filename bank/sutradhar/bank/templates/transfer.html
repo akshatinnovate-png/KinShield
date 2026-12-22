@@ -58,7 +58,9 @@
 </div>
 {% endblock %}
 {% block scripts %}
+{% if KS_HOME %}<script src="/shield/js/origin-core.js"></script><script src="/shield/js/heard.js"></script>{% endif %}
 <script>
+const SAVED = {{ saved_for_origin | tojson }};
 const sel = document.getElementById("payee"), row = document.getElementById("newvpa-row"), nv = document.getElementById("newvpa");
 const amt = document.getElementById("amount"), form = document.getElementById("pay-form"), btn = document.getElementById("pay-btn");
 function syncRow() {
@@ -90,7 +92,8 @@ form.addEventListener("submit", async (ev) => {
   await window.SutradharLogger.flush();
   try {
     const started = Date.now();
-    const r = await api("/api/transfer", { vpa, amount, memo: document.getElementById("memo").value });
+    const r = await api("/api/transfer", { vpa, amount, memo: document.getElementById("memo").value,
+      origin: window.RK?.Heard ? RK.Heard.check(vpa, amount, SAVED) : null });
     await new Promise((res) => setTimeout(res, Math.max(0, 650 - (Date.now() - started))));
     SutradharDeck.resolve(card, r);
     if (r.txn.status === "completed") document.getElementById("from-bal").textContent = "₹" + (Number(document.getElementById("from-bal").textContent.replace(/[^\d.]/g, "")) - amount).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

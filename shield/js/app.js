@@ -159,6 +159,7 @@
     if (!opts.noLog) {
       const k = r.kind === 'call' ? 'call' : r.kind === 'upi' || r.qr ? 'qr' : r.kind === 'label' ? 'label' : 'msg';
       addLog({ k, level: r.level, score: r.score, title: resultTitle(r), money: r.level === 'danger' ? moneyIn(r.text) : 0 });
+      RK.Heard?.add(r.kind === 'upi' ? r.upi.pa : r.text, k, r.level === 'danger');
     }
     go('result', { force: true });
     renderResult(r, opts);
@@ -466,7 +467,7 @@
     const r = call.lastRes;
     if (natural && r) {
       if (r.level === 'safe') { setCallState(S('callEnded') + ' · ' + S('safeHead')); FX.setMood('safe'); FX.sfx('safe'); const [x, y] = FX.centerOf(orb); FX.shock(x, y, '#2dffb3'); FX.burst(x, y, ['#2dffb3', '#22e4ff', '#fff'], 80); }
-      addLog({ k: 'call', level: r.level, score: r.score, title: $('#callerName').textContent, money: 0 });
+      addLog({ k: 'call', level: r.level, score: r.score, title: $('#callerName').textContent, money: 0 }); RK.Heard?.add(call.text, 'call', r.level === 'danger');
     } else setCallState(S('callEnded'));
   }
   $('#stopCall').onclick = () => endCall(false);
@@ -556,7 +557,7 @@
     call.alarmRes = r;
   }
   function closeAlarm() { $('#alarm').hidden = true; }
-  $('#alarmHang').onclick = () => { closeAlarm(); endCall(false); setCallState(L() === 'hi' ? 'शाबाश! आप बच गए।' : 'Well done. You stayed safe.'); FX.setMood('safe'); FX.sfx('safe'); addLog({ k: 'call', level: 'danger', score: call.alarmRes.score, title: $('#callerName').textContent, money: moneyIn(call.text) }); const [x, y] = FX.centerOf(orb); FX.burst(x, y, ['#2dffb3', '#22e4ff', '#fff'], 100); };
+  $('#alarmHang').onclick = () => { closeAlarm(); endCall(false); setCallState(L() === 'hi' ? 'शाबाश! आप बच गए।' : 'Well done. You stayed safe.'); FX.setMood('safe'); FX.sfx('safe'); addLog({ k: 'call', level: 'danger', score: call.alarmRes.score, title: $('#callerName').textContent, money: moneyIn(call.text) }); RK.Heard?.add(call.text, 'call', true); const [x, y] = FX.centerOf(orb); FX.burst(x, y, ['#2dffb3', '#22e4ff', '#fff'], 100); };
   $('#alarmFamily').onclick = () => warnFamily(call.alarmRes);
   $('#alarmDetails').onclick = () => { closeAlarm(); endCall(false); showResult(call.alarmRes, { silent: true }); };
 
@@ -886,7 +887,7 @@
   $('#setSpeak').onchange = e => { set.speak = e.target.checked; saveSet(); };
   $('#setSlow').onchange = e => { set.slow = e.target.checked; saveSet(); };
   $('#setLite').onchange = e => FX.setLite(e.target.checked);
-  $('#clearLog').onclick = () => { if (confirm(S('clearConfirm'))) { store.set('rk.log', []); renderLog(); } };
+  $('#clearLog').onclick = () => { if (confirm(S('clearConfirm'))) { store.set('rk.log', []); RK.Heard?.clear(); renderLog(); } };
 
   /* ================= start ================= */
   FX.start(); muteIcon(); applyLang();

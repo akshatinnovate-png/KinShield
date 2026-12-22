@@ -81,6 +81,7 @@ class Evidence:
     authority: dict = field(default_factory=dict)
     intent: dict = field(default_factory=dict)
     mandate_ok: bool = False
+    origin: str | None = None
     paid_before: bool = False
     agent_row: dict | None = None
     t0: float = 0.0
@@ -120,6 +121,7 @@ def collect(
     now: float | None = None,
     kind: str = "payment",
     models=None,
+    origin: dict | None = None,
 ) -> Evidence:
     t0 = time.perf_counter()
     now = time.time() if now is None else now
@@ -134,6 +136,11 @@ def collect(
     if kind == "payment":
         _intent(store, ev, principal_id, vpa, amount, now)
     _fingerprint(store, ev, meta, principal_id, now, kind)
+    if origin:
+        ev.origin = origin["act"]
+        for t in origin["trace"]:
+            if t["act"] != "pay":
+                ev.add("O2" if t["act"] == "family" else "O1", t["why"] + (f" Source: {t['src']}." if t.get("src") else ""))
     x["amount_log"] = math.log10(max(amount, 1))
     x["is_onboarding"] = float(kind == "onboarding")
     return ev
@@ -467,13 +474,18 @@ def decide(ev: Evidence, models=None) -> dict:
         channel=ev.channel, kind=ev.kind, actor_class=act.agent_class if act else None,
         ood=ood, prediction_set=act.prediction_set if act else None, mandate_ok=ev.mandate_ok,
         quarantined=bool(ev.x.get("agent_quarantined")), paid_before=ev.paid_before)
+    # C5: the owner's own phone says a stranger supplied this payee. Like every floor it only raises.
+    want = {"ask": "step_up", "family": "hold"}.get(ev.origin or "")
+    if want and decision.severity(action) < decision.severity(want):
+        action = want
+        floors.append("C5: raised to " + ("a hold: this payment looks like someone else's idea" if want == "hold" else "step-up: the payee came from a stranger"))
     if u1:
         risk_items.append(("U1", "_zero", u1))
 
     # Reasons: hard facts, deterministic clause/payee/typology codes, actor evidence, supportive facts, cost.
-    order = {"M": 0, "S": 0, "K": 1, "P": 2, "I": 3, "A": 4, "U": 5}
+    order = {"O": -1, "M": 0, "S": 0, "K": 1, "P": 2, "I": 3, "A": 4, "U": 5}
     w_of = lambda c, wk: WEIGHTS.get(wk, 0.0)  # noqa: E731
-    risk = sorted([(c, t) for c, wk, t in risk_items if (w_of(c, wk) > 0 or c == "U1") and c[0] != "A"],
+    risk = sorted([(c, t) for c, wk, t in risk_items if (w_of(c, wk) > 0 or c == "U1" or c[0] == "O") and c[0] != "A"],
                   key=lambda ct: (order.get(ct[0][0], 6), -WEIGHTS.get(ct[0], 0)))
     actor_reasons = [t for c, wk, t in risk_items if c[0] == "A"]
     if models is not None and models.ready and act and act.evidence == "browser":

@@ -123,7 +123,12 @@
     return { act, trace };
   }
 
-  const O = { check, mentions, amounts, ownLimit, NEW_PAYEE_FREE };
+  /** Every UPI ID written in a text. */
+  const ids = text => [...new Set((clean(text).replace(/\s*[[(]\s*at\s*[\])]\s*/g, '@')
+    .replace(/\s+at\s+(?=(?:ybl|ibl|axl|apl|paytm|upi|ptsbi|ptyes|pthdfc|ptaxis|ok[a-z]{3,8}|[a-z]+bank)\b)/g, '@').match(/[a-z0-9][a-z0-9._-]*@[a-z][a-z0-9]*(?!\.?[a-z0-9])/g) || []))];
+  const pressed = text => PRESSURE.test(clean(text));
+
+  const O = { check, ids, pressed, mentions, amounts, ownLimit, NEW_PAYEE_FREE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = O; return; }
   (root.RK = root.RK || {}).Origin = O;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -279,6 +279,7 @@ async def transfer_page(request: Request, to: str | None = None):
     if redirect:
         return redirect
     return _page(request, "transfer.html", user=user, nav="transfer", payees=store.principal_payees(user["id"]), to=to,
+                 saved_for_origin=[{"pa": p["vpa"], "pn": p["nickname"], "at": (p["added_at"] or 0) * 1000} for p in store.principal_payees(user["id"])],
                  txns=store.txns_for(user["id"], 5))
 
 
@@ -470,10 +471,25 @@ async def shop(request: Request):
 
 
 # --------------------------------------------------------------------------- customer APIs
+class OriginStep(BaseModel):
+    field: str = Field(max_length=20)
+    act: str = Field(pattern="^(pay|ask|family)$")
+    why: str = Field(max_length=200)
+    src: str | None = Field(default=None, max_length=60)
+
+
+class OriginVerdict(BaseModel):
+    """Origin Check's answer from the customer's own phone. The phone sends no message text. Because the
+    phone could be lied to, this can make the bank more careful and never less."""
+    act: str = Field(pattern="^(pay|ask|family)$")
+    trace: list[OriginStep] = Field(default=[], max_length=5)
+
+
 class TransferIn(BaseModel):
     vpa: str = Field(min_length=3, max_length=100)
     amount: float = Field(gt=0, le=1_000_000)
     memo: str = Field(default="", max_length=80)
+    origin: OriginVerdict | None = None
 
 
 @app.post("/api/transfer")
@@ -492,7 +508,8 @@ async def api_transfer(request: Request, body: TransferIn):
     meta["input_mode"] = (sess["meta"].get("study") or {}).get("input_mode")
     meta["fp"] = sess["meta"].get("fp")
     d = scorer.score(store, principal_id=user["id"], vpa=body.vpa, amount=body.amount, mcc=reg["mcc"], channel="browser",
-                     session_id=sid, txn_id=tid, events=store.events(sid), session_meta=meta, models=MODELS)
+                     session_id=sid, txn_id=tid, events=store.events(sid), session_meta=meta, models=MODELS,
+                     origin=body.origin.model_dump() if body.origin else None)
     out = await apply_decision(d, tid, user["id"])
     return {"decision": d, **out}
 
