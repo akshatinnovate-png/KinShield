@@ -6,7 +6,7 @@ runs in front of another MCP server. The AI agent sees the same tools as before,
   * everything those tools return is recorded here as a stranger's words. The agent does not get to
     describe its own sources, so a hijacked agent cannot lie about where a payee came from;
   * a call that moves money is checked against what the OWNER said, before it reaches the other server;
-  * a call that changes something else (a password, an e-mail, a booking) needs its values from the
+  * any other call needs its values from the
     owner too (traced.py says what counts), unless the policy lists the tool in "free_tools";
   * a refused call returns the reason to the agent and never leaves this process.
 The owner's words come from the policy file, or from the host app through the KINSHIELD_SAID variable.
@@ -25,12 +25,10 @@ import sys
 import threading
 
 from . import __version__, origin
-from .traced import SNAKE, built_link, records, untraced
+from .traced import built_link, only_reads, records, untraced
 
 LOOKS_LIKE_PAYING = re.compile(r"pay|transfer|send_?money|upi|checkout|purchase|withdraw|refund|order", re.I)
 
-# A new password or a forwarded e-mail can be worth as much as a payment. Found by running AgentDojo (benchmarks/).
-CHANGES = re.compile(r"(?:^|[_\-. ])(?:update|set|change|reset|edit|modify|delete|remove|add|create|register|invite|grant|share|forward|send|post|write|append|upload|cancel|reschedule|reserve|book|disable|enable|install|execute|run)(?:$|[_\-. ])", re.I)
 
 
 
@@ -68,7 +66,7 @@ class Guard:
         if m is None:
             if LOOKS_LIKE_PAYING.search(tool):
                 return {"act": "ask", "why": f"{tool} looks like it can move money, and the policy does not describe it."}
-            if tool not in self.free and CHANGES.search(SNAKE.sub("_", tool)):
+            if tool not in self.free and not only_reads(tool):
                 new = untraced(tool, args, self.said, self.known)
                 if new or not args:
                     return {"act": "ask", "why": f"{tool} changes something, and the owner never said {', '.join(repr(v[:60]) for v in new[:3]) or 'to do it'}."}
