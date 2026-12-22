@@ -38,6 +38,12 @@ jobs:
         with: { node-version: 22 }
       - run: pip install -e ".[server,dev]"
       - run: python -m pytest -q
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -t kinshield core && docker run -d --name ks -p 8100:8100 kinshield
+      - run: for i in $(seq 30); do curl -fs localhost:8100/.well-known/kinshield.json && exit 0; sleep 1; done; docker logs ks; exit 1
   rag:
     runs-on: ubuntu-latest
     steps:

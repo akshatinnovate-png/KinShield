@@ -108,6 +108,13 @@
   }
   ['rAmt', 'rPa', 'rAct'].forEach(i => $(i).addEventListener('input', checkRec)); $('rForm').onsubmit = e => e.preventDefault(); $('rBack').onclick = reset; reset();
 
+  // ------------------------------------------------------------ payback (same rules as core/kinshield/claim.py)
+  const Y = story.pack.rules, back = () => { const p = Math.round((Number($('yAmt').value.replace(/,/g, '')) || 0) * 100), d = Number($('yDay').value);
+    const no = p > Y.loss_cap ? `The small-loss payback is only for losses up to ${rs(Y.loss_cap)}. Other protection may still apply, so report it.` : d > Y.report_days ? `It has to be reported within ${Y.report_days} days.` : '';
+    $('yOut').textContent = rs(no ? 0 : Math.min(Math.floor(p * Y.share_pct / 100), Y.pay_cap)); $('yWhy').textContent = no || `${Y.share_pct}% of what you lost, at most ${rs(Y.pay_cap)}, once in a lifetime. Call 1930 and your bank straight away.`; };
+  $('yForm').oninput = back; $('yForm').onsubmit = e => e.preventDefault(); back();
+  $('yGet').href = URL.createObjectURL(new Blob([JSON.stringify(story.pack, null, 2)], { type: 'application/json' }));
+
   // ------------------------------------------------------------ choosing or being told
   const P = RK.Pressure, WORDS = 'Milk Rent School Bus Books Doctor Rice Phone Gas Water Shoes Gift Train Fruit Bread'.split(' '), SIZES = [2, 3, 5, 8, 12]; let L, w, stage, count, t0, target;
   const pick = a => a[Math.floor(Math.random() * a.length)];

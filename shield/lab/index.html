@@ -6,7 +6,7 @@
 <link rel="preload" href="../show/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../home.css"><link rel="stylesheet" href="lab.css"></head><body>
 <header><a class="logo" href="../"><img src="../assets/logo.svg" alt="" width="40" height="40"><b>KINSHIELD</b></a>
-<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#attack">Attack</a><a href="#use">Use it</a></nav></header>
+<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#use">Use it</a></nav></header>
 <main>
 <section class="tile stage" id="chase" aria-labelledby="cH">
   <div class="top"><div><h1 id="cH">₹9,00,000 was just stolen. Go.</h1><p id="cSub"></p></div>
@@ -32,6 +32,11 @@
   <div class="proof"><div id="verdict" aria-live="polite"></div><ol id="path"></ol></div>
 </section>
 
+<section class="tile pay2" id="payback" aria-labelledby="yH"><div><h2 id="yH">Scammed after 1 January 2027? You may get some back</h2>
+  <p>New RBI rules start that day. They are reported to cover payments people were frightened into making, so banks will need proof of what happened.</p>
+  <form id="yForm"><label>Amount lost, in rupees<input id="yAmt" inputmode="numeric" value="20000"></label><label>Days before you reported it<input id="yDay" type="number" min="0" max="60" value="1"></label></form></div>
+  <div class="ans"><b id="yOut"></b><p id="yWhy" aria-live="polite"></p><a class="btn dark" id="yGet" download="kinshield-proof-pack.json">Get Asha’s proof pack</a>
+  <p class="fine">Taken from news summaries of <a href="https://www.rbi.org.in/scripts/notificationuser.aspx?Id=13543" target="_blank" rel="noopener">RBI/2026-27/167</a>. Ask your bank before relying on it.</p></div></section>
 <section class="tile attack" id="attack" aria-labelledby="aH"><div class="big"><div><b id="h0"></b><span>ways in, before</span></div><svg viewBox="0 0 60 20" aria-hidden="true"><path d="M2 10h54M48 3l8 7-8 7" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="h1"></b><span>after it fixed us</span></div></div>
   <h2 id="aH">We built an agent to rob ourselves</h2><p>It invents payments that steal money our own check would approve. Then it tests each repair and keeps only the ones that don’t bother honest people.</p></section>
 <section class="tile found" aria-labelledby="fH"><h2 id="fH">What it got away with</h2><blockquote id="fSaid"></blockquote><p id="fPaid"></p><div class="row"><button class="btn dark" id="fNext" type="button">Next one</button><span class="fine" id="fN"></span></div></section>

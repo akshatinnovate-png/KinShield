@@ -1,0 +1,67 @@
+# KinShield core
+
+Answers one question before money moves: **was this payment the owner's own idea?** Then it keeps the proof, asks the family, and chases the money if it is too late.
+
+```
+ person or AI agent ─► Origin Check ─► scam list ─► spending grant ─► pressure check ─► pay / ask / family / stop
+                                                                                          │
+              chase agent ◄── money already gone          family quorum signs yes or no ◄─┤
+                                                                                          ▼
+                                                              tamper-evident log ─► receipt ─► proof pack
+```
+
+Two rules hold everywhere. **Evidence only adds caution**: the strictest check wins, so no input can cancel a warning. **A guess asks, only a broken proof stops.**
+
+## Use it
+
+```sh
+pip install "./core[server]"
+kinshield serve                     # http://127.0.0.1:8100/docs. Makes its own keys and shows one API key once
+kinshield-mcp guard --policy policy.json -- <any MCP server>
+kinshield verify receipt.json --key kinshield.json      # offline
+kinshield chase | redteam | bench | ask "is digital arrest real"
+docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
+```
+
+`POST /v1/decisions` takes an `Idempotency-Key`. Unknown fields are refused, never ignored. Webhooks (`KS_WEBHOOKS`) are signed, retried, and carry no payee or amount.
+
+## Parts
+
+| File | What it is | Built on |
+|---|---|---|
+| `engine.py` | The one decision point | |
+| `origin.py` | Origin Check, same answers as the phone's JavaScript on 3,000 generated payments | |
+| `grant.py` | Spending limits an agent can pass on but never widen | Ed25519 chain, in the style of Biscuit and macaroons |
+| `frost.py`, `curve.py` | Any 2 of 3 relatives make one normal signature, with no dealer | RFC 9591, RFC 8032, RFC 9496 |
+| `oprf.py` | Private scam lookup | RFC 9497, RFC 9380 |
+| `seal.py` | Encrypted family messages. Ed25519 only signs, so this is separate | HPKE (RFC 9180) with ML-KEM-768 + X25519 and ChaCha20-Poly1305 |
+| `translog.py`, `signer.py` | Tamper-evident log. Both signatures must hold | RFC 9162, Ed25519 + ML-DSA-65 (FIPS 204) |
+| `flow.py` | Tracing, forecast and hold planning | Fick's laws of diffusion on a graph, greedy cover |
+| `pressure.py` | Choosing, or being told? | Hick–Hyman law, Fitts's law, Ville's inequality |
+| `claim.py` | Proof pack and possible compensation | RBI/2026-27/167, from published summaries |
+| `knowledge.py` | Quoted, sourced answers | [AegisEdge](../rag/README.md), our offline hybrid RAG |
+| `agents/` | Runtime with budgets and approvals, chase agent, red-team agent | |
+| `mcp.py` | Guard for any AI agent, plus a read-only tool server | Model Context Protocol |
+
+## Measured
+
+All of it is synthetic or written by us. It shows how the parts compare, not how they would do in the real world.
+
+| | Result |
+|---|---|
+| Money saved in 200 practice cases | hold the first account 6%, follow one bank at a time 39%, follow without waiting 45%, **chase agent 62%** |
+| Red team | 14 kinds of hole before, 0 after. On sentences kept out of the search: 21.7% of attacks got through before, 0% after, no honest payment disturbed |
+| Pressure check, simulated people | false alarms at most 5% when set to 5%. At least 85 of 100 dictated sessions noticed |
+| Speed, one core (`python bench.py`) | decision 0.3 ms, receipt 0.7 ms, family signature 32 ms |
+
+FROST and the private lookup reproduce the official RFC test vectors exactly.
+
+## What it does not protect against
+
+- **A lying app.** `sources`, `said` and `on_call` must be recorded by the app or browser. If the phone itself is taken over, the bank's own checks are what is left.
+- **A scammer who never leaves a trace.** A UPI ID typed from a call KinShield did not hear looks like any new payee.
+- **An honest payee who cheats.** Origin Check asks whose idea it was, not whether the shop is good.
+- **Enough relatives fooled together.** A 2 of 3 quorum falls to two.
+- **Pressure on a new customer.** With under 20 past taps we do not judge.
+- **Timing attacks on `curve.py`.** Python integers are not constant time. Use FROST and the lookup key only on machines you control. Nobody outside the team has audited this code.
+- **Banks that do not answer.** The chase needs banks to return statements and place holds within minutes. That is an agreement, not code.

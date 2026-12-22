@@ -7,7 +7,7 @@ import time
 
 from fastapi import APIRouter
 
-from . import frost
+from . import claim, frost
 from .agents.chase import World, bench, by_hand, chase, first_only
 from .agents.redteam import harden
 from .agents.runtime import check_trace
@@ -49,7 +49,8 @@ def story(engine) -> dict:
     ans = engine.answer(call["hold"]["id"], "refuse", sig)
     out.append({"title": "A caller tells Asha to move ₹1,90,000", "d": call, "family": {"signed_by": ["Rohan", "Meera"], "of": 3, "state": ans["state"], "sig": b64(sig), "key": b64(fam.group_key), "ms": round(ms)}})
     rec = engine.receipt(call["id"])
-    return {"payments": out, "receipt": rec, "receipt_ok": verify_receipt(rec, engine.log.key.public), "log_key": b64(engine.log.key.public)}
+    proof = claim.pack([rec], engine.log.key.public, reported_at=time.time())
+    return {"payments": out, "pack": proof, "receipt": rec, "receipt_ok": verify_receipt(rec, engine.log.key.public), "log_key": b64(engine.log.key.public)}
 
 
 def record(path: str) -> None:

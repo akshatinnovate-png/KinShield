@@ -25,7 +25,23 @@ AI agent's payment. The PIN or signature is genuine both times. Origin Check tra
 and stops what it cannot trace. Try it: `shield/origin.html`. Measure it: `node shield/tools/origin-bench.cjs`.
 
 On 40 payments we wrote ourselves it stops 21 of 25 attacks and leaves 10 of 15 honest payments untouched. This is a
-development test, not independent proof. It is not yet wired into the app's payment screen or the bank.
+development test, not independent proof. Since December 2026 it also runs inside the bank: the phone checks the payee
+against messages and calls it has already heard and sends the bank **only the verdict**, which can make the bank more careful and never less.
+
+## New: the KinShield core
+
+[`core/`](core) is a service and a toolkit that a bank, a payment app or an AI-agent company can plug in. **See it work: [the Lab](https://akshatinnovate-png.github.io/KinShield/lab/).**
+
+| What | Why it matters |
+|---|---|
+| **Chase agent** | Follows stolen money across banks and asks for holds while it is still moving. It holds the stolen amount, not the account, and an officer approves each hold. |
+| **Red-team agent** | Attacks our own Origin Check, then keeps only the repairs that do not bother honest people. It found 14 kinds of hole. All are closed. |
+| **MCP guard** | Sits in front of any AI agent's tools. A hijacked agent's payment never leaves the computer. |
+| **Family quorum** | Any 2 of 3 relatives make one normal Ed25519 signature (FROST, RFC 9591). No phone ever holds the family's key. |
+| **Receipts** | Every decision goes into a tamper-evident log (RFC 9162), signed with Ed25519 and post-quantum ML-DSA-65. Anyone can check a receipt offline. |
+| **Private lookup** | Ask if a UPI ID is a known scam without revealing which ID you asked about (RFC 9497). |
+| **Pressure check** | Hick–Hyman and Fitts's laws, compared only with the person's own past, to notice someone acting on orders. |
+| **Grounded answers** | Our own offline RAG engine, [AegisEdge](rag/README.md). It quotes a source or says "I don't know". |
 
 ## Three layers, one shield
 
@@ -74,14 +90,17 @@ To try a family approval through the bank:
 ```powershell
 node --test shield/tests/mandate.test.cjs     # 20 tests: rules, keys, forged and replayed links
 node --test shield/tests/origin.test.cjs      # 29 tests: Origin Check, with known misses pinned
-cd bank; py -m pytest -q                      # 55 tests, including tokens made by the app's JavaScript
+node --test shield/tests/heard.test.cjs       # 5 tests: what the phone remembers, and what it never stores
+cd bank; py -m pytest -q                      # 56 tests, including tokens made by the app's JavaScript
+cd core; py -m pytest -q                      # the core: official RFC test vectors, attacks, properties, agents
 ```
 
 ## What is real and what is simulated
 
 - The app, the signing, the rules and the bank's checks are real code with tests.
 - ExampleBank, its customers and agents are **fictional**; no real money moves. Sutradhar's models are
-  trained on synthetic data (see [`bank/docs/DATA.md`](bank/docs/DATA.md)).
+  trained on synthetic data (see [`bank/docs/DATA.md`](bank/docs/DATA.md)). The chase agent is measured on mule networks we generated.
+- The pressure check has never been tried on real victims, and no outside expert has audited the cryptography.
 - A real deployment would need a bank to adopt the family-release API; the app works on its own today.
 
 ## History
