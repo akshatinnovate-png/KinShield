@@ -18,6 +18,7 @@ from . import grant as G
 from . import origin
 from .codec import b64, canon, unb64
 from .pressure import Baseline, Watch
+from .seal import seal
 from .signer import HybridKey, verify
 from .translog import Log
 
@@ -74,23 +75,27 @@ CREATE TABLE IF NOT EXISTS baseline(owner TEXT PRIMARY KEY, body TEXT NOT NULL);
 
 
 class Engine:
-    def __init__(self, directory: str | Path, key: HybridKey, scam=None, on_event=lambda kind, body: None):
+    def __init__(self, directory: str | Path, key: HybridKey, scam=None, on_event=lambda kind, body: None, circle=None):
+        """`circle(pa)` is what other banks saw together (circle.py): {banks, mule} or None."""
         d = Path(directory)
         d.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(str(d / "engine.db"), check_same_thread=False, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
-        self.log, self.scam, self.emit = Log(d / "log.db", key), scam, on_event
+        self.log, self.scam, self.emit, self.circle = Log(d / "log.db", key), scam, on_event, circle
         self.ledger, self.lock = SqlLedger(self.db), threading.RLock()
 
     # ------------------------------------------------------------- owners
-    def enrol(self, owner: str, *, sign_key: str | None = None, family_key: str | None = None, saved: list[dict] = ()) -> None:
-        """`sign_key` signs AI-agent grants. `family_key` is the quorum's public key (frost.py). Both are public keys."""
+    def enrol(self, owner: str, *, sign_key: str | None = None, family_key: str | None = None, saved: list[dict] = (), box_key: str | None = None) -> None:
+        """`sign_key` signs AI-agent grants. `family_key` is the quorum's public key (frost.py). `box_key` (seal.py)
+        lets a held payment travel to the family encrypted. All are public keys."""
+        if box_key is not None and len(unb64(box_key)) != 1216:
+            raise BadRequest("a box key is 1216 bytes")
         for k in (sign_key, family_key):
             if k is not None and len(unb64(k)) != 32:
                 raise BadRequest("a public key is 32 bytes")
         with self.lock:
-            self.db.execute("INSERT OR REPLACE INTO owner VALUES(?,?)", (owner, json.dumps({"sign_key": sign_key, "family_key": family_key, "saved": list(saved)})))
+            self.db.execute("INSERT OR REPLACE INTO owner VALUES(?,?)", (owner, json.dumps({"sign_key": sign_key, "family_key": family_key, "saved": list(saved), "box_key": box_key})))
 
     def owner(self, owner: str) -> dict:
         r = self.db.execute("SELECT body FROM owner WHERE id=?", (owner,)).fetchone()
@@ -124,6 +129,8 @@ class Engine:
             add("origin." + t["field"], t["act"], t["why"], **({"src": t["src"]} if t["src"] else {}))
         if self.scam and self.scam(pay["pa"]):
             add("scam-list", "family", "This UPI ID has been reported for fraud.")
+        if self.circle and (c := self.circle(pay["pa"])) and c["mule"]:
+            add("circle", "family", f"Strangers sent people at {c['banks']} banks to this UPI ID this week.")
         if by == "person" and req.get("timing"):
             w = Watch(self._baseline(req["owner"]))
             for t in req["timing"][:500]:
@@ -143,6 +150,9 @@ class Engine:
                 if act == "family":
                     hold = {"id": "h_" + secrets.token_hex(8), "owner": req["owner"], "pa": pay["pa"], "paise": pay["paise"], "item": pay["item"],
                             "expires": int(now) + HOLD_S, "decision": did, "can_approve": bool(o["family_key"])}
+                    if o.get("box_key"):
+                        body = {k: hold[k] for k in ("id", "owner", "pa", "paise", "item", "expires")} | {"why": next(f["why"] for f in found if f["act"] == act)}
+                        hold["sealed"] = b64(seal(canon(body), unb64(o["box_key"]), "hold:" + hold["id"]))
                     self.db.execute("INSERT INTO hold VALUES(?,?,?,?)", (hold["id"], json.dumps(hold), "waiting", hold["expires"]))
                 leaf = self.log.append({"t": "decision", "id": did, "ts": int(now), "owner": req["owner"], "by": by, "pay": pay, "act": act,
                                         "found": found, "hold": hold and hold["id"]})

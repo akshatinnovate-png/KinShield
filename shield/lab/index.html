@@ -6,7 +6,7 @@
 <link rel="preload" href="../show/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../home.css"><link rel="stylesheet" href="lab.css"></head><body>
 <header><a class="logo" href="../"><img src="../assets/logo.svg" alt="" width="40" height="40"><b>KINSHIELD</b></a>
-<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#case">Complaint</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#use">Use it</a></nav></header>
+<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#case">Complaint</a><a href="#banks">Banks</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#use">Use it</a></nav></header>
 <main>
 <section class="tile stage" id="chase" aria-labelledby="cH">
   <div class="top"><div><h1 id="cH">₹9,00,000 was just stolen. Go.</h1><p id="cSub"></p></div>
@@ -38,6 +38,11 @@
   <h3>It still needs to know</h3><ol id="kAsk"></ol></div>
   <div class="paper"><h3>Complaint, ready to read out to 1930</h3><p class="hint">Tap a line to see its proof.</p><ol id="kDraft"></ol>
   <form id="kForm" autocomplete="off"><label for="kLine">Now add something that isn’t true</label><div><input id="kLine" placeholder="I paid ₹90,000 to rbi.verify@ybl"><button class="go" type="submit">Add</button></div></form><p id="kSay" role="status"></p></div>
+</section>
+<section class="tile ring" id="banks" aria-labelledby="oH">
+  <div class="top"><div><h2 id="oH">Three banks, one thief, no shared secrets</h2><p>Each bank saw just one customer being pushed to pay the same person. Alone, that means nothing. Banks can’t show each other their customers’ payments, so they compare codes instead.</p></div><button class="go" id="oGo" type="button">Compare codes</button></div>
+  <form id="oForm" hidden><label>UPI ID the scammer used<input id="oPa" spellcheck="false"></label></form>
+  <div class="trio" id="oBanks"></div><p id="oSay" role="status"></p><p class="fine" id="oFine"></p>
 </section>
 <section class="tile pay2" id="payback" aria-labelledby="yH"><div><h2 id="yH">Scammed after 1 January 2027? You may get some back</h2>
   <p>New RBI rules start that day. They are reported to cover payments people were frightened into making, so banks will need proof of what happened.</p>

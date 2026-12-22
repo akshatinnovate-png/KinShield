@@ -41,6 +41,7 @@ against messages and calls it has already heard and sends the bank **only the ve
 | **Family quorum** | Any 2 of 3 relatives make one normal Ed25519 signature (FROST, RFC 9591). No phone ever holds the family's key. |
 | **Receipts** | Every decision goes into a tamper-evident log (RFC 9162), signed with Ed25519 and post-quantum ML-DSA-65. Anyone can check a receipt offline. |
 | **Private lookup** | Ask if a UPI ID is a known scam without revealing which ID you asked about (RFC 9497). |
+| **Bank circle** | Three banks notice they each saw one victim of the same thief, without showing each other whom their customers pay. |
 | **Pressure check** | Hick–Hyman and Fitts's laws, compared only with the person's own past, to notice someone acting on orders. |
 | **Grounded answers** | Our own offline RAG engine, [AegisEdge](rag/README.md). It quotes a source or says "I don't know". |
 

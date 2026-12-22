@@ -34,6 +34,7 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 | `grant.py` | Spending limits an agent can pass on but never widen | Ed25519 chain, in the style of Biscuit and macaroons |
 | `frost.py`, `curve.py` | Any 2 of 3 relatives make one normal signature, with no dealer | RFC 9591, RFC 8032, RFC 9496 |
 | `oprf.py` | Private scam lookup | RFC 9497, RFC 9380 |
+| `circle.py` | Banks find a mule account together. One bank alone can never unmask an ID | Threshold version of RFC 9497 on the FROST key ceremony |
 | `seal.py` | Encrypted family messages. Ed25519 only signs, so this is separate | HPKE (RFC 9180) with ML-KEM-768 + X25519 and ChaCha20-Poly1305 |
 | `translog.py`, `signer.py` | Tamper-evident log. Both signatures must hold | RFC 9162, Ed25519 + ML-DSA-65 (FIPS 204) |
 | `flow.py` | Tracing, forecast and hold planning | Fick's laws of diffusion on a graph, greedy cover |
@@ -63,6 +64,7 @@ FROST and the private lookup reproduce the official RFC test vectors exactly.
 - **A scammer who never leaves a trace.** A UPI ID typed from a call KinShield did not hear looks like any new payee.
 - **An honest payee who cheats.** Origin Check asks whose idea it was, not whether the shop is good.
 - **Enough relatives fooled together.** A 2 of 3 quorum falls to two.
+- **Banks that collude.** In the circle, `t` banks acting together can unmask codes. The banks' network link is not built: `Bank.help` and `Board.post` are the two messages to carry.
 - **Pressure on a new customer.** With under 20 past taps we do not judge.
 - **Timing attacks on `curve.py`.** Python integers are not constant time. Use FROST and the lookup key only on machines you control. Nobody outside the team has audited this code.
 - **A true-sounding mix-up.** `grounded.py` compares facts and words, not grammar. "A paid B" and "B paid A" look the same to it, so a person must read the complaint.

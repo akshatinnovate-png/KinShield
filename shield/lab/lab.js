@@ -125,6 +125,17 @@
   draw(live ? await write().catch(() => runs.case) : runs.case);
   if (live) { $('kWords').readOnly = false; $('kRun').hidden = false; $('kRun').onclick = async () => { $('kRun').disabled = true; try { draw(await write($('kWords').value)); } catch { $('kSay').className = 'bad'; $('kSay').textContent = 'That did not work. Try again in a moment.'; } $('kRun').disabled = false; }; }
 
+  // ------------------------------------------------------------ banks comparing codes
+  const cmp = runs.circle.compare; let O = runs.circle, step = 0;
+  const cards = () => $('oBanks').replaceChildren(...O.banks.map((b, i) => { const a = el('article', step > 3 ? 'hit' : ''); a.append(el('h3', '', b.bank), el('p', '', '1 customer was pushed to pay someone.'), el('code', '', i < step ? b.code.slice(0, 14) : ''), el('small', '', i < step ? `${b.helper} helped make this code, but saw only ${b.helper_saw.slice(0, 8)}…` : 'Nothing shared yet')); return a; }));
+  $('oFine').textContent = `No single bank can turn a code back into a UPI ID, because each holds only part of the key. Two would have to break the rules together. In our simulation with ${cmp.banks} banks, a thief is noticed at victim 3 instead of victim ${Math.round(cmp.victims_before_noticed_alone)}. Honest shops are questioned more often too: ${(cmp.honest_flagged_together * 1000).toFixed(1)} in 1,000 instead of ${(cmp.honest_flagged_alone * 1000).toFixed(1)}.`;
+  $('oPa').value = O.pa; if (live) $('oForm').hidden = false; $('oForm').onsubmit = e => { e.preventDefault(); $('oGo').click(); };
+  $('oGo').onclick = async () => { $('oGo').disabled = true; $('oSay').textContent = ''; step = 0;
+    if (live) O = await api('/lab/circle', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pa: $('oPa').value.trim() }) }).catch(() => null) || O;
+    for (step = 1; step < 5; step++) { cards(); if (!calm) await new Promise(r => setTimeout(r, 650)); } step = 4; cards();
+    $('oSay').textContent = 'The codes match. All three banks will now ask the family before paying this account.'; $('oGo').disabled = false; $('oGo').textContent = 'Do it again'; };
+  cards();
+
   // ------------------------------------------------------------ payback (same rules as core/kinshield/claim.py)
   const Y = story.pack.rules, back = () => { const p = Math.round((Number($('yAmt').value.replace(/,/g, '')) || 0) * 100), d = Number($('yDay').value);
     const no = p > Y.loss_cap ? `The small-loss payback is only for losses up to ${rs(Y.loss_cap)}. Other protection may still apply, so report it.` : d > Y.report_days ? `It has to be reported within ${Y.report_days} days.` : '';

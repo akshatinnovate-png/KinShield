@@ -79,6 +79,7 @@ class Owner(Strict):
     id: str = Field(max_length=100, pattern=r"^[A-Za-z0-9_.:-]+$")
     sign_key: str | None = None
     family_key: str | None = None
+    box_key: str | None = Field(None, description="With this, held payments also travel to the family encrypted, in webhooks too.")
     saved: list[Saved] = Field([], max_length=500)
 
 
@@ -177,6 +178,8 @@ class State:
     def event(self, kind: str, body: dict) -> None:
         if self.hooks:
             slim = {k: body.get(k) for k in ("id", "act", "why", "state", "decision") if body.get(k) is not None}
+            if (body.get("hold") or {}).get("sealed") and kind == "payment.held":
+                slim |= {"hold": body["hold"]["id"], "sealed": body["hold"]["sealed"]}  # only the family can read it
             for u in self.hooks:
                 try:
                     self.outbox.put_nowait((0, u, {"id": "e_" + secrets.token_hex(8), "type": kind, "ts": int(time.time()), "data": slim}))
@@ -259,7 +262,7 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
 
     @app.put("/v1/owners", dependencies=auth, tags=["payments"], status_code=204)
     def owner(o: Owner):
-        s.engine.enrol(o.id, sign_key=o.sign_key, family_key=o.family_key, saved=[x.model_dump() for x in o.saved])
+        s.engine.enrol(o.id, sign_key=o.sign_key, family_key=o.family_key, box_key=o.box_key, saved=[x.model_dump() for x in o.saved])
         return Response(status_code=204)
 
     @app.post("/v1/owners/{oid}/timing", dependencies=auth, tags=["payments"], summary="Teach the person's normal timing, after a payment that was fine")

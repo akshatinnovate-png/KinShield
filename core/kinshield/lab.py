@@ -8,7 +8,7 @@ import time
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from . import claim, frost
+from . import circle, claim, frost
 from .agents.case import prepare
 from .agents.chase import World, bench, by_hand, chase, first_only
 from .agents.redteam import harden
@@ -90,8 +90,22 @@ def record(path: str) -> None:
     e.enrol("others", saved=[{"pa": "milk@ybl", "pn": "Milk"}])
     for i in range(237):
         e.decide({"owner": "others", "pay": {"pa": "milk@ybl", "paise": 3000 + i}})
-    d = {"recorded_on": time.strftime("%Y-%m-%d"), "chase": [chase_run(n) for n in range(1000, 1008)], "bench": bench(200), "redteam": harden(), "story": story(e), "case": case(e, knowledge=Knowledge("bm25"))}
+    d = {"recorded_on": time.strftime("%Y-%m-%d"), "chase": [chase_run(n) for n in range(1000, 1008)], "bench": bench(200), "redteam": harden(), "story": story(e), "circle": circle_run(compare_too=True), "case": case(e, knowledge=Knowledge("bm25"))}
     Path(path).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
+
+def circle_run(pa: str = "rbi.verify@ybl", compare_too: bool = False) -> dict:
+    """Three practice banks, one victim each, with real keys and proofs."""
+    week, bs = "2027-W01", circle.found(["North Bank", "South Bank", "East Bank"], 2)
+    board, out = circle.Board({b.name: b.key.public for b in bs}), []
+    for i, b in enumerate(bs):
+        p = b.post(pa, 1, week, [b, bs[(i + 1) % 3]])
+        out.append({"bank": b.name, "code": p["code"], "after": board.post(p), "helper": bs[(i + 1) % 3].name, "helper_saw": b64(bs[(i + 1) % 3].saw[-1])})
+    return {"pa": pa, "banks": out} | ({"compare": circle.compare()} if compare_too else {})
+
+
+class Pa(BaseModel):
+    pa: str = Field(max_length=255, pattern=r"^[^@\s]+@[^@\s]+$")
 
 
 class Words(BaseModel):
@@ -120,6 +134,10 @@ def router(s, deps) -> APIRouter:
     @r.post("/story")
     def _story() -> dict:
         return story(s.engine)
+
+    @r.post("/circle")
+    def _circle(p: Pa) -> dict:
+        return circle_run(p.pa.strip().lower())
 
     @r.post("/case")
     def _case(w: Words) -> dict:
