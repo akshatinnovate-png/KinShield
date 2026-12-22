@@ -97,9 +97,9 @@
   const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
   const canon = o => Array.isArray(o) ? '[' + o.map(canon).join(',') + ']' : o && typeof o === 'object' ? '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}' : JSON.stringify(o);
   const sha = async (...p) => { const n = new Uint8Array(p.reduce((t, x) => t + x.length, 0)); let i = 0; for (const x of p) { n.set(x, i); i += x.length; } return new Uint8Array(await crypto.subtle.digest('SHA-256', n)); };
-  const same = (a, b) => hex(a) === hex(b);
+  const same = (a, b) => hex(a) === hex(b), b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   async function ed(pub, msg, sig) { try { const k = await crypto.subtle.importKey('raw', pub, 'Ed25519', false, ['verify']); return await crypto.subtle.verify('Ed25519', k, sig, msg); } catch { return null; } }
-  async function climb(r) { let h = await sha(new Uint8Array([0]), enc.encode(canon(r.entry))); const trail = [h]; let f = r.index, s = r.head.size - 1;
+  async function climb(r) { let h = await sha(new Uint8Array([0]), enc.encode(canon(r.v === 2 ? { v: 2, c: b64(await sha(enc.encode('kinshield/entry\0'), un64(r.salt), enc.encode(canon(r.entry)))) } : r.entry))); const trail = [h]; let f = r.index, s = r.head.size - 1;
     for (const p of r.path.map(un64)) { if (f & 1 || f === s) { h = await sha(new Uint8Array([1]), p, h); while (!(f & 1) && f) { f >>= 1; s >>= 1; } } else h = await sha(new Uint8Array([1]), h, p); f >>= 1; s >>= 1; trail.push(h); }
     return { trail, ok: s === 0 && same(h, un64(r.head.root)) }; }
   let story = runs.story, rec, seq = 0;
@@ -118,6 +118,23 @@
     $('path').replaceChildren(row('This record', hex(trail[0]).slice(0, 16)), row(`Joined with ${trail.length - 1} neighbours`, hex(trail.at(-1)).slice(0, 16)), row(`Sealed log of ${rec.head.size} records`, ok), row('Bank’s signature on the seal', bank), row(`Family’s refusal, signed by ${fam.signed_by.join(' and ')}`, f));
   }
   ['rAmt', 'rPa', 'rAct'].forEach(i => $(i).addEventListener('input', checkRec)); $('rForm').onsubmit = e => e.preventDefault(); $('rBack').onclick = reset; reset();
+
+  // ------------------------------------------------------------ be the crooked bank: other banks check the log
+  const DAY1 = [['Asha', 190000, 'rbi.verify@ybl'], ['Ravi', 450, 'milk@ybl'], ['Meena', 12000, 'school.fees@sbi'], ['Imran', 2300, 'power.bill@hdfcbank'], ['Asha', 60, 'chai.ramu@ybl']], NEXT = [['Joseph', 800, 'books@okaxis'], ['Meena', 95, 'auto.raju@ybl'], ['Ravi', 3100, 'rent.k@oksbi']];
+  let W2, wBusy = false; const seal2 = l => Promise.all(l.map(r => RK.Log.leaf(enc.encode(canon({ from: r[0], paise: r[1] * 100, to: r[2] })))));
+  function drawLog() { $('wLog').replaceChildren(...W2.log.map((r, i) => { const li = el('li'), a = el('input'); a.value = r[1].toLocaleString('en-IN'); a.inputMode = 'numeric'; a.setAttribute('aria-label', `Amount ${r[0]} paid to ${r[2]}, in rupees`);
+    a.oninput = () => { r[1] = Number(a.value.replace(/\D/g, '')) || 0; li.className = r[1] === W2.true[i] ? '' : 'odd'; }; li.className = r[1] === W2.true[i] ? '' : 'odd'; li.append(el('span', '', `${r[0]} to ${r[2]}`), el('b', '', '₹'), a); return li; })); }
+  function drawBanks(ok) { $('wBanks').replaceChildren(...['North', 'South'].map(n => { const a = el('article', ok === false ? 'no' : ''); a.append(el('h3', '', n + ' Bank'), el('p', '', ok === false ? 'Won’t sign' : `Signed ${W2.size} records`), el('code', '', hex(W2.root).slice(0, 12))); return a; })); }
+  async function newLog() { const log = structuredClone(DAY1); W2 = { log, true: log.map(r => r[1]), size: log.length, root: await RK.Log.root(await seal2(log)), next: 0, broken: false }; $('wOut').className = ''; $('wOut').textContent = 'Both banks have signed your log.'; drawLog(); drawBanks(); }
+  $('wBack').onclick = newLog;
+  $('wAsk').onclick = async () => { if (wBusy) return; wBusy = true;
+    if (!W2.broken && W2.next < NEXT.length) { const r = [...NEXT[W2.next++]]; W2.log.push(r); W2.true.push(r[1]); drawLog(); }
+    const l = await seal2(W2.log), now = await RK.Log.root(l), ok = !W2.broken && await RK.Log.verify(W2.size, l.length, W2.root, now, await RK.Log.consistency(W2.size, l));
+    $('wOut').className = ok ? '' : 'bad';
+    if (ok) { W2.root = now; W2.size = l.length; W2.true = W2.log.map(r => r[1]); $('wOut').textContent = 'Signed. The new payment was added and nothing old was changed.'; drawLog(); }
+    else { $('wOut').textContent = W2.broken ? 'Still no. They keep both versions as evidence, so putting it back doesn’t help.' : 'Caught. Your log no longer contains what they signed before.'; W2.broken = true; }
+    drawBanks(ok); wBusy = false; };
+  if (crypto.subtle) await newLog(); else $('crook').hidden = true;
 
   // ------------------------------------------------------------ the complaint
   let K; const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);

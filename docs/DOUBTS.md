@@ -17,6 +17,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 | Can they split the payment? | Yes | Small payments add up over a day |
 | What if my checker's phone is stolen? | Anyone holding it could approve | The checker can require fingerprint, face or phone PIN |
 | What if nobody answers? | The payment was stuck | It can go after 2 hours, or 24 if it looks like a scam |
+| What if I have no family checker yet? | "Pay anyway" was one tap | It asks whose idea it was, and a payment that looks like a scam waits 15 minutes |
 | Can a relative trap me? | They could refuse forever | They can slow you leaving to a week, never stop it |
 | Can I see and delete what it keeps? | Only the history | All of it, on one screen |
 
@@ -28,7 +29,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 | "Add me as a beneficiary first" | It worked | A new saved payee is trusted after a day |
 | Can one leaked key do everything? | Yes | Keys have roles, can be replaced one at a time, and are stored only as hashes |
 | Can you erase a customer? | No, the log kept their details for ever | Yes, and every receipt still verifies |
-| Can the bank quietly rewrite its log? | Only someone holding an old receipt would notice | Other banks countersign it and keep proof if it changes |
+| Can the bank quietly rewrite its log? | Only someone holding an old receipt would notice | Other banks countersign it and keep proof if it changes. Try it yourself: Lab → Now be the crooked bank |
 | What if KinShield is down? | Nobody had said | The bank's payment system falls back to a simple safe rule |
 | Is there a backup? | No | Encrypted, taken while running, checked entry by entry when restored |
 

@@ -227,7 +227,7 @@
       out.innerHTML = `<div class="fm-verdict danger"><b>${T('This payment is risky', 'यह भुगतान जोखिम वाला है')}</b><ul>${res.reasons.map(r => `<li>${esc(reasonText(r.k, r.v))}</li>`).join('')}</ul>
         <p>${T('You have no family checker yet. Please stop and call someone you trust before paying.', 'अभी आपका कोई परिवार जाँचकर्ता नहीं है। रुकें और भुगतान से पहले किसी भरोसेमंद को फ़ोन करें।')}</p>
         <div class="row gap wrap"><button class="btn primary" data-fm="home">${T('Set up a checker', 'जाँचकर्ता चुनें')}</button><button class="btn ghost" id="fmAnyway">${T('Pay anyway', 'फिर भी भुगतान करें')}</button></div></div>`;
-      $('#fmAnyway').onclick = () => release(p);
+      $('#fmAnyway').onclick = () => alone(p, res.reasons);
       speak(T('This payment is risky. Please stop and call someone you trust.', 'यह भुगतान जोखिम वाला है। रुकें और किसी भरोसेमंद को फ़ोन करें।'));
       return;
     }
@@ -468,6 +468,19 @@
       : T(`Please do not pay ${rs(v.request.am)} to ${v.request.pn || v.request.pa}. If someone is on the phone, hang up. Tap to see:`, `कृपया ${v.request.pn || v.request.pa} को ${rs(v.request.am)} न भेजें। अगर कोई फ़ोन पर है, तो काट दें। देखने के लिए दबाएँ:`)) + '\n' + link;
     whatsapp(v.who.phone, msg);
     show({ name: 'sent', phone: v.who.phone, msg, link, kicker: ok ? '✓ ' + T('Approved', 'मंज़ूर') : '✕ ' + T('Refused', 'मना किया'), title: T(`Answer sent to ${esc(v.who.name)}`, `जवाब ${esc(v.who.name)} को भेजा`), text: T('Their phone checks your signature before it lets the payment through.', 'उनका फ़ोन भुगतान आगे बढ़ाने से पहले आपके हस्ताक्षर जाँचता है।') });
+  }
+
+  /* ---------- nobody to ask: one honest question, then a pause if it looks like a scam ---------- */
+  const PAUSE = 15 * 60000;
+  function alone(p, why) {
+    const bad = why.some(r => /onCall|danger|lookalike/.test(r.k)), key = (p.pa + '|' + p.am).toLowerCase(), e = st.elder, now = Date.now();
+    e.cool = (e.cool || []).filter(x => now - x.at < M.DAY);
+    const seen = e.cool.find(x => x.key === key), left = seen ? Math.ceil((seen.at + PAUSE - now) / 60000) : 0;
+    const out = $('#fmOut');
+    if (bad && left > 0) { out.innerHTML = `<div class="fm-verdict careful"><b>${T(`Wait ${left} more minutes`, `${left} मिनट और रुकें`)}</b><p>${T('A real payment can wait 15 minutes. A scam usually can’t. Call someone you trust now.', 'असली भुगतान 15 मिनट रुक सकता है। ठगी अक्सर नहीं रुकती। अभी किसी भरोसेमंद को फ़ोन करें।')}</p></div>`; return; }
+    out.innerHTML = `<div class="fm-verdict careful"><b>${T('Did someone on the phone or in a message ask you to pay this?', 'क्या फ़ोन या मैसेज पर किसी ने यह भुगतान करने को कहा?')}</b><div class="row gap wrap"><button class="btn bad" id="fmAskYes">${T('Yes, someone asked', 'हाँ, किसी ने कहा')}</button><button class="btn ghost" id="fmAskNo">${T('No, it’s my idea', 'नहीं, यह मेरा फ़ैसला है')}</button></div></div>`;
+    $('#fmAskYes').onclick = () => { show({ name: 'notice', kicker: T('Not paid', 'भुगतान नहीं हुआ'), title: T('Hang up now', 'अभी फ़ोन काटें'), text: T('Then call that person or office on a number you already know. If you have paid already, call 1930.', 'फिर उस व्यक्ति या दफ़्तर को अपने पास के पुराने नंबर पर फ़ोन करें। भुगतान हो चुका हो तो 1930 पर फ़ोन करें।') }); speak(T('Hang up now.', 'अभी फ़ोन काटें।')); };
+    $('#fmAskNo').onclick = () => { if (!bad || seen) return release(p); e.cool.push({ key, at: now }); save(); alone(p, why); };
   }
 
   /* ---------- weakening protection: slow on purpose ---------- */

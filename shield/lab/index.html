@@ -8,7 +8,7 @@
 <link rel="preload" href="../show/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../home.css"><link rel="stylesheet" href="lab.css"></head><body>
 <header><a class="logo" href="../"><img src="../assets/logo.svg" alt="" width="40" height="40"><b>KINSHIELD</b></a>
-<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#case">Complaint</a><a href="#banks">Banks</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#exam">Exam</a><a href="#use">Use it</a></nav></header>
+<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#crook">Cheat</a><a href="#case">Complaint</a><a href="#banks">Banks</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#exam">Exam</a><a href="#use">Use it</a></nav></header>
 <main>
 <section class="tile stage" id="chase" aria-labelledby="cH">
   <div class="top"><div><h1 id="cH">₹9,00,000 was just stolen. Go.</h1><p id="cSub"></p></div>
@@ -32,6 +32,13 @@
   <label>What KinShield did<select id="rAct"><option value="family">Held for the family</option><option value="pay">Let it through</option></select></label></form>
   <div class="row"><button class="btn dark" id="rBack" type="button">Put it back</button></div></div>
   <div class="proof"><div id="verdict" aria-live="polite"></div><ol id="path"></ol></div>
+</section>
+
+<section class="tile crook" id="crook" aria-labelledby="wH">
+  <div><h2 id="wH">Now be the crooked bank</h2><p>These are your bank’s records. North and South banks have signed them. Change an amount, then ask them to sign today’s log.</p>
+  <ol id="wLog"></ol><div class="row"><button class="go" id="wAsk" type="button">Ask them to sign</button><button class="btn dark" id="wBack" type="button">Start again</button></div></div>
+  <div class="proof"><div id="wOut" role="status"></div><div class="pair" id="wBanks"></div>
+  <p class="fine">Your browser runs the real proof check here. The other banks see only the codes, never the records. In the bank service each bank also signs with its own key.</p></div>
 </section>
 
 <section class="tile case" id="case" aria-labelledby="kH">
@@ -67,4 +74,4 @@
   <p id="uP"></p><pre id="code" role="tabpanel" tabindex="0"></pre></section>
 </main>
 <footer id="foot"></footer>
-<script src="../js/pressure-core.js"></script><script src="../js/grounded-core.js"></script><script src="lab.js"></script></body></html>
+<script src="../js/pressure-core.js"></script><script src="../js/grounded-core.js"></script><script src="../js/log-core.js"></script><script src="lab.js"></script></body></html>
