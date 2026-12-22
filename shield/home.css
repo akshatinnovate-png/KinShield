@@ -35,7 +35,7 @@ a.tile{transition:transform .35s cubic-bezier(.16,1,.3,1)}a.tile:hover{transform
 .bank .row{margin-top:auto}.bank .btn{background:#efe7e0}.bank .go,.bank .btn{padding:0 19px}
 .cnt{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0}.cnt b{display:block;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.04em}.cnt span{font-size:14px;color:var(--mute)}
 .bank.on h2::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#1f9d5f;margin-right:9px}
-.slim{grid-column:span 3;padding:20px 26px;border-radius:28px;background:#ece3db}.slim b{display:block;font-size:18px;font-weight:600;letter-spacing:-.02em}.slim span{color:var(--mute)}.slim.red{background:#c9341a;color:#fff}.slim.red span{color:#ffe6df}
+.slim{grid-column:span 3;padding:20px 26px;border-radius:28px;background:#ece3db}.slim b{display:block;font-size:18px;font-weight:600;letter-spacing:-.02em}.slim span{color:var(--mute)}.slim.red{background:#c9341a;color:#fff}.slim.red span{color:#fff1ec}
 footer{color:var(--mute);font-size:15px;padding-top:24px}
 dialog{margin:auto;border:0;border-radius:32px;padding:34px;width:min(560px,calc(100vw - 28px));color:var(--ink);background:#fff}dialog::backdrop{background:#15100cb3}
 dialog h2{font-size:30px;padding-right:50px}ol{margin:20px 0 18px 22px}li{padding:7px 0 7px 6px}dialog p{color:var(--mute);margin-bottom:22px}dialog .btn{background:var(--ink);color:#fff}
