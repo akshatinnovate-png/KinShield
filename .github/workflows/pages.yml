@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -37,5 +38,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Wait until GitHub lists the upload   # it can take a moment, and deploy-pages does not retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 20); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=github-pages" --jq .total_count || echo 0)
+            [ "$n" -gt 0 ] && exit 0
+            sleep 3
+          done
+          echo "The upload never appeared"; exit 1
       - id: deployment
         uses: actions/deploy-pages@v4

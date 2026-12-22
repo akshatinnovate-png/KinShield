@@ -17,7 +17,7 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -110,7 +110,7 @@ class CaseReq(Strict):
 
 class Line(Strict):
     text: str = Field(min_length=1, max_length=2000)
-    evidence: list[str] = Field(max_length=50)
+    evidence: list[Annotated[str, Field(max_length=20_000)]] = Field(max_length=50)
 
 
 class Move(Strict):

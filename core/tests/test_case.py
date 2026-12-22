@@ -119,3 +119,10 @@ def test_browser_copy_agrees():
         assert [[list(x) for x in h.items()], [[list(x) for x in p.items()] for p in w]] == j["f"], s
         assert grounded.check(s, ev) == j["r"], (s, ev)
         assert grounded.check(s, ev, ["inr:4800000"]) == j["d"], (s, ev)
+
+
+def test_a_very_long_statement_stays_fast(e):
+    import time
+    t = time.perf_counter()
+    c = prepare(e, [paid(e)], "\n".join(f"arrest {i}" for i in range(1500)), now=NOW)
+    assert time.perf_counter() - t < 3 and len(c["draft"]) < 25

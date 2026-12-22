@@ -117,3 +117,34 @@ def test_chase_and_ask_and_lab(c):
 
 def test_lab_is_off_by_default(tmp_path):
     assert TestClient(create(tmp_path)).get("/lab/chase").status_code == 404
+
+
+def test_case_and_grounded_over_http(c):
+    d = c.post("/v1/decisions", json=CALL).json()["id"]
+    r = c.post("/v1/cases", json={"decisions": [d], "words": "The CBI officer said arrest. I paid ₹20,000 to rbi.verify@ybl"}).json()
+    assert r["trace_ok"] and any("₹20,000" in x["text"] for x in r["draft"]) and any("UTR" in q["ask"] for q in r["questions"])
+    assert c.post("/v1/cases", json={"decisions": ["d_none"], "words": ""}).json()["draft"] == []
+    assert c.post("/v1/grounded", json={"text": "I paid ₹21,000", "evidence": ["I paid ₹20,000"]}).json() == {"ok": False, "missing": ["₹21,000"]}
+    assert c.post("/v1/grounded", json={"text": "x", "evidence": ["y" * 20_001]}).status_code == 422
+    for path in ("/v1/cases", "/v1/grounded"):
+        assert c.post(path, json={}, headers={"Authorization": "x"}).status_code == 401
+
+
+def test_lab_case_and_circle(c):
+    r = c.post("/lab/case", json={}).json()
+    assert r["disputed"] == ["inr:8400000"] and "₹4,00,000" in r["refused"][0]["missing"]
+    o = c.post("/lab/circle", json={"pa": "Any.One@ybl"}).json()
+    assert len({b["code"] for b in o["banks"]}) == 1 and o["banks"][-1]["after"]["mule"] and len({b["helper_saw"] for b in o["banks"]}) == 3
+    assert c.post("/lab/circle", json={"pa": "no at sign"}).status_code == 422
+
+
+def test_webhook_carries_the_hold_only_sealed(tmp_path):
+    from kinshield.seal import BoxKey, unseal
+    app = create(tmp_path, hooks=["http://127.0.0.1:9/none"])
+    s, box, sent = app.state.ks, BoxKey.generate(), []
+    s.outbox.put_nowait = sent.append
+    s.engine.enrol("asha", box_key=b64(box.public))
+    s.engine.decide(CALL)
+    body = sent[-1][2]["data"]
+    assert "rbi.verify" not in json.dumps(body) and "2000000" not in json.dumps(body)
+    assert json.loads(unseal(unb64(body["sealed"]), box, "hold:" + body["hold"]))["pa"] == "rbi.verify@ybl"

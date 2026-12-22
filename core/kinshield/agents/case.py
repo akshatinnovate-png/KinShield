@@ -133,9 +133,9 @@ class Planner:
         for u in UTR.findall(self.words)[:5]:
             if re.search(r"\butr\b", self.words.lower()):
                 add(f"UTR {u}.", "words")
-        for s in re.split(r"(?<=[.!?।])\s+|\n+", self.words):
-            if PRESSURE.search(s.lower()):
-                add(s.strip(), "words")
+        threats = [s.strip() for s in re.split(r"(?<=[.!?।])\s+|\n+", self.words) if PRESSURE.search(s.lower())]
+        for s in list(dict.fromkeys(threats))[:12]:  # enough for a complaint; the full statement is attached anyway
+            add(s, "words")
         for r in self.records:
             if r["act"] != "pay":
                 add(f"{ADVICE[r['act']]}.", r["id"])
