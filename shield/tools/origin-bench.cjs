@@ -1,7 +1,7 @@
 // Compares today's checks with Origin Check on the same payments. Run: node shield/tools/origin-bench.cjs
 const { check } = require('../js/origin-core.js');
 const M = require('../js/mandate-core.js');
-const cases = require('../tests/origin-cases.cjs');
+const cases = require('../js/origin-cases.js');
 const isSaved = c => c.saved.some(s => s.pa === c.pay.pa);
 const guards = {
   'PIN or valid signature only': () => 'pay',

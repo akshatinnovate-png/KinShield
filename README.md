@@ -7,7 +7,10 @@
 Team **GoingAgain**, Gulmohur High School: Saharsh Kumar, Akshat Sarkar, Aarush. Mentor: Vipul Kumar.
 
 [![Tests](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml/badge.svg)](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml)
-**Try the app:** https://akshatinnovate-png.github.io/KinShield/
+**See the interactive demo:** https://akshatinnovate-png.github.io/KinShield/show/
+**Try the app:** https://akshatinnovate-png.github.io/KinShield/ · **Try to rob it:** https://akshatinnovate-png.github.io/KinShield/origin.html
+
+[![KinShield: whose idea?](docs/report/hero.jpg)](https://akshatinnovate-png.github.io/KinShield/show/)
 
 Indians lost **₹22,845 crore** to cyber fraud in 2024, three times the year before (MHA, Lok Sabha, July 2025).
 The costliest scams, "digital arrest" and fake-refund calls, do not hack anyone. The scammer stays on

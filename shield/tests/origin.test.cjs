@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const O = require('../js/origin-core.js');
-const cases = require('./origin-cases.cjs');
+const cases = require('../js/origin-cases.js');
 
 // Known misses are pinned here so nobody can quietly claim they are solved (or lose a case that works).
 const MISSED = ['overpriced, but inside the limit', 'worthless item with the right name',

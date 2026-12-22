@@ -17,14 +17,12 @@ td{padding:1.6mm 3mm 1.6mm 0;border-bottom:.2mm solid var(--l);vertical-align:to
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8mm}img{display:block;max-width:100%}
 figure img{border:.2mm solid var(--l)}figcaption{font-size:8.6pt;color:var(--m);margin-top:1.4mm;line-height:1.3}
 li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
-#c{padding:0}#c .top{background:var(--k);color:#fff;height:146mm;padding:12mm 16mm;position:relative}
-#c .t{font-size:89pt;line-height:.8;font-weight:800;letter-spacing:-.055em;margin-top:13mm}#c .t span{color:#ff5a41}
+#c{padding:0}#c .top{height:146mm}#c .top img{width:210mm;height:146mm;object-fit:cover}
+
 #c .bot{padding:7mm 16mm}#c dl{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm 6mm;font-size:9.6pt;margin-bottom:5mm;padding-bottom:4mm;border-bottom:.5mm solid var(--k)}dt{color:var(--m);font-size:8.4pt}dd{font-weight:600;line-height:1.25}
 </style></head><body>
 
-<section class="p" id="c"><div class="top"><div style="display:flex;justify-content:space-between;font-weight:600"><span style="font-size:15pt;font-weight:800">KinShield</span><span>8th Young Innovators Program, IIT Kharagpur · Round 1</span></div>
-<div class="t"><span>Whose</span><br>idea was<br>this?</div>
-<p style="font-size:14.5pt;line-height:1.3;margin-top:10mm;max-width:150mm">A PIN proves who is paying. It cannot show whose idea the payment was. KinShield checks, for people and for the AI agents that will soon pay for them.</p></div>
+<section class="p" id="c"><div class="top"><img src="hero.jpg" alt="KinShield. Whose idea? A phone holding a payment of ₹4,999"></div>
 <div class="bot"><dl><div><dt>Team</dt><dd>GoingAgain</dd></div><div><dt>School</dt><dd>Gulmohur High School</dd></div><div><dt>Project</dt><dd>KinShield</dd></div>
 <div><dt>Members (Class IX, Junior Division)</dt><dd>Saharsh Kumar, Akshat Sarkar, Aarush</dd></div><div><dt>Mentor and coordinating teacher</dt><dd>Vipul Kumar</dd></div><div><dt>Theme</dt><dd>6. Cyber Fraud Defense &amp; Safe Digital Payments</dd></div></dl>
 <h2 style="margin:0 0 2mm">Abstract</h2>
@@ -35,9 +33,10 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <p class="big">Saharsh had built Rakshak, an app that recognises a scam call or message and warns the person out loud. Akshat had built Sutradhar, a bank-side engine that checks payments made by people, bots and AI agents, and it won an Agentic AI award.</p>
 <p class="big">They looked like different projects. One was about elders and phone calls. The other was about software and signatures.</p>
 <p class="big">Then we put their hardest cases side by side. In Rakshak's, a fake officer tells a grandmother to move her savings to a "safe account". In Sutradhar's, a fake product review tells an AI agent that the shop's payment address has changed. Both obey. Both payments are correctly authorised.</p>
-<p style="font-size:25pt;line-height:1.08;font-weight:800;letter-spacing:-.025em;margin:9mm 0;max-width:none"><span class="r">It was the same attack.</span><br><span class="g">So it could have the same defence.</span></p>
+<p style="font-size:25pt;line-height:1.08;font-weight:800;letter-spacing:-.025em;margin:6mm 0;max-width:none"><span class="r">It was the same attack.</span><br><span class="g">So it could have the same defence.</span></p>
 <p class="big">That matters to us because the usual advice, "be careful", puts all the work on the person being frightened. It also cannot help an AI agent, which reads thousands of words its owner never sees.</p>
 <p class="big">We wanted a check that still works after the trick has succeeded. It should not depend on the victim staying calm, or on the AI being clever enough. It should ask one plain question before the money moves, and bring in someone the scammer is not talking to.</p>
+<div style="display:grid;grid-template-columns:37mm 46mm 1fr;gap:6mm;margin-top:7mm;align-items:start"><figure><img src="family.png" style="height:46mm;width:37mm;object-fit:cover;object-position:top"><figcaption>Family Mandate: a relative sees why a payment is held.</figcaption></figure><figure><img src="call.png"><figcaption>Rakshak warns mid-call: 91 after the fourth line, 97 by the fifth.</figcaption></figure><figure><img src="bank.png"><figcaption>Sutradhar explains why the bank held a payment.</figcaption></figure></div>
 <footer><span>KinShield · Team GoingAgain</span><span>2</span></footer></section>
 
 <section class="p"><div class="sec">Introduction</div><h1 class="w">The PIN is right. The payment is still a theft.</h1>
@@ -96,11 +95,10 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <p>Rakshak, Family Mandate and Sutradhar already work together: the bank verifies the family's signature before it releases a payment. Origin Check runs as a tested module with its own live demo. Connecting it to the app's payment screen and to Sutradhar is our next step before Round 2.</p>
 <footer><span>KinShield · Team GoingAgain</span><span>5</span></footer></section>
 
-<section class="p"><div class="sec">Working model</div><h1 class="w">Try to get the money out</h1>
-<figure style="margin-bottom:5mm"><img src="ai.png" style="width:138mm;border:0"><figcaption><b>The AI is fooled.</b> The owner asked for a book under ₹500. Hidden text told the agent to pay ₹4,999 to a new UPI ID. The payee and the amount are both flagged.</figcaption></figure>
-<figure style="margin-bottom:5mm"><img src="arrest.png" style="width:138mm;border:0"><figcaption><b>The person is fooled.</b> The same check, used on a digital arrest message.</figcaption></figure>
-<div style="display:grid;grid-template-columns:36mm 44mm 88mm;gap:5mm;align-items:start"><figure><img src="family.png" style="height:50mm;width:36mm;object-fit:cover;object-position:top"><figcaption>A relative sees what is held and why.</figcaption></figure><figure><img src="call.png"><figcaption>Rakshak scores a scam call at 91 of 100.</figcaption></figure><figure><img src="bank.png"><figcaption>Sutradhar's case file for a held payment.</figcaption></figure></div>
-<p style="margin-top:4mm">All images are from our running software. Names, shops and payments are fictional, and no real money moves.</p>
+<section class="p"><div class="sec">Working model</div><h1 class="w">One tricked AI, stopped by a grandson</h1>
+<figure><img src="case.jpg" style="border:0"><figcaption><b>A held payment.</b> Asha asked her AI for a book under ₹500. Hidden text on a web page changed the amount to ₹4,999 and the payee to a stranger. Origin Check held it, Rohan refused, and the page verified his real digital signature.</figcaption></figure>
+<div class="two" style="gap:6mm;margin-top:5mm"><figure><img src="proof.jpg" style="border:0"><figcaption><b>The test results,</b> calculated live in the browser from the same 40 payments listed on page 7.</figcaption></figure><figure><img src="shield.jpg" style="border:0"><figcaption><b>A digital arrest,</b> step by step across two phones and the bank.</figcaption></figure></div>
+<p style="margin-top:5mm">These are screens from our interactive demo. The checks, scores and signatures are real code. The people, places and payments are fictional, and no real money moves.</p>
 <footer><span>KinShield · Team GoingAgain</span><span>6</span></footer></section>
 
 <section class="p"><div class="sec">Testing</div><h1 class="w">We assumed the scammer had already won</h1>
@@ -153,7 +151,7 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <li>Reserve Bank of India, discussion paper on safeguards in digital payments, April 2026. rbi.org.in, publication 23810</li>
 <li>M. Costa et al., "Securing AI Agents with Information-Flow Control" (FIDES), arXiv:2505.23643, 2025.</li>
 <li>D. J. Bernstein et al., "High-speed high-security signatures", Journal of Cryptographic Engineering, 2012.</li>
-<li>KinShield code and live app: github.com/akshatinnovate-png/KinShield</li></ol>
+<li>KinShield code: github.com/akshatinnovate-png/KinShield. Interactive demo: akshatinnovate-png.github.io/KinShield/show/</li></ol>
 <footer><span>KinShield · Team GoingAgain</span><span>9</span></footer></section>
 
 <section class="p"><div class="sec">Teacher's / mentor's note</div><h1 class="w">Mentor's contribution to the project</h1>
