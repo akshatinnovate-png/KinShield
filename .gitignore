@@ -2,3 +2,6 @@
 __pycache__/
 node_modules/
 .claude/
+*.egg-info/
+.hypothesis/
+.pytest_cache/

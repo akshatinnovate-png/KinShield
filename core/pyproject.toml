@@ -1,0 +1,29 @@
+[project]
+name = "kinshield"
+version = "1.0.0"
+description = "Intent security for payments made by people and by AI agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["cryptography>=51", "numpy>=1.26"]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.115", "uvicorn[standard]>=0.30"]
+dev = ["pytest>=8", "hypothesis>=6", "httpx>=0.27"]
+
+[project.scripts]
+kinshield = "kinshield.cli:main"
+kinshield-mcp = "kinshield.mcp:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["kinshield*"]
+
+[tool.setuptools.package-data]
+kinshield = ["data/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
