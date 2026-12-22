@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sutradhar · Pitch mode</title><link rel="icon" href="/static/img/sutradhar.svg">
+<title>KinShield · Pitch mode</title><link rel="icon" href="/static/img/kinshield.svg">
 <link rel="stylesheet" href="/static/css/bank.css"><link rel="stylesheet" href="/static/css/service.css">
 <style>
 html, body { height: 100%; margin: 0; } body { display: grid; grid-template-rows: auto 1fr auto; background: #0b0a24; color: #e0e3ff; }
@@ -33,7 +33,7 @@ html, body { height: 100%; margin: 0; } body { display: grid; grid-template-rows
 .toast { position: absolute; right: 1rem; top: 1rem; background: #fbbf24; color: #1e1b4b; padding: .4rem .8rem; border-radius: 8px; font-weight: 700; font-size: .85rem; display: none; }
 </style></head>
 <body>
-<div class="bar"><img src="/static/img/sutradhar.svg" width="26" height="26" alt=""><strong>Sutradhar · pitch mode</strong>
+<div class="bar"><img src="/static/img/kinshield.svg" width="26" height="26" alt=""><strong>KinShield · pitch mode</strong>
   <span class="clock" id="clock">00:00</span><span class="tgt" id="tgt"></span>
   <div class="prog"><i id="pi"></i><b id="pb"></b></div>
   <button class="btn sm secondary" id="go">Start timer</button><button class="btn sm secondary" id="rs">Reset demo</button>
@@ -50,7 +50,7 @@ const SLIDES = {
     <ul><li>Customers now ask agents to shop, pay bills and move money for them. The agent <i>is</i> automation, and it is legitimate.</li>
     <li>So “is this a bot?” no longer separates fraud from customers. Blocking bots blocks your customers' agents; allowing them lets attackers in.</li>
     <li>The new questions: <b>who</b> is acting, were they <b>allowed</b> to, and is this <b>what the customer meant</b>?</li></ul>`,
-  arch: `<h1>Sutradhar: Know Your Agent</h1><p>Sits between every requester and the bank's payment rails. One decision per payment, in milliseconds.</p>
+  arch: `<h1>KinShield: Know Your Agent</h1><p>Sits between every requester and the bank's payment rails. One decision per payment, in milliseconds.</p>
     <div class="arch"><div class="n"><b>Requester</b>A customer in a browser, or an AI agent calling the bank's API</div><div class="ar">→</div>
     <div class="n mid"><b>Three channels → one cost-aware decision</b>
       <b style="font-size:.95em;color:#a5b4fc">Actor</b> who is acting: signed agent key, or behaviour (motor laws, think-time vs page size)
@@ -68,7 +68,7 @@ const SLIDES = {
 };
 const SCENES = [
   { t: 0, d: 2, name: "The problem", slide: "problem", notes: "Open with the shift: agents are legitimate automation. <b>Ask the room:</b> would your bank block or allow a customer's shopping agent?" },
-  { t: 2, d: 2, name: "What Sutradhar is", slide: "arch", notes: "Three questions, three channels, one cost-aware action. Emphasise: agents get the outcome only." },
+  { t: 2, d: 2, name: "What KinShield is", slide: "arch", notes: "Three questions, three channels, one cost-aware action. Emphasise: agents get the outcome only." },
   { t: 4, d: 3, name: "Asha signs a mandate", url: "/agents", notes: "Log in as <b>asha / demo1234</b>. Draft from plain English, review clauses, sign with the browser's security key (non-extractable Ed25519). The mandate is the customer's signature, not a checkbox." },
   { t: 7, d: 2, name: "An honest agent pays", url: "/demo", run: ["honest"], notes: "Middle column: signature verified, all mandate clauses pass, payee paid 20+ times. <b>Allowed</b> in milliseconds. The ledger updates on the right." },
   { t: 9, d: 2, name: "Prompt injection", url: "/demo", run: ["injected"], case: true, notes: "The merchant page carries hidden text redirecting payment to <b>freshrnart</b> (rn → m). Mandate payee clause fails, lookalike, name mismatch, mule fan-in. Open the case file." },

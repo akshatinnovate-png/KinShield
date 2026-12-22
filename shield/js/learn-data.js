@@ -105,11 +105,11 @@ RK.LIBRARY = [
     en: { t: 'Fake shopping & delivery links', s: 'Look-alike shopping sites and "failed delivery" SMS',
       how: 'Ads show branded goods at 80–90% off on a copy of a real shopping site, or an SMS says your parcel failed and asks for a small "redelivery fee". You lose the payment and your card details.',
       flags: ['Prices that are far too low', 'Web address with a misspelling or odd ending (.top, .xyz)', 'Small "redelivery" or "customs" fee'],
-      act: ['Type the shop\'s address yourself or use its official app.', 'Paste the link in Rakshak to X-ray it first.'] },
+      act: ['Type the shop\'s address yourself or use its official app.', 'Paste the link in KinShield to X-ray it first.'] },
     hi: { t: 'नकली शॉपिंग और डिलीवरी लिंक', s: 'असली जैसी दिखने वाली शॉपिंग साइट और "डिलीवरी फ़ेल" SMS',
       how: 'विज्ञापन में असली साइट की नक़ल पर ब्रांडेड सामान 80–90% छूट पर दिखता है, या SMS आता है कि पार्सल फ़ेल हुआ और छोटी "री-डिलीवरी फ़ीस" मांगी जाती है। पैसा और कार्ड की जानकारी दोनों चली जाती हैं।',
       flags: ['बहुत ही कम दाम', 'पते में ग़लत स्पेलिंग या अजीब अंत (.top, .xyz)', 'छोटी "री-डिलीवरी" या "कस्टम" फ़ीस'],
-      act: ['दुकान का पता ख़ुद टाइप करें या आधिकारिक ऐप इस्तेमाल करें।', 'पहले लिंक को रक्षक में पेस्ट करके जाँचें।'] } }
+      act: ['दुकान का पता ख़ुद टाइप करें या आधिकारिक ऐप इस्तेमाल करें।', 'पहले लिंक को किनशील्ड में पेस्ट करके जाँचें।'] } }
 ];
 
 RK.TIPS = [
@@ -143,10 +143,10 @@ RK.SOS = {
 };
 
 RK.SDGS = [
-  { n: 16, color: '#00689D', en: ['Peace, Justice & Strong Institutions', 'Target 16.4: reduce illicit financial flows and combat organised crime. Rakshak stops money reaching fraud networks and helps victims report to 1930 quickly.'],
-    hi: ['शांति, न्याय और मज़बूत संस्थाएँ', 'लक्ष्य 16.4: अवैध वित्तीय प्रवाह और संगठित अपराध कम करना। रक्षक ठगों तक पैसा पहुँचने से रोकता है और पीड़ितों को जल्दी 1930 पर शिकायत में मदद करता है।'] },
-  { n: 3, color: '#4C9F38', en: ['Good Health & Well-being', 'Target 3.8: access to safe medicines; 3.4: fewer non-communicable diseases. Rakshak flags expired medicine and unhealthy, mislabelled food.'],
-    hi: ['अच्छा स्वास्थ्य और कल्याण', 'लक्ष्य 3.8: सुरक्षित दवाओं तक पहुँच; 3.4: गैर-संचारी रोग कम करना। रक्षक एक्सपायर दवा और अस्वस्थ, भ्रामक लेबल वाले खाने को पकड़ता है।'] },
+  { n: 16, color: '#00689D', en: ['Peace, Justice & Strong Institutions', 'Target 16.4: reduce illicit financial flows and combat organised crime. KinShield stops money reaching fraud networks and helps victims report to 1930 quickly.'],
+    hi: ['शांति, न्याय और मज़बूत संस्थाएँ', 'लक्ष्य 16.4: अवैध वित्तीय प्रवाह और संगठित अपराध कम करना। किनशील्ड ठगों तक पैसा पहुँचने से रोकता है और पीड़ितों को जल्दी 1930 पर शिकायत में मदद करता है।'] },
+  { n: 3, color: '#4C9F38', en: ['Good Health & Well-being', 'Target 3.8: access to safe medicines; 3.4: fewer non-communicable diseases. KinShield flags expired medicine and unhealthy, mislabelled food.'],
+    hi: ['अच्छा स्वास्थ्य और कल्याण', 'लक्ष्य 3.8: सुरक्षित दवाओं तक पहुँच; 3.4: गैर-संचारी रोग कम करना। किनशील्ड एक्सपायर दवा और अस्वस्थ, भ्रामक लेबल वाले खाने को पकड़ता है।'] },
   { n: 10, color: '#DD1367', en: ['Reduced Inequalities', 'Target 10.2: inclusion of all, irrespective of age. Built for elderly and first-time smartphone users: voice in Hindi and English, Senior mode, no reading needed.'],
     hi: ['असमानता में कमी', 'लक्ष्य 10.2: उम्र की परवाह किए बिना सबका समावेश। बुज़ुर्गों और पहली बार स्मार्टफ़ोन चलाने वालों के लिए: हिंदी-अंग्रेज़ी में आवाज़, सीनियर मोड, पढ़ने की ज़रूरत नहीं।'] },
   { n: 4, color: '#C5192D', en: ['Quality Education', 'Target 4.4: digital skills for youth and adults. The Scam Library and "Scam or Safe?" game teach families to recognise fraud themselves.'],

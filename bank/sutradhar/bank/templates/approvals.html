@@ -5,13 +5,13 @@
 {% block content %}
 <section class="card">
   <h2>Payments waiting for you</h2>
-  <p class="small muted">Sutradhar sends a confirmation to you, never to the agent. A hijacked agent cannot approve its own payment.</p>
+  <p class="small muted">KinShield sends a confirmation to you, never to the agent. A hijacked agent cannot approve its own payment.</p>
   {% for a in items %}
     <div class="card" style="margin:.8rem 0;box-shadow:none" id="ap-{{ a.id }}">
       <h2><span>{{ a.amount | inr }} to {% if payee_names.get(a.vpa) %}{{ payee_names[a.vpa] }} <span class="mono small muted">{{ a.vpa }}</span>{% else %}<span class="mono">{{ a.vpa }}</span>{% endif %}</span>
         <span>{% if a.channel == 'agent' %}<span class="chip agent">{{ a.agent.name if a.agent else 'Agent' }}</span>{% endif %}</span></h2>
       <div class="small muted">{{ a.memo }} · requested {{ a.created_at | when }}</div>
-      {% if a.decision %}<div style="margin:.7rem 0"><strong class="small">Why Sutradhar asked you</strong>
+      {% if a.decision %}<div style="margin:.7rem 0"><strong class="small">Why KinShield asked you</strong>
         <ul class="reasons">{% for r in a.decision.reason_codes %}{% set c, t = r | reason %}<li data-k="{{ c[:1] }}">{% if c %}<span class="rc">{{ c }}</span>{% endif %}<span>{{ t }}</span></li>{% endfor %}</ul></div>{% endif %}
       <button class="btn gold" type="button" onclick="resolve('{{ a.id }}','approve')">Approve with security key</button>
       <button class="btn danger" type="button" onclick="resolve('{{ a.id }}','decline')">Decline</button>
@@ -21,14 +21,14 @@
 </section>
 {% if family.held %}
 <section class="card" id="family">
-  <h2>Held by Sutradhar</h2>
+  <h2>Held by KinShield</h2>
   <p class="small muted">Your money has not moved. The bank's team will review these{% if family.shield %}, or a family member you trust can release or stop them from their own phone with KinShield. The bank checks their signature before anything happens{% endif %}.</p>
   {% for h in family.held %}
     <div class="card" style="margin:.8rem 0;box-shadow:none">
       <h2><span>{{ h.amount | inr }} to {% if h.name %}{{ h.name }} <span class="mono small muted">{{ h.vpa }}</span>{% else %}<span class="mono">{{ h.vpa }}</span>{% endif %}</span></h2>
       {% if family.shield %}{% if family.linked %}
         <a class="btn gold" href="{{ h.ask }}">Ask {{ family.guardian.name or 'my family' }} on KinShield</a>
-      {% else %}<a class="btn" href="/shield/#family">Link a family checker first</a>{% endif %}{% endif %}
+      {% else %}<a class="btn" href="/shield/app.html#family">Link a family checker first</a>{% endif %}{% endif %}
     </div>
   {% endfor %}
 </section>

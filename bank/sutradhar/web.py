@@ -29,15 +29,15 @@ from .seed import _history, seed
 from .store import Store, check_password, new_id, upi_id
 
 HERE = Path(__file__).parent
-app = FastAPI(title="Sutradhar · ExampleBank demo", docs_url="/sutradhar/docs", openapi_url="/sutradhar/openapi.json")
+app = FastAPI(title="KinShield · ExampleBank demo", docs_url="/sutradhar/docs", openapi_url="/sutradhar/openapi.json")
 app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET, session_cookie="eb_session", same_site="lax")
 app.mount("/static", StaticFiles(directory=HERE / "bank" / "static"), name="static")
-SHIELD = (config.SHIELD_DIR / "index.html").is_file()
+SHIELD = (config.SHIELD_DIR / "app.html").is_file()
 if SHIELD:  # KinShield: the citizen app, same origin as the bank so it can hand back family approvals
     app.mount("/shield", StaticFiles(directory=config.SHIELD_DIR, html=True), name="shield")
 templates = Jinja2Templates(directory=[str(HERE / "bank" / "templates"), str(HERE / "service" / "templates")])
 templates.env.globals.update(probe_pad=probes.pad, MCC_LABELS=MCC_LABELS, FMT=present.js_constants(),
-                             ACTOR=present.ACTOR_LABELS, FAMILIES=present.REASON_FAMILIES)
+                             ACTOR=present.ACTOR_LABELS, FAMILIES=present.REASON_FAMILIES, KS_HOME="/shield/" if SHIELD else "")
 
 store: Store = seed()
 app.state.store = store
@@ -184,6 +184,8 @@ async def apply_decision(d: dict, tid: str, principal_id: str) -> dict:
 # --------------------------------------------------------------------------- auth pages
 @app.get("/", include_in_schema=False)
 async def root(request: Request):
+    if SHIELD:  # the KinShield home page links to the app, the bank and the demos
+        return RedirectResponse("/shield/", status_code=303)
     return RedirectResponse("/dashboard" if _user(request) else "/login", status_code=303)
 
 
@@ -352,7 +354,7 @@ async def approvals_page(request: Request):
         items.append(a)
     fam = _family_view(user)
     for h in fam["held"]:  # hand-off link into the KinShield app (only fills its form; the bank checks signatures)
-        h["ask"] = "/shield/#fm=bank." + keys.b64u(json.dumps({"tid": h["id"], "pa": h["vpa"], "pn": h["name"], "am": h["amount"]}).encode())
+        h["ask"] = "/shield/app.html#fm=bank." + keys.b64u(json.dumps({"tid": h["id"], "pa": h["vpa"], "pn": h["name"], "am": h["amount"]}).encode())
     return _page(request, "approvals.html", user=user, nav="approvals", items=items, family=fam)
 
 

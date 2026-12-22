@@ -7,6 +7,7 @@ BT=$(ls -d android-sdk/bt/*/ | head -1); PF=$(ls -d android-sdk/pf/*/ | head -1)
 JAR="$PF/android.jar"; OUT=android/build
 rm -rf $OUT && mkdir -p $OUT/gen $OUT/classes $OUT/dex $OUT/assets/www
 SRC=${SRC:-../rakshak}; cp -r $SRC/index.html $SRC/manifest.webmanifest $SRC/sw.js $SRC/assets $SRC/css $SRC/js $SRC/data $OUT/assets/www/
+[ ! -f $SRC/app.html ] || cp $SRC/app.html $OUT/assets/www/index.html  # KinShield: index.html is the web home page, app.html is the app
 "$BT/aapt2" compile --dir android/res -o $OUT/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A $OUT/assets --min-sdk-version 24 --target-sdk-version 36 \
   --version-code 5 --version-name 3.0.0 --java $OUT/gen -o $OUT/unsigned.apk $OUT/res.zip

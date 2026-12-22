@@ -37,7 +37,7 @@
       <div class="acts"><button class="btn purple" type="button" data-act="approve">Approve with key</button><button class="btn danger" type="button" data-act="decline">Cancel</button></div><div class="msg"></div>`;
     const s = c.txn.status, a = c.decision.action;
     const text = {
-      completed: a === "step_up" ? "Confirmed by you and paid." : `Paid. ExampleBank executed it after Sutradhar allowed it.`,
+      completed: a === "step_up" ? "Confirmed by you and paid." : `Paid. ExampleBank executed it after KinShield allowed it.`,
       pending_step_up: "Waiting for the account holder's confirmation.",
       held: "Held for review by ExampleBank's fraud team. Your money hasn't moved. A family member can also release or stop it: see Approvals.",
       blocked: "Declined. No money has left your account.",
@@ -75,7 +75,7 @@
     const reasons = c.pending ? "" : (d.reason_codes || []).filter((r) => r[0] !== "C").slice(0, c.approval ? 2 : 3)
       .map((r) => `<li>${esc(U.splitReason(r)[1])}</li>`).join("");
     const front = `<div class="sc-face sc-front"><div class="sc-band"></div>
-      <div class="sc-top"><span class="brand"><img src="/static/img/sutradhar.svg" alt=""> Sutradhar</span><span class="when">${U.when(t.created_at)}</span></div>
+      <div class="sc-top"><span class="brand"><img src="/static/img/kinshield.svg" alt=""> KinShield</span><span class="when">${U.when(t.created_at)}</span></div>
       <div class="sc-amt">${money(t.amount)}</div>
       <div class="sc-payee">to <b>${esc(payeeName(c))}</b> <span class="mono">${U.reveal(t.vpa)}</span></div>
       <div class="sc-by">${by}</div>
@@ -84,7 +84,7 @@
       <ul class="sc-reasons">${reasons}</ul>
       <div class="sc-out">${outcome(c)}</div>
       <div class="sc-foot"><span>${d ? "Ref " + esc(d.decision_id) : "Screening before any money moves"}</span>${d ? `<button class="sc-flip" type="button" data-flip>Details ↻</button>` : ""}</div></div>`;
-    const back = d ? `<div class="sc-face sc-back"><div class="sc-top"><span class="brand" style="color:#fff"><img src="/static/img/sutradhar.svg" alt=""> Decision record</span><span class="when">${U.when(d.ts)}</span></div>
+    const back = d ? `<div class="sc-face sc-back"><div class="sc-top"><span class="brand" style="color:#fff"><img src="/static/img/kinshield.svg" alt=""> Decision record</span><span class="when">${U.when(d.ts)}</span></div>
       <h3>${money(t.amount)} to ${esc(payeeName(c))} · ${esc(U.ACT[k])}</h3>
       ${U.reasonsHTML(d.reason_codes)}
       <dl><dt>Reference</dt><dd class="mono">${esc(d.decision_id)}</dd><dt>Payment</dt><dd class="mono">${esc(t.id)}</dd>

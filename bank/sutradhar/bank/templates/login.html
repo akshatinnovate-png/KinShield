@@ -9,7 +9,7 @@
     <a class="lg-brand" href="/login"><img src="/static/img/examplebank.svg" alt=""> ExampleBank</a>
     <div class="lg-copy">
       <h1>Bank freely.<br>Delegate safely.</h1>
-      <p>Let an AI agent pay your usual bills inside limits you sign. Sutradhar checks every payment before a rupee moves.</p>
+      <p>Let an AI agent pay your usual bills inside limits you sign. KinShield checks every payment before a rupee moves.</p>
     </div>
     <div class="marquee"><div class="track">
       {% for _ in range(2) %}
@@ -46,7 +46,7 @@
     </main>
     <footer class="lg-foot">
       <span>We never ask for your password or OTP by phone, email or chat.</span>
-      <span><a href="/study">Research study</a> · ExampleBank is a fictional bank. No real money moves.</span>
+      <span>{% if KS_HOME %}<a href="{{ KS_HOME }}">KinShield home</a> · {% endif %}<a href="/study">Research study</a> · ExampleBank is a fictional bank. No real money moves.</span>
     </footer>
   </section>
 </div>

@@ -42,7 +42,7 @@
   /* ================= navigation ================= */
   let cur = null;
   function go(name, opts = {}) {
-    if (!$('#s-' + name)) name = 'home';
+    if (!document.getElementById('s-' + name)) name = 'home';
     if (cur === 'scan' && name !== 'scan') stopCam();
     if (cur === name && !opts.force) return;
     const prev = cur; cur = name;
@@ -858,7 +858,7 @@
     $('#qProg').style.width = '100%';
     FX.sfx('safe'); FX.setMood('safe'); const [x, y] = FX.centerOf($('#deck')); FX.shock(x, y, '#2dffb3'); FX.burst(x, y, ['#2dffb3', '#22e4ff', '#7c5cff', '#ff5ccd', '#fff'], 160, 1.3);
     $('#qAgain').onclick = startQuiz;
-    $('#qShare').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent((L() === 'hi' ? `मैंने रक्षक 'ठगी या सही?' क्विज़ में ${q.score} अंक पाए! क्या आप ठगी पहचान सकते हैं?` : `I scored ${q.score} on the Rakshak "Scam or Safe?" quiz! Can you spot a scam?`) + ' ' + location.href.split('#')[0] + '#quiz'), '_blank', 'noopener');
+    $('#qShare').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent((L() === 'hi' ? `मैंने किनशील्ड 'ठगी या सही?' क्विज़ में ${q.score} अंक पाए! क्या आप ठगी पहचान सकते हैं?` : `I scored ${q.score} on the KinShield "Scam or Safe?" quiz! Can you spot a scam?`) + ' ' + location.href.split('#')[0] + '#quiz'), '_blank', 'noopener');
     void correct;
   }
   $('#qScam').onclick = () => answer(true);
@@ -890,11 +890,14 @@
 
   /* ================= start ================= */
   FX.start(); muteIcon(); applyLang();
+  if (window.RakshakNative || window.RakshakDesktop || location.protocol === 'file:') $$('.web-only').forEach(e => { e.hidden = true; });
   addEventListener('pointerdown', () => FX.audioCtx(), { once: true });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
   const start = (location.hash || '#home').slice(1);
   boot().then(() => {
     go(start, { force: true });
+    const paste = sessionStorage.getItem('rk.paste') || ''; sessionStorage.setItem('rk.paste', '');
+    if (paste) { $('#askIn').value = paste; const run = () => setTimeout(() => $('#askForm').requestSubmit(), 0); document.readyState === 'complete' ? run() : addEventListener('load', run); return; } // features.js owns the form
     const d = QP.get('demo');
     if (d && RK.CALLS[d]) setTimeout(() => playCall(d), 600);
     else if (d && RK.MESSAGES[d]) { go('check'); typeInto(RK.MESSAGES[d].text); }

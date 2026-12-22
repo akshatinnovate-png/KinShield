@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{% endblock %} · Sutradhar</title><link rel="icon" href="/static/img/sutradhar.svg">
+<title>{% block title %}{% endblock %} · KinShield</title><link rel="icon" href="/static/img/kinshield.svg">
 <link rel="stylesheet" href="/static/css/bank.css"><link rel="stylesheet" href="/static/css/service.css">
 {% block head %}{% endblock %}</head>
 {% set bare = request.query_params.get('embed') or compact %}
 <body class="svc{{ ' bare' if bare }}">
 {% if not bare %}
 <header class="svc-top"><div class="svc-wrap">
-  <a class="svc-brand" href="/sutradhar/panel"><img src="/static/img/sutradhar.svg" width="30" height="30" alt="">
-    <span><strong>Sutradhar</strong><span class="svc-sub">Know Your Agent · Fraud operations</span></span></a>
-  <nav aria-label="Sutradhar">
+  <a class="svc-brand" href="/sutradhar/panel"><img src="/static/img/kinshield.svg" width="30" height="30" alt="">
+    <span><strong>KinShield</strong><span class="svc-sub">Bank dashboard</span></span></a>
+  <nav aria-label="KinShield">
+    {% if KS_HOME %}<a href="{{ KS_HOME }}">Home</a>{% endif %}
     <a href="/sutradhar/panel" class="{{ 'on' if nav == 'console' }}">Live console</a>
     <a href="/sutradhar/case/latest" class="{{ 'on' if nav == 'case' }}">Case files</a>
     <a href="/sutradhar/agents" class="{{ 'on' if nav == 'agents' }}">Agent keys</a>
@@ -19,7 +20,7 @@
   </nav>
   <div class="svc-right">
     <span class="conn" id="conn" title="Live decision stream"><i></i><span>Connecting</span></span>
-    <span class="tenant" title="The bank this Sutradhar instance protects"><span class="tenant-l">Tenant</span>ExampleBank <em>(fictional)</em></span>
+    <span class="tenant" title="The bank KinShield protects"><span class="tenant-l">Tenant</span>ExampleBank <em>(fictional)</em></span>
     <span class="synth" title="Models are trained and evaluated on simulated humans and scripted bot and agent runs. No real customer data.">SYNTHETIC DATA</span>
   </div>
 </div></header>
@@ -28,7 +29,7 @@
 <main class="svc-main svc-wrap">{% block body %}{% endblock %}</main>
 {% if not bare %}
 <footer class="svc-foot"><div class="svc-wrap">
-  <span><b>Sutradhar</b> · decision support for the fraud team of ExampleBank, a fictional bank. No real money, customers or regulator systems are involved.</span>
+  <span><b>KinShield</b> · decision support for the fraud team of ExampleBank, a fictional bank. No real money, customers or regulator systems are involved.</span>
   <span>All model figures come from <b>synthetic</b> sessions · demo agents follow a scripted policy, not an LLM</span>
 </div></footer>
 {% endif %}

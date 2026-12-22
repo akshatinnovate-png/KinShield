@@ -9,20 +9,20 @@
   const speak = t => { LL.voice.slow = root.classList.contains('senior'); LL.speak(t, H() ? 'hi' : 'en'); };
 
   Object.assign(RK.HI, {
-    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', heroSub2: 'मैसेज यहाँ पेस्ट करें। रक्षक उसे पढ़कर बोलकर बताएगा कि भरोसा करें या नहीं।', askLbl: 'जाँचने के लिए मैसेज या लिंक', askPh: 'आपका SBI खाता आज बंद हो जाएगा। KYC अपडेट करें…', askGo: 'जाँचें', askDemo: 'मैसेज नहीं है? एक उदाहरण आज़माएँ', say: 'मैं मुंबई पुलिस से बोल रहा हूँ। घर में किसी को मत बताना।', sayStamp: 'ठगी',
-    aCallP2: 'कॉल स्पीकर पर रखें। रक्षक चालें पहचानता है और बताता है कि फ़ोन कब काटना है।', aScanP2: 'UPI कोड, दवा की पट्टी, खाने के लेबल, स्क्रीनशॉट।', aSosP2: 'पहले घंटे में क्या करें, और आपके लिए लिखी हुई शिकायत।', quizP2: 'आठ मैसेज। क्या आपका परिवार नकली पहचान सकता है?', qd1: 'आपने ₹25 लाख जीते! पाने के लिए ₹12,500 भरें।', qd2: '482913 आपका OTP है। किसी को न बताएँ।',
-    feedH: 'ठगी की ताज़ा ख़बरें', namesH: 'इन्हें नाम से पहचानें', lossA: '2024 में भारतीयों ने साइबर ठगी में', lossB: 'करोड़ गँवाए। पिछले साल से तीन गुना।', lossSrc: 'गृह मंत्रालय, लोकसभा में जवाब, जुलाई 2025', footQ: 'पैसे गए? अभी कॉल करें।', footNote2: 'मैसेज और फ़ोटो आपके डिवाइस पर ही जाँचे जाते हैं। लाइव कॉल सुनने में ब्राउज़र की स्पीच सेवा इस्तेमाल होती है। रक्षक सामान्य मार्गदर्शन देता है, क़ानूनी, वित्तीय या चिकित्सीय सलाह नहीं।', phCaller: 'अनजान कॉलर', phRisk: 'ठगी का ख़तरा', phScam: 'ठगी पकड़ी गई', phScamS: "नकली पुलिस · 'डिजिटल अरेस्ट'", phHang: 'फ़ोन काटें', phWarn: 'परिवार को बताएँ', phCaption: "रक्षक एक असली 'डिजिटल अरेस्ट' स्क्रिप्ट सुनते हुए", alTitle: 'पूरे भारत से लाइव ठगी अलर्ट', alLoading: 'ताज़ा अलर्ट लोड हो रहे हैं…', alMore: 'और अलर्ट दिखाएँ', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
-    heroSub: 'किसी भी कॉल, मैसेज, लिंक, QR कोड या दवा को सेकंडों में जाँचें। रक्षक साफ़ और बोलकर बताता है: सुरक्षित, सावधान या ख़तरा।', t1: 'कुछ भी फ़ोन से बाहर नहीं जाता',
-    aCall: 'कॉल जाँचें', aCallP: 'कॉल स्पीकर पर रखें। रक्षक सुनकर चेतावनी देता है।', aScan: 'फ़ोटो या QR स्कैन करें', aScanP: 'QR कोड, स्क्रीनशॉट, दवा और खाने के लेबल।', aCheck: 'मैसेज जाँचें', aCheckP: 'SMS, WhatsApp फ़ॉरवर्ड या लिंक पेस्ट करें।',
+    tagline: 'हर परिवार के लिए ठगी से सुरक्षा', heroSub2: 'मैसेज यहाँ पेस्ट करें। किनशील्ड उसे पढ़कर बोलकर बताएगा कि भरोसा करें या नहीं।', askLbl: 'जाँचने के लिए मैसेज या लिंक', askPh: 'आपका SBI खाता आज बंद हो जाएगा। KYC अपडेट करें…', askGo: 'जाँचें', askDemo: 'मैसेज नहीं है? एक उदाहरण आज़माएँ', say: 'मैं मुंबई पुलिस से बोल रहा हूँ। घर में किसी को मत बताना।', sayStamp: 'ठगी',
+    aCallP2: 'कॉल स्पीकर पर रखें। किनशील्ड चालें पहचानता है और बताता है कि फ़ोन कब काटना है।', aScanP2: 'UPI कोड, दवा की पट्टी, खाने के लेबल, स्क्रीनशॉट।', aSosP2: 'पहले घंटे में क्या करें, और आपके लिए लिखी हुई शिकायत।', quizP2: 'आठ मैसेज। क्या आपका परिवार नकली पहचान सकता है?', qd1: 'आपने ₹25 लाख जीते! पाने के लिए ₹12,500 भरें।', qd2: '482913 आपका OTP है। किसी को न बताएँ।',
+    feedH: 'ठगी की ताज़ा ख़बरें', namesH: 'इन्हें नाम से पहचानें', lossA: '2024 में भारतीयों ने साइबर ठगी में', lossB: 'करोड़ गँवाए। पिछले साल से तीन गुना।', lossSrc: 'गृह मंत्रालय, लोकसभा में जवाब, जुलाई 2025', footQ: 'पैसे गए? अभी कॉल करें।', footNote2: 'मैसेज और फ़ोटो आपके डिवाइस पर ही जाँचे जाते हैं। लाइव कॉल सुनने में ब्राउज़र की स्पीच सेवा इस्तेमाल होती है। किनशील्ड सामान्य मार्गदर्शन देता है, क़ानूनी, वित्तीय या चिकित्सीय सलाह नहीं।', phCaller: 'अनजान कॉलर', phRisk: 'ठगी का ख़तरा', phScam: 'ठगी पकड़ी गई', phScamS: "नकली पुलिस · 'डिजिटल अरेस्ट'", phHang: 'फ़ोन काटें', phWarn: 'परिवार को बताएँ', phCaption: "किनशील्ड एक असली 'डिजिटल अरेस्ट' स्क्रिप्ट सुनते हुए", alTitle: 'पूरे भारत से लाइव ठगी अलर्ट', alLoading: 'ताज़ा अलर्ट लोड हो रहे हैं…', alMore: 'और अलर्ट दिखाएँ', nLearn: 'सीखें', nImpact: 'प्रभाव', nSos: 'मदद', eyebrow: 'मुफ़्त · बिना इंटरनेट · हिंदी + English', h1a: 'क्या यह', h1c: 'ठगी है?',
+    heroSub: 'किसी भी कॉल, मैसेज, लिंक, QR कोड या दवा को सेकंडों में जाँचें। किनशील्ड साफ़ और बोलकर बताता है: सुरक्षित, सावधान या ख़तरा।', t1: 'कुछ भी फ़ोन से बाहर नहीं जाता',
+    aCall: 'कॉल जाँचें', aCallP: 'कॉल स्पीकर पर रखें। किनशील्ड सुनकर चेतावनी देता है।', aScan: 'फ़ोटो या QR स्कैन करें', aScanP: 'QR कोड, स्क्रीनशॉट, दवा और खाने के लेबल।', aCheck: 'मैसेज जाँचें', aCheckP: 'SMS, WhatsApp फ़ॉरवर्ड या लिंक पेस्ट करें।',
     aSos: 'मेरे साथ ठगी हुई', aSosP: 'अभी मदद पाएँ: पहले घंटे में क्या करें।', tipLbl: 'आज की सुरक्षा सलाह', mDemo: 'ठगी कॉल रुकते देखें', mQuiz: 'ठगी या सही? क्विज़', mLearn: 'स्कैम लाइब्रेरी', mLog: 'परिवार और इतिहास', mImpact: 'हमारा SDG प्रभाव', mInstall: 'ऐप इंस्टॉल करें',
     fc1: 'ठगी कॉल रोकी गई', fc1s: "'डिजिटल अरेस्ट' · 96/100", fc2: 'मैसेज सुरक्षित है', fc2s: 'असली बैंक OTP', fc3: 'दवा एक्सपायर', fc3s: 'इसे न खाएँ',
-    footHelp: 'राष्ट्रीय साइबर क्राइम हेल्पलाइन · cybercrime.gov.in', dlApps: 'Windows और Android ऐप', footNote: 'रक्षक सामान्य मार्गदर्शन देता है, क़ानूनी, वित्तीय या चिकित्सीय सलाह नहीं। सब कुछ आपके फ़ोन पर चलता है।',
+    footHelp: 'राष्ट्रीय साइबर क्राइम हेल्पलाइन · cybercrime.gov.in', dlApps: 'Windows और Android के लिए पुराने रक्षक ऐप', hub: 'पूरा किनशील्ड', hubF: 'किनशील्ड होम', footNote: 'किनशील्ड सामान्य मार्गदर्शन देता है, क़ानूनी, वित्तीय या चिकित्सीय सलाह नहीं। सब कुछ आपके फ़ोन पर चलता है।',
     sosBadge: 'जल्दी करें: पहला घंटा सबसे ज़रूरी', sosTitle: 'ठगी हुई? अभी यह करें।', sosSub: 'शांत रहें। यह आपकी ग़लती नहीं है। जल्दी शिकायत से पैसा रुकने की सबसे ज़्यादा उम्मीद होती है।', reportOnline: 'ऑनलाइन शिकायत',
-    sosSteps: 'आपकी चेकलिस्ट', cmpTitle: 'शिकायत सहायक', cmpSub: 'जो पता है भरें। रक्षक साफ़ शिकायत लिख देगा जिसे आप 1930 पर पढ़ सकें या cybercrime.gov.in पर पेस्ट कर सकें। कुछ भी कहीं नहीं भेजा जाता।',
+    sosSteps: 'आपकी चेकलिस्ट', cmpTitle: 'शिकायत सहायक', cmpSub: 'जो पता है भरें। किनशील्ड साफ़ शिकायत लिख देगा जिसे आप 1930 पर पढ़ सकें या cybercrime.gov.in पर पेस्ट कर सकें। कुछ भी कहीं नहीं भेजा जाता।',
     fType: 'ठगी का प्रकार', fWhen: 'तारीख़ और समय', fAmt: 'कितने पैसे गए (₹)', fTxn: 'ट्रांज़ैक्शन / UTR ID', fWho: 'ठग का नंबर, UPI ID या वेबसाइट', fWhat: 'क्या हुआ?', fWhatPh: 'एक आदमी ने ख़ुद को पुलिस बताया और…', cmpMake: 'मेरी शिकायत लिखें', copy: 'कॉपी', readAloud: 'बोलकर सुनाएँ', shareBtn: 'शेयर', print: 'प्रिंट',
     learnSub: 'भारत की 12 सबसे आम ठगी, कैसे होती हैं और कैसे बचें। ज़्यादा जानने के लिए कार्ड दबाएँ।', searchPh: 'खोजें: QR, पुलिस, नौकरी, लोन…', learnCta: 'अब पहचान सकते हैं?', learnCtaP: '60 सेकंड का ठगी या सही? क्विज़ खेलें।', playQuiz: 'क्विज़ खेलें',
-    impTitle: 'SDG पर हमारा प्रभाव', impSub: 'रक्षक लोगों के मौजूदा फ़ोन को ठगी, नकली सामान और एक्सपायर दवा से सुरक्षा में बदल देता है।', calcTitle: 'प्रभाव कैलकुलेटर', calcSub: 'अनुमान लगाएँ कि रक्षक एक साल में कितने पैसे बचा सकता है।',
-    calcUsers: 'रक्षक इस्तेमाल करने वाले लोग', calcRate: 'इनमें से हर साल ठगी का निशाना', calcStop: 'रक्षक कितनी ठगी रोकने में मदद करता है', calcOut: 'हर साल बचाया गया पैसा (अनुमान)', whySw: 'यहाँ सॉफ़्टवेयर हार्डवेयर से बेहतर क्यों', hwDevice: 'हार्डवेयर डिवाइस',
+    impTitle: 'SDG पर हमारा प्रभाव', impSub: 'किनशील्ड लोगों के मौजूदा फ़ोन को ठगी, नकली सामान और एक्सपायर दवा से सुरक्षा में बदल देता है।', calcTitle: 'प्रभाव कैलकुलेटर', calcSub: 'अनुमान लगाएँ कि किनशील्ड एक साल में कितने पैसे बचा सकता है।',
+    calcUsers: 'किनशील्ड इस्तेमाल करने वाले लोग', calcRate: 'इनमें से हर साल ठगी का निशाना', calcStop: 'किनशील्ड कितनी ठगी रोकने में मदद करता है', calcOut: 'हर साल बचाया गया पैसा (अनुमान)', whySw: 'यहाँ सॉफ़्टवेयर हार्डवेयर से बेहतर क्यों', hwDevice: 'हार्डवेयर डिवाइस',
     cmpCost: 'प्रति व्यक्ति ख़र्च', cmpReach: 'पहुँच', cmpReachA: 'किसी भी फ़ोन पर, आज', cmpReachB: 'बनाना और भेजना पड़ेगा', cmpUpdate: 'नई ठगी आए तो', cmpUpdA: 'मिनटों में अपडेट', cmpUpdB: 'बदलना पड़ेगा', cmpLang: 'भाषा और आवाज़', cmpLangB: 'सीमित', cmpPriv: 'गोपनीयता', cmpPrivA: 'फ़ोन पर ही', cmpPrivB: 'अलग-अलग',
     roadmap: 'आगे की योजना', r1: 'सभी 22 अनुसूचित भारतीय भाषाएँ', r2: 'साधारण फ़ोन वाले परिवारों के लिए WhatsApp हेल्पलाइन बॉट', r3: 'भुगतान से पहले चेतावनी के लिए बैंक और UPI ऐप से जुड़ाव', r4: 'नई ठगी सीखने वाला ऑन-डिवाइस AI मॉडल', yourImpact: 'इस डिवाइस पर आपका प्रभाव'
   });
@@ -89,7 +89,7 @@
       <h4>${tx('Red flags', 'ख़तरे के संकेत')}</h4><ul class="fl">${d.flags.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <h4>${tx('What to do', 'क्या करें')}</h4><ul class="ac">${d.act.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <div class="v-actions"><button class="btn primary" id="mSpeak"><svg><use href="#i-speak"/></svg>${tx('Read aloud', 'बोलकर सुनाएँ')}</button>
-      ${x.demo ? `<button class="btn ghost" id="mDemo">▶ ${tx('See Rakshak catch it', 'रक्षक को पकड़ते देखें')}</button>` : ''}</div>`;
+      ${x.demo ? `<button class="btn ghost" id="mDemo">▶ ${tx('See KinShield catch it', 'किनशील्ड को पकड़ते देखें')}</button>` : ''}</div>`;
     $('#modal').hidden = false; FX.sfx('pop');
     $('#mSpeak').onclick = () => speak(`${d.t}. ${d.how} ${d.flags.join('. ')}. ${d.act.join(' ')}`);
     if ($('#mDemo')) $('#mDemo').onclick = () => {
@@ -128,7 +128,7 @@
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
     const col = { danger: '#d6331d', careful: '#8f5a00', safe: '#127448' }[r.level];
     x.fillStyle = col; x.fillRect(0, 0, 1080, 1350);
-        x.fillStyle = '#fff'; x.font = '800 54px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText('Rakshak', 80, 130);
+        x.fillStyle = '#fff'; x.font = '800 54px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText('KinShield', 80, 130);
     const lvl = { danger: tx('DANGER: SCAM ALERT', 'ख़तरा: ठगी चेतावनी'), careful: tx('BE CAREFUL', 'सावधान रहें'), safe: tx('LOOKS SAFE', 'सुरक्षित लगता है') }[r.level];
     x.font = '800 66px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(lvl, 80, 300);
     const title = document.getElementById('vTitle') ? document.getElementById('vTitle').textContent : '';
@@ -140,10 +140,10 @@
     (r.tactics || []).slice(0, 4).forEach(t => { y = wrap('• ' + (RK.TACTICS[t.id][H() ? 'hi' : 'en']), y, 44, 64); });
     x.fillStyle = 'rgba(255,255,255,.15)'; x.fillRect(0, 1150, 1080, 200);
     x.fillStyle = '#fff'; x.font = '800 44px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(tx('Scammed? Call 1930', 'ठगी हुई? 1930 पर कॉल करें'), 80, 1235);
-    x.font = '600 34px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'saharshkumar7.github.io/Rakshak-v2', 80, 1295);
+    x.font = '600 34px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'akshatinnovate-png.github.io/KinShield', 80, 1295);
     c.toBlob(async b => {
       const file = new File([b], 'rakshak-warning.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Rakshak' }); return; } catch (e) { } }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'KinShield' }); return; } catch (e) { } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'rakshak-warning.png'; a.click(); toast(tx('Warning image saved. Share it in your family group!', 'चेतावनी फ़ोटो सेव हुई। परिवार ग्रुप में शेयर करें!'));
     }, 'image/png');
   }
@@ -158,7 +158,8 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
   $('#installBtn').onclick = async () => {
     if (deferred) { deferred.prompt(); deferred = null; return; }
-    window.open('https://github.com/saharshkumar7/Rakshak-v2/releases/latest', '_blank', 'noopener');
+    const t = $('#toast'); t.textContent = tx('Open your browser menu and choose “Install” or “Add to Home screen”.', 'ब्राउज़र मेन्यू खोलें और “Install” या “Add to Home screen” चुनें।');
+    t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 5000);
   };
 
   /* ---------- home: ask box + scam names ---------- */

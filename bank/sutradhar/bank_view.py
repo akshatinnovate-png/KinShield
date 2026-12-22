@@ -107,7 +107,7 @@ def insight(ov: dict, mandates: list[dict], approvals: int) -> str:
         return (f"{approvals} payment{'s' if approvals > 1 else ''} by an AI agent "
                 f"need{'' if approvals > 1 else 's'} your confirmation before any money moves.")
     if ov["stopped_month"]:
-        return (f"Sutradhar stopped {ov['stopped_month']} payment{'s' if ov['stopped_month'] > 1 else ''} this month, "
+        return (f"KinShield stopped {ov['stopped_month']} payment{'s' if ov['stopped_month'] > 1 else ''} this month, "
                 f"keeping ₹{ov['stopped_amount']:,.0f} in your account. Open the checks to see why.")
     active = [m for m in mandates if m["status"] == "active"]
     if active:
@@ -115,4 +115,4 @@ def insight(ov: dict, mandates: list[dict], approvals: int) -> str:
         share = m["spent"] / (m["payload"]["max_rolling_inr"]["amount"] or 1)
         name = m["agent"]["name"] if m["agent"] else "Your agent"
         return f"{name} has used {share:.0%} of the limit you signed for it. Every payment it makes is checked first."
-    return "Every payment you or an AI agent makes is checked by Sutradhar before ExampleBank moves any money."
+    return "Every payment you or an AI agent makes is checked by KinShield before ExampleBank moves any money."

@@ -7,8 +7,9 @@
 Team **GoingAgain**, Gulmohur High School: Saharsh Kumar, Akshat Sarkar, Aarush. Mentor: Vipul Kumar.
 
 [![Tests](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml/badge.svg)](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml)
-**See the interactive demo:** https://akshatinnovate-png.github.io/KinShield/show/
-**Try the app:** https://akshatinnovate-png.github.io/KinShield/ · **Try to rob it:** https://akshatinnovate-png.github.io/KinShield/origin.html
+**Open KinShield:** https://akshatinnovate-png.github.io/KinShield/
+
+One home page leads to the phone app, family approvals, Origin Check, the bank dashboard and the animated story.
 
 [![KinShield: whose idea?](docs/report/hero.jpg)](https://akshatinnovate-png.github.io/KinShield/show/)
 
@@ -27,6 +28,8 @@ On 40 payments we wrote ourselves it stops 21 of 25 attacks and leaves 10 of 15 
 development test, not independent proof. It is not yet wired into the app's payment screen or the bank.
 
 ## Three layers, one shield
+
+Rakshak and Sutradhar are the two projects KinShield grew from. The screens now say KinShield; the code keeps the older names.
 
 | Layer | What it does | Where |
 |---|---|---|
@@ -52,18 +55,16 @@ sequenceDiagram
 
 ## Run it
 
-**The app alone** (no install): open https://akshatinnovate-png.github.io/KinShield/, or serve `shield/` with any static server.
+**Without the bank:** open the link above. Nothing to install.
 
-**The full system with the bank** (Python 3.11+):
+**With the bank:** install [Python](https://www.python.org/downloads/) 3.11 to 3.14, download this repository, then double-click
+`start.bat` (Windows) or run `sh start.sh` (Mac, Linux). The first start downloads what it needs. The KinShield home page then
+opens at http://localhost:8000 with the bank switched on.
 
-```powershell
-cd bank
-py tasks.py setup      # .venv and packages (Playwright is only for the bot-data collectors)
-py tasks.py run        # http://localhost:8000
-```
+To try a family approval through the bank:
 
 1. Open http://localhost:8000/login, sign in as `asha` / `demo1234` (fictional demo customer).
-2. Open http://localhost:8000/shield/#family, set up a family checker and send the invitation. Open
+2. Open http://localhost:8000/shield/app.html#family, set up a family checker and send the invitation. Open
    it on the checker's phone (the public app) or in a second browser profile, accept, and open the reply.
 3. Tap **Link my bank**. From now on, payments Sutradhar would ask Asha to confirm wait for her family.
 4. Run a scenario from http://localhost:8000/demo (for example *no_mandate*), then **Approvals → Ask … on KinShield**.

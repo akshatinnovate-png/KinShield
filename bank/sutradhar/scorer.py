@@ -420,7 +420,7 @@ def policy(p: float, amount: float, *, hard: bool, codes: list[str], channel: st
             why.append(f"actor prediction set is {{{', '.join(prediction_set) or 'empty'}}}")
         u1 = "U1: " + "; ".join(why)
         if not deterministic and action in ("allow", "block", "hold"):
-            floors.append(f"C4: {'raised' if action == 'allow' else 'lowered'} to step-up: Sutradhar is out of its depth, "
+            floors.append(f"C4: {'raised' if action == 'allow' else 'lowered'} to step-up: KinShield is out of its depth, "
                           "so the account holder confirms instead of the model deciding alone")
             action = "step_up"
     return action, cost_action, costs, floors, u1

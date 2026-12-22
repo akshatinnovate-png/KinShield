@@ -303,3 +303,8 @@ html.lite .snake,html.lite .held,html.lite .eyes{animation:none}
 .fm-panel{order:-1}
 @media (max-width:860px){.fm-grid{grid-template-columns:minmax(0,1fr)}.fm-me{grid-row:auto}}
 .fm-focus>.row .btn.xl,.fm-hold .btn.xl{flex:1 1 140px;justify-content:center;white-space:nowrap;padding-inline:14px}
+
+/* link back to the KinShield home page */
+.web-only[hidden]{display:none!important}
+#hubLink{text-decoration:none;white-space:nowrap;width:auto}
+@media(max-width:1180px){#hubLink{display:none}}

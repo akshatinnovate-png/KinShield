@@ -39,7 +39,8 @@ scammer cannot fake or reuse one. No server: the signed messages travel as Whats
 
 ## Files
 ```
-index.html            all screens
+index.html            KinShield home page
+app.html              all app screens
 css/rakshak.css       "Midnight Plasma" design system
 js/fx.js              WebGL aurora, particles, shockwaves, tilt, sound synth
 js/scam-data.js       11 scam tactics, 40+ patterns (EN / HI / Hinglish), brand domains

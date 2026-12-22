@@ -25,6 +25,7 @@
   const linkFor = (token, ret) => (safeRet(ret) || OUT) + '#fm=' + token;
 
   Object.assign(RK.HI, { nFamily: 'परिवार', fmBandT: 'परिवार की मंज़ूरी', fmBandP: 'बड़े या अजीब भुगतान तब तक रुके रहेंगे जब तक आपका कोई अपना उन्हें ठीक न कहे।', fmBandGo: 'सेट करें', fmFoot: 'परिवार की मंज़ूरी', fmSub: 'जोखिम वाले भुगतान किसी शांत दूसरे व्यक्ति का इंतज़ार करते हैं। हर मंज़ूरी आपके परिवार सदस्य के अपने फ़ोन पर साइन होती है, इसलिए ठग उसे नकली नहीं बना सकता।' });
+  if (H()) document.querySelectorAll('[data-i]').forEach(e => { if (RK.HI[e.dataset.i]) e.textContent = RK.HI[e.dataset.i]; }); // features.js ran before these words existed
 
   /* ---------- storage ---------- */
   const KEY = 'rk.fm';
@@ -71,7 +72,7 @@
       newPayee: [`First payment to this person, and more than ${rs(v)}`, `इस व्यक्ति को पहला भुगतान, और ${rs(v)} से ज़्यादा`],
       onCall: ['Someone on the phone is asking for this payment', 'फ़ोन पर कोई यह भुगतान करवा रहा है'],
       lookalike: [`The name or UPI ID looks like "${v}", but it is different`, `नाम या UPI ID "${v}" जैसा दिखता है, पर अलग है`],
-      danger: ['Rakshak found scam signs in this QR code', 'रक्षक को इस QR कोड में ठगी के संकेत मिले'],
+      danger: ['KinShield found scam signs in this QR code', 'किनशील्ड को इस QR कोड में ठगी के संकेत मिले'],
       bankHold: ["The bank's fraud check (Sutradhar) held this payment", 'बैंक की धोखाधड़ी जाँच (सूत्रधार) ने यह भुगतान रोका'],
       badVpa: ['This UPI ID does not look right', 'यह UPI ID सही नहीं लगती'],
       noAmount: ['Enter the amount first', 'पहले रक़म लिखें']
@@ -84,7 +85,7 @@
     mismatch: T('This reply does not match the payment it claims to answer.', 'यह जवाब उस भुगतान से मेल नहीं खाता।'),
     used: T('This approval was already used once.', 'यह मंज़ूरी पहले ही इस्तेमाल हो चुकी है।'),
     unknown: T('This reply is for a payment this phone did not ask about.', 'यह जवाब ऐसे भुगतान का है जो इस फ़ोन ने नहीं माँगा।'),
-    format: T('This does not look like a Rakshak family link.', 'यह रक्षक परिवार लिंक नहीं लगता।'),
+    format: T('This does not look like a KinShield family link.', 'यह किनशील्ड परिवार लिंक नहीं लगता।'),
     stranger: T('This request is from a phone you have not agreed to protect.', 'यह अनुरोध ऐसे फ़ोन से है जिसकी आपने ज़िम्मेदारी नहीं ली।'),
     nochecker: T('This phone has no family checker yet.', 'इस फ़ोन पर अभी कोई परिवार जाँचकर्ता नहीं है।')
   }[w] || w);
@@ -125,7 +126,7 @@
       h += `<button class="tlink fm-small" id="fmUnpair">${T('Stop using this checker', 'इस जाँचकर्ता को हटाएँ')}</button>`;
     } else {
       const inv = e.invite;
-      h += `<p class="fm-lead">${T('Choose one person you trust, like a son, daughter or grandchild. When a payment looks risky, Rakshak holds it until they say yes on their own phone.', 'किसी एक भरोसेमंद व्यक्ति को चुनें, जैसे बेटा, बेटी या पोता-पोती। जब कोई भुगतान जोखिम वाला लगे, रक्षक उसे तब तक रोकेगा जब तक वे अपने फ़ोन पर हाँ न कहें।')}</p>
+      h += `<p class="fm-lead">${T('Choose one person you trust, like a son, daughter or grandchild. When a payment looks risky, KinShield holds it until they say yes on their own phone.', 'किसी एक भरोसेमंद व्यक्ति को चुनें, जैसे बेटा, बेटी या पोता-पोती। जब कोई भुगतान जोखिम वाला लगे, किनशील्ड उसे तब तक रोकेगा जब तक वे अपने फ़ोन पर हाँ न कहें।')}</p>
         <div class="field"><label for="fmMyName">${T('Your name', 'आपका नाम')}</label><input id="fmMyName" class="input" value="${esc(st.me.name)}" placeholder="${T('Kamla (Dadi)', 'कमला (दादी)')}"></div>
         <div class="field"><label for="fmMyPhone">${T('Your WhatsApp number, so the answer comes back to you', 'आपका WhatsApp नंबर, ताकि जवाब आप तक आए')}</label><input id="fmMyPhone" class="input mono" inputmode="tel" value="${esc(st.me.phone)}" placeholder="91XXXXXXXXXX"></div>
         <div class="row2"><div class="field"><label for="fmCName">${T("Checker's name", 'जाँचकर्ता का नाम')}</label><input id="fmCName" class="input" value="${esc(inv ? inv.name : st.seedName)}" placeholder="${T('Aarav (grandson)', 'आरव (पोता)')}"></div>
@@ -137,7 +138,7 @@
     // people I protect
     h += `<div class="card pad fm-them"><div class="panel-title"><span>${T('People I protect', 'जिनकी मैं सुरक्षा करता हूँ')}</span><span class="mono">${st.protects.length}</span></div>`;
     h += st.protects.length ? st.protects.map((p, i) => `<div class="fm-row static"><b>${esc(p.name)}</b><small>${T('Key', 'कुंजी')} <span class="mono">${esc(p.fp)}</span>${p.phone ? ' · ' + esc(p.phone) : ''}</small><button class="tlink" data-drop="${i}">${T('Remove', 'हटाएँ')}</button></div>`).join('')
-      : `<p class="hint">${T('When a parent or grandparent sends you a Rakshak invitation, open the link and they will appear here. Their payment requests will come to you on WhatsApp.', 'जब माता-पिता या दादा-दादी आपको रक्षक न्योता भेजें, लिंक खोलें। वे यहाँ दिखेंगे और उनके भुगतान अनुरोध WhatsApp पर आएँगे।')}</p>`;
+      : `<p class="hint">${T('When a parent or grandparent sends you a KinShield invitation, open the link and they will appear here. Their payment requests will come to you on WhatsApp.', 'जब माता-पिता या दादा-दादी आपको किनशील्ड न्योता भेजें, लिंक खोलें। वे यहाँ दिखेंगे और उनके भुगतान अनुरोध WhatsApp पर आएँगे।')}</p>`;
     if (st.decisions.length) h += `<div class="panel-title spaced"><span>${T('Your recent answers', 'आपके हाल के जवाब')}</span></div>` + st.decisions.slice(0, 6).map(d => `<div class="fm-row static"><b>${d.ok ? '✓' : '✕'} ${rs(d.am)} → ${esc(d.pn || d.pa)}</b><small>${esc(d.from)} · ${new Date(d.at).toLocaleString(H() ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>`).join('');
     h += `</div>`;
     // the bank, when this app is served by it (KinShield: Sutradhar at /shield)
@@ -152,7 +153,7 @@
     }
     // paste box
     h += `<div class="card pad fm-paste"><div class="panel-title"><span>${T('Got a family link?', 'परिवार का लिंक मिला?')}</span></div>
-      <p class="hint">${T('If tapping a Rakshak link in WhatsApp did not open this screen, copy the whole message and paste it here.', 'अगर WhatsApp में रक्षक लिंक दबाने से यह स्क्रीन नहीं खुली, तो पूरा मैसेज कॉपी करके यहाँ पेस्ट करें।')}</p>
+      <p class="hint">${T('If tapping a KinShield link in WhatsApp did not open this screen, copy the whole message and paste it here.', 'अगर WhatsApp में किनशील्ड लिंक दबाने से यह स्क्रीन नहीं खुली, तो पूरा मैसेज कॉपी करके यहाँ पेस्ट करें।')}</p>
       <textarea id="fmPasteIn" class="input" rows="3" placeholder="https://…#fm=…"></textarea>
       <button class="btn ghost" id="fmPasteGo">${T('Open link', 'लिंक खोलें')}</button></div>`;
     return h + '</div>';
@@ -163,7 +164,7 @@
       <div class="field"><label for="fmRNew">${T('Ask for a first payment to someone new above (₹)', 'किसी नए को पहला भुगतान इससे ऊपर हो तो पूछें (₹)')}</label><input id="fmRNew" class="input mono" inputmode="numeric" value="${r.newPayee}"></div></div>
       <label class="toggle"><input type="checkbox" id="fmROnCall" ${r.onCall ? 'checked' : ''}><i></i><span>${T('Ask if someone on the phone is telling me to pay', 'अगर फ़ोन पर कोई भुगतान करवा रहा हो तो पूछें')}</span></label>
       <label class="toggle"><input type="checkbox" id="fmRLook" ${r.lookalike ? 'checked' : ''}><i></i><span>${T('Ask if the name looks like someone I already pay', 'अगर नाम किसी जाने-पहचाने जैसा दिखे तो पूछें')}</span></label>
-      <label class="toggle"><input type="checkbox" id="fmRDanger" ${r.danger ? 'checked' : ''}><i></i><span>${T('Ask if Rakshak finds scam signs', 'अगर रक्षक को ठगी के संकेत मिलें तो पूछें')}</span></label>
+      <label class="toggle"><input type="checkbox" id="fmRDanger" ${r.danger ? 'checked' : ''}><i></i><span>${T('Ask if KinShield finds scam signs', 'अगर किनशील्ड को ठगी के संकेत मिलें तो पूछें')}</span></label>
       <p class="hint">${T('Changing a rule does not need the checker. Keep them sensible.', 'नियम बदलने के लिए जाँचकर्ता की ज़रूरत नहीं। समझदारी से रखें।')}</p></details>`;
   }
 
@@ -219,8 +220,8 @@
   }
   function sendRequest(item) {
     const c = st.elder.checker, r = item.request;
-    const msg = T(`Rakshak: ${r.from} wants to pay ${rs(r.am)} to ${r.pn || r.pa}. It was held because: ${item.reasons.map(x => reasonText(x.k, x.v)).join('; ')}. Please call them, then open this link to approve or refuse:`,
-      `रक्षक: ${r.from} ${r.pn || r.pa} को ${rs(r.am)} भेजना चाहते हैं। रोकने का कारण: ${item.reasons.map(x => reasonText(x.k, x.v)).join('; ')}। कृपया उन्हें फ़ोन करें, फिर यह लिंक खोलकर हाँ या ना कहें:`) + '\n' + linkFor(item.token);
+    const msg = T(`KinShield: ${r.from} wants to pay ${rs(r.am)} to ${r.pn || r.pa}. It was held because: ${item.reasons.map(x => reasonText(x.k, x.v)).join('; ')}. Please call them, then open this link to approve or refuse:`,
+      `किनशील्ड: ${r.from} ${r.pn || r.pa} को ${rs(r.am)} भेजना चाहते हैं। रोकने का कारण: ${item.reasons.map(x => reasonText(x.k, x.v)).join('; ')}। कृपया उन्हें फ़ोन करें, फिर यह लिंक खोलकर हाँ या ना कहें:`) + '\n' + linkFor(item.token);
     whatsapp(c.phone, msg);
   }
   function release(p) {
@@ -364,7 +365,7 @@
     const token = await M.seal('inv', { name, phone: myPhone, alg: me.alg, pub: me.pub, checker: cName, n: nonce, at: Date.now(), ret: BASE }, me);
     st.elder.invite = { name: cName, phone: cPhone, n: nonce, at: Date.now() }; save();
     const link = linkFor(token);
-    const msg = T(`${name} would like you to be their family checker on Rakshak. When a payment on their phone looks risky, you will be asked to approve it. Open this link to accept:`, `${name} चाहते हैं कि आप रक्षक पर उनके परिवार जाँचकर्ता बनें। जब उनके फ़ोन पर कोई भुगतान जोखिम वाला लगे, आपसे मंज़ूरी माँगी जाएगी। स्वीकार करने के लिए यह लिंक खोलें:`) + '\n' + link;
+    const msg = T(`${name} would like you to be their family checker on KinShield. When a payment on their phone looks risky, you will be asked to approve it. Open this link to accept:`, `${name} चाहते हैं कि आप किनशील्ड पर उनके परिवार जाँचकर्ता बनें। जब उनके फ़ोन पर कोई भुगतान जोखिम वाला लगे, आपसे मंज़ूरी माँगी जाएगी। स्वीकार करने के लिए यह लिंक खोलें:`) + '\n' + link;
     whatsapp(cPhone, msg);
     show({ name: 'sent', phone: cPhone, msg, link, kicker: T('Invitation sent', 'न्योता भेजा गया'), title: T(`Now wait for ${esc(cName)}`, `अब ${esc(cName)} का इंतज़ार करें`), text: T(`When ${esc(cName)} accepts, they will send a link back. Tap it to finish.`, `${esc(cName)} स्वीकार करेंगे तो एक लिंक वापस भेजेंगे। पूरा करने के लिए उसे दबाएँ।`) });
   }
@@ -379,7 +380,7 @@
     st.protects.unshift({ name: b.name, phone: b.phone || '', alg: b.alg, pub: b.pub, fp, at: Date.now(), ret: safeRet(b.ret) || '' }); save();
     const token = await M.seal('acc', { name, alg: me.alg, pub: me.pub, n: b.n, to: b.pub, at: Date.now() }, me);
     const link = linkFor(token, b.ret);
-    const msg = T(`I accept. I will check your risky payments on Rakshak. Tap this link to finish:`, `मैं स्वीकार करता हूँ। रक्षक पर आपके जोखिम वाले भुगतान मैं जाँचूँगा। पूरा करने के लिए यह लिंक दबाएँ:`) + '\n' + link;
+    const msg = T(`I accept. I will check your risky payments on KinShield. Tap this link to finish:`, `मैं स्वीकार करता हूँ। किनशील्ड पर आपके जोखिम वाले भुगतान मैं जाँचूँगा। पूरा करने के लिए यह लिंक दबाएँ:`) + '\n' + link;
     whatsapp(b.phone, msg);
     show({ name: 'sent', phone: b.phone, msg, link, kicker: T('Accepted', 'स्वीकार किया'), title: T(`You now protect ${esc(b.name)}`, `अब आप ${esc(b.name)} की सुरक्षा करते हैं`), text: T(`Send the reply to ${esc(b.name)} so their phone knows your key. Their payment requests will come to you on WhatsApp.`, `जवाब ${esc(b.name)} को भेजें ताकि उनका फ़ोन आपकी कुंजी जान ले। उनके भुगतान अनुरोध WhatsApp पर आएँगे।`) });
   }
@@ -419,7 +420,7 @@
       st.elder.checker = { name: env.body.name || inv.name, phone: inv.phone, alg: env.body.alg, pub: env.body.pub, fp: await M.fingerprint(env.body.pub), at: Date.now() };
       st.elder.invite = null; save();
       speak(T(`${st.elder.checker.name} is now your family checker.`, `${st.elder.checker.name} अब आपके परिवार जाँचकर्ता हैं।`));
-      return show({ name: 'notice', kicker: '✓ ' + T('All set', 'सब तैयार'), title: T(`${st.elder.checker.name} is now your family checker`, `${st.elder.checker.name} अब आपके परिवार जाँचकर्ता हैं`), text: T('Risky payments you make through Rakshak will wait for their OK.', 'रक्षक से किए गए जोखिम वाले भुगतान उनकी मंज़ूरी का इंतज़ार करेंगे।') });
+      return show({ name: 'notice', kicker: '✓ ' + T('All set', 'सब तैयार'), title: T(`${st.elder.checker.name} is now your family checker`, `${st.elder.checker.name} अब आपके परिवार जाँचकर्ता हैं`), text: T('Risky payments you make through KinShield will wait for their OK.', 'किनशील्ड से किए गए जोखिम वाले भुगतान उनकी मंज़ूरी का इंतज़ार करेंगे।') });
     }
     if (env.type === 'req') {
       for (const who of st.protects) {

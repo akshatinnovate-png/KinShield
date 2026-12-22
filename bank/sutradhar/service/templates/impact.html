@@ -15,7 +15,7 @@
   <p>Live figures from this demo world, and the offline evaluation against simpler policies on a held-out <b>synthetic</b> test set.</p></div></div></div>{% endblock %}
 {% block body %}
 <div class="grid g4" style="margin-bottom:1rem">
-  <div class="kpi"><div class="l">Expected loss avoided</div><div class="v" id="k-saved">–</div><div class="s">vs allowing everything, by Sutradhar's own calibrated risk</div></div>
+  <div class="kpi"><div class="l">Expected loss avoided</div><div class="v" id="k-saved">–</div><div class="s">vs allowing everything, by KinShield's own calibrated risk</div></div>
   <div class="kpi"><div class="l">Held or blocked</div><div class="v" id="k-int">–</div><div class="s" id="k-int-s"></div></div>
   <div class="kpi"><div class="l">Decisions</div><div class="v" id="k-n">–</div><div class="s" id="k-fr"></div></div>
   <div class="kpi"><div class="l">Median latency</div><div class="v" id="k-lat">–</div><div class="s" id="k-lat-s"></div></div>
@@ -39,7 +39,7 @@
 {% block script %}
 <script>
 const C = { allow: "#0f7b4f", step_up: "#d97706", hold: "#7a4bc9", block: "#b42318" };
-const NAMES = { sutradhar: "Sutradhar", allow_all: "Allow everything", rules_only: "Rules only (no model)", best_threshold: "Best single threshold",
+const NAMES = { sutradhar: "KinShield", allow_all: "Allow everything", rules_only: "Rules only (no model)", best_threshold: "Best single threshold",
   block_undeclared_bots: "Block all automation", actor_only: "Behaviour only", authority_only: "Mandate check only" };
 async function load() {
   const r = await (await fetch("/sutradhar/api/impact")).json(), L = r.live;
@@ -71,11 +71,11 @@ async function load() {
         gap = O.headline.sutradhar_minus_best_threshold_per_1000;
   if (gap && bt && me) {
     const tie = gap.lo <= 0 && gap.hi >= 0;
-    document.getElementById("why").innerHTML = `<b>Sutradhar against the best single threshold</b> (paired difference):
+    document.getElementById("why").innerHTML = `<b>KinShield against the best single threshold</b> (paired difference):
       ${inr(gap.mean)} per 1,000 [${inr(gap.lo)}, ${inr(gap.hi)}]. ${tie
         ? "The interval includes zero: on this synthetic test set the two cannot be told apart on cost alone."
-        : gap.mean > 0 ? "The threshold is cheaper on this synthetic test set." : "Sutradhar is cheaper on this synthetic test set."}
-      ${nf ? `The safety floors account for ${inr(me.mean - nf.cost_per_1000)} of Sutradhar's cost (floors off: ${inr(nf.cost_per_1000)}):
+        : gap.mean > 0 ? "The threshold is cheaper on this synthetic test set." : "KinShield is cheaper on this synthetic test set."}
+      ${nf ? `The safety floors account for ${inr(me.mean - nf.cost_per_1000)} of KinShield's cost (floors off: ${inr(nf.cost_per_1000)}):
       the deliberate price of letting the customer, not a model trained on synthetic data, confirm undeclared automation and uncovered agents.` : ""}
       A threshold tuned on one dataset also gives no reasons, checks no mandate and has no kill switch.`;
   }

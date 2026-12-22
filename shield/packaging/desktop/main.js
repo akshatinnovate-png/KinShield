@@ -48,7 +48,7 @@ function createWindow() {
     icon: path.join(__dirname, 'app', 'assets', 'icon.png'),
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
-  win.loadFile(path.join(__dirname, 'app', 'index.html'));
+  win.loadFile(path.join(__dirname, 'app', require('fs').existsSync(path.join(__dirname, 'app', 'app.html')) ? 'app.html' : 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.on('closed', () => { stopListener(); win = null; });

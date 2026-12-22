@@ -146,7 +146,7 @@ def test_pages_render():
     _login(client)
     for path in ["/dashboard", "/transfer", "/payees", "/agents", "/approvals", "/statement", "/device"]:
         r = client.get(path)
-        assert r.status_code == 200 and "ExampleBank" in r.text and "Sutradhar" in r.text, path
+        assert r.status_code == 200 and "ExampleBank" in r.text and "KinShield" in r.text, path
 
 
 def test_person_to_person_payment_reaches_the_other_customer():

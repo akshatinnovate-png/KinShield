@@ -1,5 +1,5 @@
 /* Renders a Sutradhar decision in the interstitial that sits between the requester and the bank,
-   and holds the shared display vocabulary (labels, percentages, times) for every Sutradhar page. */
+   and holds the shared display vocabulary (labels, percentages, times) for every KinShield page. */
 (function () {
   const F = window.SD_FMT || {};
   const ACT = { allow: "Allowed", step_up: "Confirmation needed", hold: "Held for review", block: "Blocked" };
@@ -66,7 +66,7 @@
       el.querySelector(".q").textContent = text;
     }
     const v = d.trust_score, title = root.querySelector("#sd-title");
-    if (title) title.textContent = "Sutradhar has checked this payment";
+    if (title) title.textContent = "KinShield has checked this payment";
     root.querySelector(".sd-result").innerHTML = `
       <div class="sd-verdict ${d.action}">
         <div class="gauge" style="--v:${v};--gc:${gaugeColour(v)}"><span>${v}</span></div>
@@ -78,7 +78,7 @@
   }
 
   function pending(root) {
-    const title = root.querySelector("#sd-title"); if (title) title.textContent = "Sutradhar is checking this payment";
+    const title = root.querySelector("#sd-title"); if (title) title.textContent = "KinShield is checking this payment";
     root.querySelectorAll(".sd-check").forEach((el) => { el.className = "sd-check pending"; el.querySelector(".q").textContent = "Checking…"; });
     root.querySelector(".sd-result").innerHTML = "";
   }
