@@ -501,7 +501,7 @@
     if (!ANDROID && !DESKTOP && !SR) { toast(S('noSR'), 4000); return; }
     if (DESKTOP && lang === 'hi-IN') {
       toast(L() === 'hi' ? 'हिंदी में लाइव सुनने के लिए Chrome खुल रहा है…' : 'Opening Chrome for live Hindi listening…', 4000);
-      DESKTOP.openExternal('https://saharshkumar7.github.io/Rakshak-v2/#call'); return;
+      DESKTOP.openExternal(document.querySelector('meta[name="rk-public"]').content + '#call'); return;
     }
     resetCall(L() === 'hi' ? 'लाइव कॉल' : 'Live call', lang === 'hi-IN' ? 'हिंदी' : 'English');
     call.mode = 'live'; call.extLevel = 0; interimB = null;
@@ -586,19 +586,17 @@
           const code = await findQR(snap);
           if (g !== liveGen) return;
           if (code && !busy) { const c = LL.snapshot(video); c._qr = code; runScan(c); return; }
-          if (window.Tesseract) {
-            const { text } = await LL.ocr.read(snap, '11');
-            if (g !== liveGen || busy) return;
-            liveUpdate(text || '');
-          } else hud.querySelector('.lh-title').textContent = hi() ? 'लाइव पढ़ने के लिए पहली बार इंटरनेट चाहिए' : 'Live reading needs internet the first time';
-        } catch (e) { /* keep going */ }
+          const { text } = await LL.ocr.read(snap, '11');
+          if (g !== liveGen || busy) return;
+          liveUpdate(text || '');
+        } catch (e) { if (LL.ocr.status === 'error') hud.querySelector('.lh-title').textContent = hi() ? 'पढ़ने वाला टूल नहीं मिला। एक बार इंटरनेट चालू करें।' : 'The reading tool is missing. Turn the internet on once.'; }
       }
       if (g === liveGen && stream) camT = setTimeout(tick, 350);
     };
     tick();
   }
   function liveUpdate(text) {
-    const clean = text.replace(/s+/g, ' ').trim();
+    const clean = text.replace(/\s+/g, ' ').trim();
     if (clean.length < 18) { hud.className = 'live-hud'; hud.querySelector('.lh-title').textContent = hi() ? 'पढ़ रहे हैं… कैमरा पास और स्थिर रखें' : 'Reading… hold steady and closer'; return; }
     const sr = RK.analyzeText(text, 'message'), lr = LL.analyze(text, 'auto');
     const labelish = lr && lr.useful && ((lr.meds && lr.meds.length) || lr.expiry || (lr.food && lr.food.score != null));
@@ -627,11 +625,7 @@
   };
   $('#fileIn').onchange = onFile; $('#fileIn2').onchange = onFile;
 
-  let jsqrP = null;
-  function loadJsQR() {
-    if (window.jsQR) return Promise.resolve(window.jsQR);
-    return jsqrP || (jsqrP = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; s.onload = () => ok(window.jsQR); s.onerror = () => { jsqrP = null; bad(); }; document.head.appendChild(s); }));
-  }
+  const loadJsQR = () => LL.script('vendor/jsqr.min.js').then(() => window.jsQR);
   async function findQR(canvas) {
     if (canvas._qr) return canvas._qr;
     try { if ('BarcodeDetector' in window) { const r = await new BarcodeDetector({ formats: ['qr_code'] }).detect(canvas); if (r.length) return r[0].rawValue; return null; } } catch (e) { }
@@ -658,7 +652,7 @@
       else {
         if (!LL.ocr.worker) toast(S('ocrLoading'), 6000);
         try { lr = await LL.readLabel(canvas, { progress: p => pipeStep(1, 0.3 + p * 0.35) }); text = lr.text || ''; }
-        catch (e) { toast(S('camErr'), 3000); }
+        catch (e) { finishScan(noRead(L() === 'hi' ? 'फ़ोटो पढ़ने वाला टूल अभी इस फ़ोन पर नहीं है' : 'The photo reader isn’t on this phone yet', L() === 'hi' ? 'एक बार इंटरनेट चालू करके दोबारा करें। उसके बाद यह बिना इंटरनेट भी चलेगा। या मैसेज को यहाँ लिखकर जाँचें।' : 'Turn the internet on once and try again. After that it works without internet. Or type the message in instead.')); return; }
       }
       pipeStep(2, 0.75); await sleep(350);
       const sr = RK.analyzeText(text, 'message');
@@ -674,7 +668,7 @@
     }
   }
   function finishScan(r) { pipeStep(4, 1); showResult(r); }
-  function noRead() { return { kind: 'label', level: 'careful', gaugeValue: 0, gaugeLabel: '—', title: S('noRead'), sub: S('noReadSub'), html: '', todo: [S('noReadSub')], speech: S('noRead') + '. ' + S('noReadSub'), text: '' }; }
+  function noRead(title = S('noRead'), sub = S('noReadSub')) { return { kind: 'label', level: 'careful', gaugeValue: 0, gaugeLabel: '—', title, sub, html: '', todo: [sub], speech: title + '. ' + sub, text: '' }; }
 
   /* label (medicine / food) → unified result */
   function labelResult(r) {

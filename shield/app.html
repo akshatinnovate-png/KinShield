@@ -2,17 +2,17 @@
 <html lang="en" data-mood="calm">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-adMkcN6j1+1BO1294mwdsjLEGDOZ4+4uBTihGELAeyA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="rk-public" content="https://akshatinnovate-png.github.io/KinShield/app.html">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KinShield app: check calls, messages and payments</title>
 <meta name="description" content="KinShield is a free AI shield on any phone. It catches scam calls live, checks messages, links and UPI QR codes, reads medicine strips and food labels, and speaks the verdict in English or Hindi.">
 <meta name="theme-color" content="#ffffff">
-<script>(function(){var d=document.documentElement;try{if(localStorage.getItem('rk.theme')==='dark')d.classList.add('dark');if(localStorage.getItem('rk.senior')==='1')d.classList.add('senior');}catch(e){}})();</script>
+<script>(function(){var d=document.documentElement;if(self!==top)d.hidden=true;/* never inside someone else's page */try{if(localStorage.getItem('rk.theme')==='dark')d.classList.add('dark');if(localStorage.getItem('rk.senior')==='1')d.classList.add('senior');}catch(e){}})();</script>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/anek.css">
 <link rel="stylesheet" href="css/rakshak.css?v=3.0.4">
 </head>
 <body>
@@ -533,7 +533,6 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script src="js/icons.js?v=3.0.4"></script>
 <script src="js/fx.js?v=3.0.4"></script>
 <script src="js/engine/data-medicines.js?v=3.0.4"></script>

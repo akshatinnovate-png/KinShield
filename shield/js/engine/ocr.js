@@ -71,19 +71,38 @@
     return c;
   };
 
+  /* ---------- helpers: every tool comes from this app's own folder, so nothing is fetched from anyone else ---------- */
+  const scripts = {};
+  LL.script = src => scripts[src] || (scripts[src] = new Promise((ok, bad) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok;
+    s.onerror = () => { delete scripts[src]; s.remove(); bad(new Error('could not load ' + src)); };
+    document.head.appendChild(s);
+  }));
+
   /* ---------- Tesseract worker ---------- */
-  const OCR = LL.ocr = { worker: null, langs: 'eng', _p: null, onProgress: null, status: 'idle' };
+  const HOME = new URL('vendor/tesseract/', document.baseURI).href;
+  const SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } })();
+  const CORE = `tesseract-core-${SIMD ? 'simd-' : ''}lstm`; // older phones get the plain version
+  const OCR = LL.ocr = { worker: null, langs: 'eng+hin', _p: null, onProgress: null, status: 'idle',
+    files: ['tesseract.min.js', 'worker.min.js', CORE + '.js', CORE + '.wasm', 'eng.traineddata.gz', 'hin.traineddata.gz'].map(f => HOME + f) };
   OCR.init = function () {
     if (OCR._p) return OCR._p;
-    if (!window.Tesseract) return Promise.reject(new Error('OCR library not loaded (check internet)'));
     OCR.status = 'loading';
-    OCR._p = Tesseract.createWorker(OCR.langs, 1, {
+    OCR._p = LL.script(HOME + 'tesseract.min.js').then(() => Tesseract.createWorker(OCR.langs, 1, {
+      workerPath: HOME + 'worker.min.js', corePath: HOME + CORE + '.js', langPath: HOME, workerBlobURL: false, cacheMethod: 'none', // the service worker keeps the files; one copy is enough
       logger: m => { if (OCR.onProgress) OCR.onProgress(m); }
-    }).then(async w => {
+    })).then(async w => {
       await w.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '300' });
       OCR.worker = w; OCR.status = 'ready'; return w;
     }).catch(e => { OCR._p = null; OCR.status = 'error'; throw e; });
     return OCR._p;
+  };
+  /* keep the reader (7 MB) on this phone, so photos can be read with no internet */
+  const SHELF = 'kinshield-reader-1';
+  OCR.saved = async () => { try { const c = await caches.open(SHELF); return (await Promise.all(OCR.files.map(f => c.match(f)))).every(Boolean); } catch (e) { return false; } };
+  OCR.save = async function (step) {
+    const c = await caches.open(SHELF);
+    for (const [i, f] of OCR.files.entries()) { if (!(await c.match(f))) await c.add(f); if (step) step(i + 1, OCR.files.length); }
   };
   OCR.setLangs = async function (langs) {
     if (langs === OCR.langs) return;
@@ -118,48 +137,5 @@
     step(1, 'done');
     res.conf = Math.round(conf);
     return res;
-  };
-
-  /* ---------- Barcode (EAN/UPC) ---------- */
-  let zxingP = null;
-  function loadZXing() {
-    if (window.ZXing) return Promise.resolve(window.ZXing);
-    if (zxingP) return zxingP;
-    zxingP = new Promise((ok, bad) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
-      s.onload = () => ok(window.ZXing); s.onerror = () => { zxingP = null; bad(new Error('zxing')); };
-      document.head.appendChild(s);
-    });
-    return zxingP;
-  }
-  LL.findBarcode = async function (canvas) {
-    try {
-      if ('BarcodeDetector' in window) {
-        const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-        const r = await det.detect(canvas);
-        if (r && r.length) return r[0].rawValue;
-      }
-    } catch (e) { /* fall through */ }
-    try {
-      const Z = await loadZXing();
-      const lum = new Z.HTMLCanvasElementLuminanceSource(canvas);
-      const bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(lum));
-      const hints = new Map();
-      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
-      hints.set(Z.DecodeHintType.TRY_HARDER, true);
-      const reader = new Z.MultiFormatReader(); reader.setHints(hints);
-      return reader.decode(bmp).getText();
-    } catch (e) { return null; }
-  };
-
-  /* Open Food Facts — free public product database */
-  LL.lookupBarcode = async function (code) {
-    const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) +
-      '.json?fields=product_name,brands,quantity,ingredients_text,ingredients_text_en,nutriments,nutriscore_grade,nova_group,image_front_small_url';
-    const r = await fetch(url);
-    if (!r.ok) return null;
-    const j = await r.json();
-    return j && j.status === 1 ? j.product : null;
   };
 })();

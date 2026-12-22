@@ -1,8 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-0DKa9K3RRuVh4BZ+920zCd4xNwhEKU8w7E36fWsj9jg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Whose idea was this payment? · KinShield</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Anek+Devanagari:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/anek.css">
 <link rel="stylesheet" href="css/rakshak.css">
 <style>
 main{max-width:1160px;padding-top:28px}
@@ -32,7 +34,7 @@ dt{font-weight:700}dd b{display:block}
 <h1>Whose idea was this payment?</h1>
 <p class="lead">A PIN proves who paid. It doesn't prove it was their idea. Change anything below and try to get the money out.</p>
 <div class="pick" id="pick"></div>
-<div class="cols"><form id="f" onsubmit="return false">
+<div class="cols"><form id="f">
   <div id="aiBox"><label for="said">What the owner told their AI</label><textarea id="said" class="own"></textarea></div>
   <label for="src" id="srcL"></label><textarea id="src" class="other"></textarea>
   <div class="two"><div><label for="pa">Payment goes to</label><input class="in" id="pa" autocomplete="off" spellcheck="false"></div>
@@ -71,5 +73,5 @@ function load(i) { const s = S[i][1]; by = s.by; for (const k of ['said','src','
   $('srcL').textContent = by === 'ai' ? 'What the AI read on the web page' : 'Message from an unknown number';
   [...$('pick').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); run(); }
 S.forEach(([n], i) => { const b = el('button', n); b.type = 'button'; b.onclick = () => load(i); $('pick').append(b); });
-$('f').addEventListener('input', run); load(0);
+$('f').addEventListener('input', run); $('f').addEventListener('submit', e => e.preventDefault()); load(0);
 </script></body></html>

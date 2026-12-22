@@ -180,8 +180,7 @@
   renderNames();
 
   /* ---------- live scam alerts feed ---------- */
-  const ALERT_URLS = ['https://saharshkumar7.github.io/Rakshak-v2/data/alerts.json', 'data/alerts.json'];
-  const TYPE_ICON = { arrest: 'siren', qr: 'qr', kyc: 'landmark', job: 'briefcase', invest: 'trending', otp: 'key', family: 'users', lottery: 'gift', loan: 'card', shop: 'cart', other: 'news' };
+    const TYPE_ICON = { arrest: 'siren', qr: 'qr', kyc: 'landmark', job: 'briefcase', invest: 'trending', otp: 'key', family: 'users', lottery: 'gift', loan: 'card', shop: 'cart', other: 'news' };
   let alerts = null, alShow = 5;
   const ago = iso => {
     const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -190,14 +189,10 @@
     const d = Math.round(h / 24); return tx(d + (d === 1 ? ' day ago' : ' days ago'), d + ' दिन पहले');
   };
   async function loadAlerts() {
-    for (const u of ALERT_URLS) {
-      try {
-        const r = await fetch(u + (u.startsWith('http') ? '?t=' + Math.floor(Date.now() / 6e5) : ''), { cache: 'no-store' });
-        if (!r.ok) continue;
-        const j = await r.json();
-        if (j && j.items && j.items.length) { alerts = j; localStorage.setItem('rk.alerts', JSON.stringify(j)); break; }
-      } catch (e) { /* try next */ }
-    }
+    try {
+      const j = await (await fetch('data/alerts.json', { cache: 'no-store' })).json();
+      if (j.items.length) { alerts = j; localStorage.setItem('rk.alerts', JSON.stringify(j)); }
+    } catch (e) { /* no internet: show the saved ones */ }
     if (!alerts) { try { alerts = JSON.parse(localStorage.getItem('rk.alerts')); } catch (e) { } }
     renderAlerts();
   }

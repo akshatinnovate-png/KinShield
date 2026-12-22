@@ -16,7 +16,7 @@
   const NATIVE = window.RakshakNative || null;
   // Links must open for the other person, so inside the Android or Windows app use the public site.
   const meta = document.querySelector('meta[name="rk-public"]');
-  const PUBLIC = meta && /^https:\/\//.test(meta.content) ? meta.content : 'https://saharshkumar7.github.io/Rakshak-v2/';
+  const PUBLIC = meta && /^https:\/\//.test(meta.content) ? meta.content : 'https://akshatinnovate-png.github.io/KinShield/app.html';
   // BASE: where this phone's app lives (signed into invites and requests, so replies come back here).
   const BASE = /^https?:$/.test(location.protocol) && !(NATIVE || window.RakshakDesktop) ? location.origin + location.pathname : PUBLIC;
   // A localhost address cannot open on someone else's phone, so links for others use the public app.
