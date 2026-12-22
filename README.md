@@ -34,6 +34,11 @@ AI can now copy a grandson's voice. It can't copy his phone. Two paired phones t
 change every minute. The caller says his, and Dadi taps what she hears. It needs no internet and no server, her screen never shows
 the answer, and it stops after three tries. Try it in the app under **Family**. Code: [`voice-core.js`](shield/js/voice-core.js).
 
+## New: practice scam calls
+
+Six short fake calls, each using a different trick: fear, hurry, secrecy, a reward, family in trouble, or knowing your details. KinShield
+learns which one works on you and tightens your family rules there. Under **Learn → Start practising**. Everything stays on the phone.
+
 ## New: the KinShield core
 
 [`core/`](core) is a service and a toolkit that a bank, a payment app or an AI-agent company can plug in. **See it work: [the Lab](https://akshatinnovate-png.github.io/KinShield/lab/).**
@@ -100,6 +105,7 @@ node --test shield/tests/mandate.test.cjs     # 20 tests: rules, keys, forged an
 node --test shield/tests/origin.test.cjs      # 29 tests: Origin Check, with known misses pinned
 node --test shield/tests/heard.test.cjs       # 5 tests: what the phone remembers, and what it never stores
 node --test shield/tests/voice.test.cjs       # 6 tests: real caller, stranger, old recording, repeated guesses
+node --test shield/tests/drill.test.cjs       # 5 tests: finds the weak spot, only ever tightens rules
 cd bank; py -m pytest -q                      # 58 tests, including tokens made by the app's JavaScript
 cd core; py -m pytest -q                      # the core: official RFC test vectors, attacks, properties, agents
 ```

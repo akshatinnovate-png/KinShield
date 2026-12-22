@@ -24,6 +24,7 @@
   const safeRet = r => { try { const u = new URL(r); return /^https?:$/.test(u.protocol) ? u.origin + u.pathname : null; } catch (e) { return null; } };
   const linkFor = (token, ret) => (safeRet(ret) || OUT) + '#fm=' + token;
 
+  Object.assign(RK.HI, { drCta: 'क्या कोई ठग आपको फँसा सकता है?', drCtaP: 'छह अभ्यास कॉल लें। किनशील्ड पता लगाएगा कि कौन सी चाल आप पर चलती है और वहीं सुरक्षा बढ़ाएगा।', drCtaB: 'अभ्यास शुरू करें' });
   Object.assign(RK.HI, { nFamily: 'परिवार', fmBandT: 'परिवार की मंज़ूरी', fmBandP: 'बड़े या अजीब भुगतान तब तक रुके रहेंगे जब तक आपका कोई अपना उन्हें ठीक न कहे।', fmBandGo: 'सेट करें', fmFoot: 'परिवार की मंज़ूरी', fmSub: 'जोखिम वाले भुगतान किसी शांत दूसरे व्यक्ति का इंतज़ार करते हैं। हर मंज़ूरी आपके परिवार सदस्य के अपने फ़ोन पर साइन होती है, इसलिए ठग उसे नकली नहीं बना सकता।' });
   if (H()) document.querySelectorAll('[data-i]').forEach(e => { if (RK.HI[e.dataset.i]) e.textContent = RK.HI[e.dataset.i]; }); // features.js ran before these words existed
 
@@ -100,6 +101,9 @@
     nochecker: T('This phone has no family checker yet.', 'इस फ़ोन पर अभी कोई परिवार जाँचकर्ता नहीं है।')
   }[w] || w);
   const minsLeft = exp => Math.max(0, Math.ceil((exp - Date.now()) / 60000));
+
+  /** Used by the practice calls. Rules are saved even before a checker is chosen, and apply once there is one. */
+  M.tighten = f => { Object.assign(st.elder.rules, f(st.elder.rules)); save(); if (!st.elder.checker) { toast(T('Saved. Now choose a family checker.', 'सहेजा गया। अब परिवार जाँचकर्ता चुनें।')); document.querySelector('[data-go="family"]').click(); return false; } render(); return true; };
 
   /* ---------- view state ---------- */
   let view = { name: 'home' }; // home | pay | hold | decided | invite | approve | sent | notice

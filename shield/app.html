@@ -434,12 +434,22 @@
     <h2><svg><use href="#i-book"/></svg><span data-i="mLearn">Scam Library</span></h2>
     <p data-i="learnSub">The 12 most common scams in India, how they work, and how to stay safe. Tap a card to learn more.</p>
   </div>
+  <div class="card pad cta-row dr-cta">
+    <div><b data-i="drCta">Would a scammer fool you?</b><p class="hint" data-i="drCtaP">Take six practice scam calls. KinShield finds the trick that works on you and guards that spot.</p></div>
+    <button class="btn primary" data-go="drill"><svg><use href="#i-phone"/></svg><span data-i="drCtaB">Start practising</span></button>
+  </div>
   <input id="learnSearch" class="input search" data-ph="searchPh" placeholder="Search: QR, police, job, loan…">
   <div class="lib" id="lib"></div>
   <div class="card pad cta-row">
     <div><b data-i="learnCta">Think you can spot them now?</b><p class="hint" data-i="learnCtaP">Take the 60-second Scam or Safe? quiz.</p></div>
     <button class="btn primary" data-go="quiz"><svg><use href="#i-game"/></svg><span data-i="playQuiz">Play the quiz</span></button>
   </div>
+</section>
+
+<!-- ================= PRACTICE CALLS ================= -->
+<section class="screen" id="s-drill">
+  <div class="screen-head"><h2><svg><use href="#i-phone"/></svg><span id="drT"></span></h2><p id="drS"></p></div>
+  <div id="drill"></div>
 </section>
 
 <!-- ================= IMPACT ================= -->
@@ -543,6 +553,8 @@
 <script src="js/app.js?v=3.2.0"></script>
 <script src="js/features.js?v=3.0.4"></script>
 <script src="js/voice-core.js?v=3.3.0"></script>
+<script src="js/drill-core.js?v=3.3.0"></script>
 <script src="js/mandate.js?v=3.3.0"></script>
+<script src="js/drill.js?v=3.3.0"></script>
 </body>
 </html>
