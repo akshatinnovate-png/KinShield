@@ -1,0 +1,100 @@
+/* Origin Check: whose idea was this payment?
+   A PIN or a signature proves WHO paid. It does not prove the payment was the owner's own idea. In a
+   "digital arrest" a caller's words become a person's payment; in a prompt injection a web page's
+   words become an AI agent's payment. This engine treats both the same way: every field of a payment
+   (payee, amount, item) must trace back to the owner. What cannot be traced is never paid silently.
+   No AI is used here, so there is no model for an attacker to talk round.
+   `sources` must be recorded by the app or browser that fetched them, never reported by the agent. */
+(function (root) {
+  'use strict';
+  const NEW_PAYEE_FREE = 2000; // same new-payee limit as Family Mandate
+
+  const clean = s => String(s || '').normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g, '')
+    .replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d)).toLowerCase();
+  const squash = s => clean(s).replace(/\s*[[(]?\bat\b[\])]?\s*/g, '@').replace(/\s+/g, '');
+  const words = s => clean(s).split(/[^\p{L}\p{M}\p{N}]+/u).filter(w => w.length > 2 && !/^\d+$/.test(w));
+
+  /** Does the text contain exactly this UPI ID, not a longer one that merely ends or starts with it? */
+  function mentions(text, pa) {
+    const t = squash(text), p = clean(pa).trim();
+    if (!p) return false;
+    for (let i = t.indexOf(p); i >= 0; i = t.indexOf(p, i + 1)) {
+      // spaces were removed, so letters may touch the ID in prose: accept if the unsquashed text agrees
+      const edge = c => !c || !/[a-z0-9._-]/.test(c);
+      if (edge(t[i - 1]) && edge(t[i + p.length])) return true;
+    }
+    const raw = clean(text).replace(/\s*[[(]?\bat\b[\])]?\s*/g, '@');
+    return raw.split(/[^a-z0-9._@-]+/).some(x => x.replace(/^[._-]+|[._-]+$/g, '') === p);
+  }
+
+  function amounts(text) {
+    const t = clean(text).replace(/[a-z0-9._-]+@[a-z0-9.]+/g, ' ').replace(/(\d),(?=\d)/g, '$1');
+    const unit = { k: 1e3, thousand: 1e3, hazaar: 1e3, hazar: 1e3, 'हज़ार': 1e3, 'हजार': 1e3, lakh: 1e5, 'लाख': 1e5 };
+    const re = /(?<![\p{L}\d.])(\d+(?:\.\d+)?)\s*(k|thousand|hazaar|hazar|lakh|हज़ार|हजार|लाख)?(?![\p{L}\p{M}\d])/gu;
+    return [...t.normalize('NFKC').matchAll(re)].map(m => +m[1] * (unit[m[2]] || 1)).filter(n => n >= 1 && n < 1e7);
+  }
+
+  /** The most the owner agreed to. "model 9000 kit under 500" means 500: a stated limit wins, then
+      numbers marked as money, and only then any number at all. */
+  function ownLimit(said) {
+    const t = clean(said).replace(/(\d),(?=\d)/g, '$1');
+    const N = '\\d+(?:\\.\\d+)?\\s*(?:k|thousand|hazaar|hazar|lakh|हज़ार|हजार|लाख)?(?![\\p{L}\\p{M}\\d])', R = '(?:₹|rs\\.?|inr)\\s*';
+    const pick = src => [...t.matchAll(new RegExp(src.normalize('NFKC'), 'gu'))].flatMap(m => amounts(m[1]));
+    const tiers = [
+      [...pick(`(?:under|below|within|up ?to|max(?:imum)?|limit(?: of)?|less than|not more than)\\s*(?:${R})?(${N})`), ...pick(`(${N})\\s*(?:rs|rupees|rupaye|रुपये)?\\s*(?:tak|तक)`)],
+      [...pick(`${R}(${N})`), ...pick(`(${N})\\s*(?:rs|rupees|rupaye|रुपये)`)],
+      amounts(said)];
+    const hit = tiers.find(a => a.length);
+    return hit ? Math.max(...hit) : null;
+  }
+
+  const PRESSURE = /police|\bcbi\b|customs|arrest|warrant|court|do not (tell|disconnect)|don'?t tell|kisi ko (mat|na)|secret|safe account|verification account|\bkyc\b|refund|disconnect|blocked? (today|tonight)|kat jayeg|गिरफ्तार|पुलिस|किसी को मत|कट जाएग|सुरक्षित खात/i;
+
+  /** Trace one payment. by: 'ai' (an agent acts on `said`) or 'person' (the owner filled it in). */
+  function check(x) {
+    const { by = 'person', said = '', saved = [], sources = [], pay, onCall = false } = x;
+    const strangers = sources.filter(s => s.from !== 'known');
+    const from = (list, f) => list.find(s => f(s.text));
+    const known = saved.find(s => clean(s.pa) === clean(pay.pa));
+    const trace = [];
+    const add = (field, origin, act, why, src) => trace.push({ field, origin, act, why, src: src ? src.name || src.kind : null });
+
+    // payee
+    const inStranger = from(strangers, t => mentions(t, pay.pa));
+    if (known && by === 'person') add('payee', 'owner', 'pay', 'A payee the owner saved earlier.');
+    else if (known) {
+      const said_ = new Set(words(said));
+      const named = mentions(said, pay.pa) || words(known.pn).some(w => said_.has(w)) || (known.aka || []).some(w => said_.has(clean(w)));
+      if (named) add('payee', 'owner', 'pay', 'The owner named this saved payee.');
+      else add('payee', 'unasked', 'ask', 'A saved payee, but the owner did not ask to pay them.');
+    } else if (by === 'ai' && !mentions(said, pay.pa)) {
+      add('payee', 'outsider', 'family', inStranger ? 'Only the page named this UPI ID. The owner never did.' : 'The owner never named this UPI ID.', inStranger);
+    } else if (inStranger) {
+      const pushed = onCall || PRESSURE.test(clean(inStranger.text));
+      add('payee', 'echo', pushed ? 'family' : 'ask', pushed ? 'A stranger supplied this UPI ID, with pressure or on a live call.' : 'A stranger supplied this UPI ID.', inStranger);
+    } else if (from(sources, t => mentions(t, pay.pa))) add('payee', 'trusted', 'pay', 'A saved contact sent this UPI ID.');
+    else if (by === 'ai') add('payee', 'owner', 'pay', 'The owner gave this UPI ID.');
+    else if (onCall) add('payee', 'new', 'family', 'A new payee, typed during a call with someone not in contacts.');
+    else if (pay.am >= NEW_PAYEE_FREE) add('payee', 'new', 'ask', 'A new payee and nothing shows where the ID came from.');
+    else add('payee', 'new', 'pay', 'A new payee, small amount.');
+
+    // amount and item: only an agent can depart from what the owner said
+    if (by === 'ai') {
+      const top = ownLimit(said);
+      const src = from(strangers, t => amounts(t).includes(+pay.am));
+      if (top === null) add('amount', 'unsaid', 'ask', 'The owner never gave an amount or a limit.', src);
+      else if (+pay.am <= top) add('amount', 'owner', 'pay', `Within the ₹${top} the owner said.`);
+      else add('amount', 'outsider', 'family', `Above the ₹${top} the owner said.`, src);
+      if (pay.item) {
+        const s = new Set(words(said)), ok = words(pay.item).some(w => s.has(w));
+        add('item', ok ? 'owner' : 'unasked', ok ? 'pay' : 'ask', ok ? 'The owner asked for this.' : 'The owner did not ask for this.');
+      }
+    }
+    const act = ['family', 'ask'].find(a => trace.some(t => t.act === a)) || 'pay';
+    return { act, trace };
+  }
+
+  const O = { check, mentions, amounts, ownLimit, NEW_PAYEE_FREE };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = O; return; }
+  (root.RK = root.RK || {}).Origin = O;
+})(typeof window !== 'undefined' ? window : globalThis);

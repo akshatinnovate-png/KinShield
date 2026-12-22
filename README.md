@@ -14,6 +14,15 @@ The costliest scams, "digital arrest" and fake-refund calls, do not hack anyone.
 the phone and talks the victim through every step, including the bank's own "confirm it's you" check.
 A second calm person would stop almost all of them. KinShield makes that second person part of the payment.
 
+## New: Origin Check, "whose idea was this payment?"
+
+In a digital arrest, a criminal's words become a person's payment. In a prompt injection, a criminal's words become an
+AI agent's payment. The PIN or signature is genuine both times. Origin Check traces each payment field back to the owner
+and stops what it cannot trace. Try it: `shield/origin.html`. Measure it: `node shield/tools/origin-bench.cjs`.
+
+On 40 payments we wrote ourselves it stops 21 of 25 attacks and leaves 10 of 15 honest payments untouched. This is a
+development test, not independent proof. It is not yet wired into the app's payment screen or the bank.
+
 ## Three layers, one shield
 
 | Layer | What it does | Where |
@@ -60,6 +69,7 @@ py tasks.py run        # http://localhost:8000
 
 ```powershell
 node --test shield/tests/mandate.test.cjs     # 20 tests: rules, keys, forged and replayed links
+node --test shield/tests/origin.test.cjs      # 29 tests: Origin Check, with known misses pinned
 cd bank; py -m pytest -q                      # 55 tests, including tokens made by the app's JavaScript
 ```
 
