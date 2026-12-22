@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -35,6 +36,14 @@ app.mount("/static", StaticFiles(directory=HERE / "bank" / "static"), name="stat
 SHIELD = (config.SHIELD_DIR / "app.html").is_file()
 if SHIELD:  # KinShield: the citizen app, same origin as the bank so it can hand back family approvals
     app.mount("/shield", StaticFiles(directory=config.SHIELD_DIR, html=True), name="shield")
+CORE = config.SHIELD_DIR.parent / "core"
+if (CORE / "kinshield" / "server.py").is_file():  # the KinShield core service, with its practice endpoints
+    sys.path.insert(0, str(CORE))
+    try:
+        from kinshield.server import create as create_core
+        app.mount("/core", create_core(config.VAR_DIR / "core", lab=True), name="core")
+    except ImportError as e:
+        print(f"KinShield core is switched off: {e}")
 templates = Jinja2Templates(directory=[str(HERE / "bank" / "templates"), str(HERE / "service" / "templates")])
 templates.env.globals.update(probe_pad=probes.pad, MCC_LABELS=MCC_LABELS, FMT=present.js_constants(),
                              ACTOR=present.ACTOR_LABELS, FAMILIES=present.REASON_FAMILIES, KS_HOME="/shield/" if SHIELD else "")

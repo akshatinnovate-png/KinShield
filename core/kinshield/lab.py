@@ -25,7 +25,7 @@ def chase_run(seed: int) -> dict:
     for x in w.transfers:
         t.setdefault(x.dst, x.ts / 60)
     return {"seed": seed, "amount_paise": w.amount, "result": r, "trace_ok": check_trace(run.steps),
-            "steps": [{k: s[k] for k in ("n", "tool", "args", "why", "status", "hash")} for s in run.steps],
+            "steps": [{k: s[k] for k in ("n", "at", "tool", "args", "why", "status", "hash")} for s in run.steps],
             "transfers": [{"src": x.src, "dst": x.dst, "paise": x.paise, "min": round(x.ts / 60, 1)} for x in w.transfers],
             "layer": w.layer, "holds": {a: {"min": round(at, 1), "paise": c, "kept": w.kept.get(a, 0)} for a, (at, c) in w.holds.items()},
             "others": {"first account only": first_only(World(seed))["share"], "same trail, no waiting": by_hand(World(seed), wait=False)["share"]}}
@@ -50,6 +50,22 @@ def story(engine) -> dict:
     out.append({"title": "A caller tells Asha to move ₹1,90,000", "d": call, "family": {"signed_by": ["Rohan", "Meera"], "of": 3, "state": ans["state"], "sig": b64(sig), "key": b64(fam.group_key), "ms": round(ms)}})
     rec = engine.receipt(call["id"])
     return {"payments": out, "receipt": rec, "receipt_ok": verify_receipt(rec, engine.log.key.public), "log_key": b64(engine.log.key.public)}
+
+
+def record(path: str) -> None:
+    """Real runs saved for the public page, which has no server behind it. Seeds are simply 1000 to 1007, not chosen."""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from .engine import Engine
+    from .signer import HybridKey
+    e = Engine(tempfile.mkdtemp(), HybridKey.generate())
+    e.enrol("others", saved=[{"pa": "milk@ybl", "pn": "Milk"}])
+    for i in range(237):
+        e.decide({"owner": "others", "pay": {"pa": "milk@ybl", "paise": 3000 + i}})
+    d = {"recorded_on": time.strftime("%Y-%m-%d"), "chase": [chase_run(n) for n in range(1000, 1008)], "bench": bench(200), "redteam": harden(), "story": story(e)}
+    Path(path).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
 
 def router(s, deps) -> APIRouter:

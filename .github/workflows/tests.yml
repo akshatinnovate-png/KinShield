@@ -23,6 +23,32 @@ jobs:
         with: { python-version: "3.11" }
       - run: pip install -e ".[dev]"
       - run: python -m pytest -q
+  core:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { python: ["3.11", "3.14"] }
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -e ".[server,dev]"
+      - run: python -m pytest -q
+  rag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e "core[dev]" -r rag/aegis-edge/requirements.txt -r rag/aegis-edge/requirements-dev.txt
+      - run: python -m pytest -q tests/test_knowledge.py
+        working-directory: core
+      - run: python -m pytest -q
+        working-directory: rag/aegis-edge
   start-on-windows:
     runs-on: windows-latest
     strategy:

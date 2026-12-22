@@ -45,6 +45,7 @@ class Run:
     tools: dict[str, Tool]
     approve: Callable[[Call], bool] = lambda c: False  # no person present means no
     max_calls: int = 200
+    clock: Callable[[], int] = lambda: 0  # seconds, for the trace
     steps: list[dict] = field(default_factory=list)
     calls: int = 0
 
@@ -76,7 +77,7 @@ class Run:
 
     def _note(self, c: Call, status: str, out: Any) -> None:
         prev = self.steps[-1]["hash"] if self.steps else "0" * 64
-        s = {"n": len(self.steps) + 1, "tool": c.tool, "args": c.args, "why": c.why, "status": status,
+        s = {"n": len(self.steps) + 1, "at": self.clock(), "tool": c.tool, "args": c.args, "why": c.why, "status": status,
              "saw": hashlib.sha256(repr(out).encode()).hexdigest()[:16], "prev": prev}
         self.steps.append(s | {"hash": hashlib.sha256(canon(s)).hexdigest()})
 

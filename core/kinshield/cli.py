@@ -15,6 +15,7 @@ def main(argv=None) -> int:
     s = c.add_parser("ask", help="a sourced safety answer"); s.add_argument("question", nargs="+")
     s = c.add_parser("chase", help="run the chase agent on a synthetic case"); s.add_argument("--seed", type=int, default=1003)
     c.add_parser("redteam", help="attack our own check and choose fixes")
+    s = c.add_parser("record", help="save real runs for the public Lab page"); s.add_argument("file")
     c.add_parser("bench", help="chase agent against simple rules")
     o = a.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -44,6 +45,9 @@ def main(argv=None) -> int:
         for s in run.steps:
             print(f"{s['n']:>3}  {s['tool']:<10} {s['args'].get('account', ''):<8} {s['why']}")
         show(r)
+    elif o.cmd == "record":
+        from .lab import record
+        record(o.file)
     elif o.cmd == "redteam":
         from .agents.redteam import harden
         show(harden())

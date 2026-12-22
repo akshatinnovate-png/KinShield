@@ -181,7 +181,7 @@ def tools(w: World) -> list[Tool]:
 def chase(w: World, approve=lambda c: True, **k) -> tuple[dict, Run, Planner]:
     f = w.transfers[0]
     p = Planner({"id": f.id, "src": f.src, "dst": f.dst, "paise": f.paise, "ts": f.ts}, lambda: w.now, w.bank_delay, **k)
-    run = Run.of(*tools(w), approve=approve)
+    run = Run.of(*tools(w), approve=approve, clock=lambda: int(w.now * 60))
     run.loop(p)
     return w.finish(), run, p
 

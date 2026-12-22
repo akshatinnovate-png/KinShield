@@ -106,7 +106,7 @@ def start(a):
         else:
             sys.exit("KinShield did not start within two minutes. The messages above say why.")
         if a.check:
-            for path in ("", "shield/app.html", "sutradhar/panel", "demo", "login"):
+            for path in ("", "shield/app.html", "sutradhar/panel", "demo", "login", "shield/lab/", "core/.well-known/kinshield.json", "core/lab/chase?seed=1"):
                 with urllib.request.urlopen(url + path, timeout=30) as r:
                     print(r.status, r.url)
             return
