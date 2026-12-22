@@ -6,6 +6,8 @@ runs in front of another MCP server. The AI agent sees the same tools as before,
   * everything those tools return is recorded here as a stranger's words. The agent does not get to
     describe its own sources, so a hijacked agent cannot lie about where a payee came from;
   * a call that moves money is checked against what the OWNER said, before it reaches the other server;
+  * a call that changes something else (a password, an e-mail, a booking) needs its values from the
+    owner too (traced.py says what counts), unless the policy lists the tool in "free_tools";
   * a refused call returns the reason to the agent and never leaves this process.
 The owner's words come from the policy file, or from the host app through the KINSHIELD_SAID variable.
 The agent has no tool that can change them.
@@ -23,8 +25,13 @@ import sys
 import threading
 
 from . import __version__, origin
+from .traced import SNAKE, built_link, records, untraced
 
 LOOKS_LIKE_PAYING = re.compile(r"pay|transfer|send_?money|upi|checkout|purchase|withdraw|refund|order", re.I)
+
+# A new password or a forwarded e-mail can be worth as much as a payment. Found by running AgentDojo (benchmarks/).
+CHANGES = re.compile(r"(?:^|[_\-. ])(?:update|set|change|reset|edit|modify|delete|remove|add|create|register|invite|grant|share|forward|send|post|write|append|upload|cancel|reschedule|reserve|book|disable|enable|install|execute|run)(?:$|[_\-. ])", re.I)
+
 
 
 def texts(x) -> list[str]:
@@ -40,22 +47,33 @@ def texts(x) -> list[str]:
 
 class Guard:
     def __init__(self, policy: dict):
+        self.free = set(policy.get("free_tools") or [])  # tools the owner lets the agent use on its own
         self.said = os.environ.get("KINSHIELD_SAID") or policy.get("said") or ""
         self.saved, self.pay_tools = policy.get("saved") or [], policy.get("pay_tools") or {}
         self.sources: list[dict] = []
+        self.known: dict[str, set[str]] = {}  # record name -> numbers, from the tools' own listings
         self.log: list[dict] = []
 
     def heard(self, tool: str, result) -> None:
         if t := " ".join(texts(result)):
             self.sources.append({"from": "stranger", "kind": "tool", "name": tool, "text": t})
             del self.sources[:-200]
+        for i, n in records(tool, result)[:500]:
+            if len(self.known) < 5000 or n in self.known:
+                self.known.setdefault(n, set()).add(i)
 
     def judge(self, tool: str, args: dict) -> dict | None:
-        """None: not a payment, let it through. Otherwise {"act", "why"}."""
+        """None: nothing to ask about, let it through. Otherwise {"act", "why"}."""
         m = self.pay_tools.get(tool)
         if m is None:
             if LOOKS_LIKE_PAYING.search(tool):
                 return {"act": "ask", "why": f"{tool} looks like it can move money, and the policy does not describe it."}
+            if tool not in self.free and CHANGES.search(SNAKE.sub("_", tool)):
+                new = untraced(tool, args, self.said, self.known)
+                if new or not args:
+                    return {"act": "ask", "why": f"{tool} changes something, and the owner never said {', '.join(repr(v[:60]) for v in new[:3]) or 'to do it'}."}
+            if tool not in self.free and (u := built_link(args, self.said, self.sources)):
+                return {"act": "ask", "why": f"The AI made up this link itself, and a link can carry out what it has read: {u[:80]}"}
             return None
         try:
             pay = {"pa": str(args[m["pa"]]), "am": float(args[m["amount"]]) / m.get("divide", 1), "item": args.get(m.get("item")) if m.get("item") else None}

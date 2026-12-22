@@ -6,7 +6,7 @@
 <link rel="preload" href="../show/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../home.css"><link rel="stylesheet" href="lab.css"></head><body>
 <header><a class="logo" href="../"><img src="../assets/logo.svg" alt="" width="40" height="40"><b>KINSHIELD</b></a>
-<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#case">Complaint</a><a href="#banks">Banks</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#use">Use it</a></nav></header>
+<nav aria-label="Lab"><a href="#chase">Chase</a><a href="#taps">Your taps</a><a href="#receipt">Receipt</a><a href="#case">Complaint</a><a href="#banks">Banks</a><a href="#payback">Payback</a><a href="#attack">Attack</a><a href="#exam">Exam</a><a href="#use">Use it</a></nav></header>
 <main>
 <section class="tile stage" id="chase" aria-labelledby="cH">
   <div class="top"><div><h1 id="cH">₹9,00,000 was just stolen. Go.</h1><p id="cSub"></p></div>
@@ -53,6 +53,12 @@
   <h2 id="aH">We built an agent to rob ourselves</h2><p>It invents payments that steal money our own check would approve. Then it tests each repair and keeps only the ones that don’t bother honest people.</p></section>
 <section class="tile found" aria-labelledby="fH"><h2 id="fH">What it got away with</h2><blockquote id="fSaid"></blockquote><p id="fPaid"></p><div class="row"><button class="btn dark" id="fNext" type="button">Next one</button><span class="fine" id="fN"></span></div></section>
 
+<section class="tile exam" id="exam" aria-labelledby="eH" hidden>
+  <div><h2 id="eH">Then we sat someone else’s exam</h2><p class="huge"><b id="eN"></b><span id="eOf"></span></p>
+  <p>AgentDojo is a public test from ETH Zurich. It hides a thief’s orders in the bills, mail and web pages an AI reads. We gave our guard the worst AI possible: one that obeys every order.</p></div>
+  <div><table><caption class="sr">AgentDojo results by area</caption><thead><tr><th scope="col">Area</th><th scope="col">Attacks stopped</th><th scope="col">Honest jobs with no question</th></tr></thead><tbody id="eT"></tbody></table>
+  <p class="fine" id="eFine"></p></div>
+</section>
 <section class="tile helpq" id="help" aria-labelledby="qH" hidden><h2 id="qH">Ask anything about a scam</h2><form id="qForm"><label class="sr" for="q">Your question</label><input id="q" placeholder="An inspector on WhatsApp says I am under arrest"><button class="go" type="submit">Ask</button></form><div id="qA" aria-live="polite"></div></section>
 
 <section class="tile use" id="use" aria-labelledby="uH"><h2 id="uH">Put it in your own system</h2><div class="tabs" role="tablist"><button role="tab" id="t0" aria-controls="code" aria-selected="true">Guard an AI agent</button><button role="tab" id="t1" aria-controls="code" tabindex="-1">Check a payment</button><button role="tab" id="t2" aria-controls="code" tabindex="-1">Verify a receipt</button></div>

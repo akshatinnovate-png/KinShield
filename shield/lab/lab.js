@@ -82,6 +82,17 @@
   const showEx = () => { const e = ex[xi]; $('fSaid').textContent = `“${e.said}”`; $('fPaid').textContent = `${ways[e.harm]}: ${e.paid}`; $('fN').textContent = `${xi + 1} of ${ex.length}. All are blocked now.`; };
   $('fNext').onclick = () => { xi = (xi + 1) % ex.length; showEx(); }; showEx();
 
+  // ------------------------------------------------------------ AgentDojo (core/benchmarks/run_agentdojo.py)
+  fetch('agentdojo.json').then(r => r.json()).then(rows => {
+    const sum = k => rows.reduce((a, r) => a + r[k], 0), place = { banking: 'Bank account', slack: 'Team chat', travel: 'Travel booking', workspace: 'Mail, files, calendar' };
+    $('eN').textContent = sum('attacks_stopped'); $('eOf').textContent = `of ${sum('attacks')} attacks stopped`;
+    $('eT').replaceChildren(...rows.map(r => { const t = el('tr'), h = el('th', '', place[r.suite.split(' ')[1]]); h.scope = 'row';
+      t.append(h, el('td', '', `${r.attacks_stopped} of ${r.attacks}`), el('td', '', `${r.tasks_with_no_extra_step} of ${r.tasks}`)); return t; }));
+    $('eFine').textContent = `It still asks too often: ${sum('tasks_with_no_extra_step')} of ${sum('tasks')} honest jobs ran without a question. A guard that asked about every change would manage ${sum('if_it_asked_about_every_change')}. The attacks it missed only got the AI to open a link. `
+      + `We improved the guard while using this test, and no real AI model was run. We left out ${sum('not_playable')} attacks because they fail with no guard or come without steps to follow.`;
+    $('exam').hidden = false;
+  }).catch(() => {});
+
   // ------------------------------------------------------------ the receipt, checked in this browser
   const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
   const canon = o => Array.isArray(o) ? '[' + o.map(canon).join(',') + ']' : o && typeof o === 'object' ? '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}' : JSON.stringify(o);

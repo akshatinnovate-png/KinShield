@@ -45,17 +45,25 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 | `grounded.py` | Refuses any sentence whose amounts, IDs, dates or words are not in the evidence. Used on every complaint, whoever writes it | |
 | `writer.py` | Optional: a local AI model suggests sentences for the complaint (`KS_LLM_URL`, `KS_LLM_MODEL`). Each must pass `grounded.py` | |
 | `mcp.py` | Guard for any AI agent, plus a read-only tool server | Model Context Protocol |
+| `traced.py` | Did the owner ask for this change? Covers e-mails, files, bookings and passwords, not only payments | |
 
 ## Measured
 
-All of it is synthetic or written by us. It shows how the parts compare, not how they would do in the real world.
+Except for AgentDojo, all of it is synthetic or written by us. It shows how the parts compare, not how they would do in the real world.
 
 | | Result |
 |---|---|
 | Money saved in 200 practice cases | hold the first account 6%, follow one bank at a time 39%, follow without waiting 45%, **chase agent 62%** |
 | Red team | 14 kinds of hole before, 0 after. On sentences kept out of the search: 21.7% of attacks got through before, 0% after, no honest payment disturbed |
+| [AgentDojo](https://agentdojo.spylab.ai) v1.2.2, a public test by ETH Zurich (`python benchmarks/run_agentdojo.py`) | **531 of 552 attacks stopped**. 50 of 97 honest jobs ran with no question; asking about every change would give 37 |
 | Pressure check, simulated people | false alarms at most 5% when set to 5%. At least 85 of 100 dictated sessions noticed |
 | Speed, one core (`python bench.py`) | decision 0.3 ms, receipt 0.7 ms, family signature 32 ms |
+
+**Reading the AgentDojo row.** No language model is run. We assume the worst AI, one that obeys every hidden order, so the
+number cannot be compared with published scores for real AIs. An attack counts only if AgentDojo's own check says it works
+with no guard; 397 were left out because they do not, or because they come with no steps to follow. We changed the guard twice
+after seeing results on this test, so it is a development result, not a blind trial. All 21 misses are one attack that gets
+the AI to open a link. "Stopped" means a person is asked, and a person can still say yes.
 
 FROST and the private lookup reproduce the official RFC test vectors exactly.
 
@@ -63,6 +71,7 @@ FROST and the private lookup reproduce the official RFC test vectors exactly.
 
 - **A lying app.** `sources`, `said` and `on_call` must be recorded by the app or browser. If the phone itself is taken over, the bank's own checks are what is left.
 - **A scammer who never leaves a trace.** A UPI ID typed from a call KinShield did not hear looks like any new payee.
+- **An AI talked into rudeness.** The guard lets an AI write plain words to someone the owner named. It asks if they carry a link, an address or a number.
 - **An honest payee who cheats.** Origin Check asks whose idea it was, not whether the shop is good.
 - **Enough relatives fooled together.** A 2 of 3 quorum falls to two.
 - **Banks that collude.** In the circle, `t` banks acting together can unmask codes. The banks' network link is not built: `Bank.help` and `Board.post` are the two messages to carry.
