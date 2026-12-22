@@ -24,7 +24,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, claim, grounded, oprf
+from . import __version__, claim, grounded, oprf, writer
 from .agents.case import prepare
 from .codec import b64, canon, unb64
 from .curve import enc_scalar, scalar
@@ -307,7 +307,7 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
 
     @app.post("/v1/cases", dependencies=auth, tags=["proof"], summary="A complaint where every sentence cites its evidence")
     def cases(c: CaseReq) -> dict:
-        return prepare(s.engine, c.decisions, c.words, now=time.time(), knowledge=s.knowledge(), scam=lambda pa: pa in s.scam_ids)
+        return prepare(s.engine, c.decisions, c.words, now=time.time(), knowledge=s.knowledge(), scam=lambda pa: pa in s.scam_ids, writer=writer.from_env())
 
     @app.post("/v1/grounded", dependencies=auth, tags=["proof"], summary="May this sentence be said, given this evidence?")
     def is_grounded(x: Line) -> dict:

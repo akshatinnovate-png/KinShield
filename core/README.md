@@ -43,6 +43,7 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 | `knowledge.py` | Quoted, sourced answers | [AegisEdge](../rag/README.md), our offline hybrid RAG |
 | `agents/` | Runtime with budgets and approvals, chase agent, case agent, red-team agent | |
 | `grounded.py` | Refuses any sentence whose amounts, IDs, dates or words are not in the evidence. Used on every complaint, whoever writes it | |
+| `writer.py` | Optional: a local AI model suggests sentences for the complaint (`KS_LLM_URL`, `KS_LLM_MODEL`). Each must pass `grounded.py` | |
 | `mcp.py` | Guard for any AI agent, plus a read-only tool server | Model Context Protocol |
 
 ## Measured
