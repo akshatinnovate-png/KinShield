@@ -506,6 +506,13 @@
       toast(L() === 'hi' ? 'हिंदी में लाइव सुनने के लिए Chrome खुल रहा है…' : 'Opening Chrome for live Hindi listening…', 4000);
       DESKTOP.openExternal(document.querySelector('meta[name="rk-public"]').content + '#call'); return;
     }
+    // prefer the browser's own on-device listening; otherwise say where the sound goes, once
+    let local = false;
+    if (!ANDROID && !DESKTOP && SR.available) try { const o = { langs: [lang], processLocally: true }, a = await SR.available(o); local = a === 'available'; if (a === 'downloadable' && SR.install) SR.install(o).catch(() => { }); } catch (e) { }
+    if (!local && !DESKTOP && !set.micOk) {
+      if (!confirm(L() === 'hi' ? 'कॉल सुनने के लिए आपका फ़ोन आवाज़ को अपनी बोली सेवा को भेज सकता है (Chrome और Android में Google)। किनशील्ड इसे नहीं रखता। आगे बढ़ें?' : 'To hear the call, your phone may send the sound to its speech service (Google, on Chrome and Android). KinShield doesn’t keep it. Go on?')) return;
+      set.micOk = true; saveSet();
+    }
     resetCall(L() === 'hi' ? 'लाइव कॉल' : 'Live call', lang === 'hi-IN' ? 'हिंदी' : 'English');
     call.mode = 'live'; call.extLevel = 0; interimB = null;
     if (!ANDROID) { // Android's recogniser needs the mic to itself; elsewhere also draw the live waveform
@@ -520,7 +527,7 @@
       if (!ok) { toast(L() === 'hi' ? 'इस कंप्यूटर पर वाक् पहचान नहीं मिली' : 'Speech recognition is not available on this PC', 4000); endCall(false); return; }
       call.rec = { stop: () => DESKTOP.stopListening() };
     } else {
-      const rec = new SR(); call.rec = rec;
+      const rec = new SR(); call.rec = rec; if (local) rec.processLocally = true;
       rec.lang = lang; rec.continuous = true; rec.interimResults = true;
       rec.onresult = ev => {
         let interim = '';

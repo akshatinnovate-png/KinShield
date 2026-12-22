@@ -13,7 +13,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/fonts/anek.css">
-<link rel="stylesheet" href="css/rakshak.css?v=3.0.4">
+<link rel="stylesheet" href="css/rakshak.css?v=3.0.5">
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
@@ -215,6 +215,7 @@
         <li class="web-only"><a class="tlink" href="./" data-i="hubF">KinShield home</a></li>
         <li><button class="tlink" data-go="family" data-i="fmFoot">Family Mandate</button></li>
         <li><button class="tlink" data-go="log" data-i="mLog">Family & history</button></li>
+        <li><button class="tlink" data-go="trust" data-i="trF">Your data, and proof</button></li>
         <li><button class="tlink" data-go="impact" data-i="mImpact">Our SDG impact</button></li>
         <li><button class="tlink" id="installBtn" data-i="mInstall">Install the app</button></li>
         <li><a class="tlink" href="https://github.com/saharshkumar7/Rakshak-v2/releases/latest" target="_blank" rel="noopener" data-i="dlApps">Earlier Rakshak apps for Windows and Android</a></li>
@@ -372,13 +373,19 @@
       <label class="toggle"><input type="checkbox" id="setSpeak" checked><i></i><span data-i="setSpeak">Read every verdict aloud</span></label>
       <label class="toggle"><input type="checkbox" id="setSlow"><i></i><span data-i="setSlow">Slow, clear voice</span></label>
       <label class="toggle"><input type="checkbox" id="setLite"><i></i><span data-i="setLite">Lite graphics (older phones)</span></label>
-      <button class="btn ghost sm" id="clearLog" data-i="clearLog">Clear history</button>
+      <div class="row gap wrap"><button class="btn ghost sm" id="clearLog" data-i="clearLog">Clear history</button><button class="btn ghost sm" data-go="trust" data-i="trF">Your data, and proof</button></div>
     </div>
     <div class="glass pad">
       <div class="panel-title"><span data-i="history">Recent checks</span></div>
       <div class="timeline" id="timeline"></div>
     </div>
   </div>
+</section>
+<!-- ================= TRUST ================= -->
+<section class="screen" id="s-trust">
+  <div class="screen-head"><h2><svg><use href="#i-lock"/></svg><span data-i="trT">Don’t trust us. Check.</span></h2>
+    <p data-i="trP">Test our claims on your own phone.</p></div>
+  <div class="fm-grid" id="trustBox"></div>
 </section>
 <!-- ================= SOS ================= -->
 <section class="screen" id="s-sos">
@@ -509,7 +516,7 @@
 <nav class="dock" id="dock">
   <button class="nav-btn" data-go="home"><svg><use href="#i-home"/></svg><span data-i="nHome">Home</span></button>
   <button class="nav-btn" data-go="call"><svg><use href="#i-phone"/></svg><span data-i="dCall">Call</span></button>
-  <button class="nav-btn big" data-go="scan"><svg><use href="#i-scan"/></svg></button>
+  <button class="nav-btn big" data-go="scan" aria-label="Scan"><svg><use href="#i-scan"/></svg></button>
   <button class="nav-btn" data-go="check"><svg><use href="#i-msg"/></svg><span data-i="nCheck">Check</span></button>
   <button class="nav-btn sos" data-go="sos"><svg><use href="#i-sos"/></svg><span data-i="nSos">SOS</span></button>
 </nav>
@@ -556,6 +563,7 @@
 <script src="js/voice-core.js?v=3.3.0"></script>
 <script src="js/drill-core.js?v=3.3.0"></script>
 <script src="js/mandate.js?v=3.3.0"></script>
+<script src="js/trust.js"></script>
 <script src="js/drill.js?v=3.3.0"></script>
 </body>
 </html>

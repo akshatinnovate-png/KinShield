@@ -1,0 +1,33 @@
+# What a skeptical customer asks
+
+Each doubt was tested, not argued. "Fixed" means there is a test for it in the repository.
+
+## Fixed
+
+| Doubt | What we found | Now |
+|---|---|---|
+| Does it catch real scams? | On scam texts reported in India it called 31% safe | 15.6%, on messages it was never tuned on. `shield/tools/measure.mjs` |
+| Does it cry wolf? | It called a real HDFC link dangerous and flagged cab PINs | 4.7% of real bank alerts and 0.4% of ordinary texts get a warning |
+| What if the scam is in Tamil? | It said "safe" because it couldn't read it | It says it can't read it, and catches common scam words in ten more languages |
+| Does "safe" mean safe? | It overclaimed | It says "nothing found", and that it can miss some |
+| Does it work without internet? | Photo reading, QR reading and fonts came from other websites | All in our own folder. Tested with the network off |
+| Can it leak my messages? | Nothing stopped a bug from doing it | The browser refuses every outside connection. Try it: app → Your data, and proof |
+| Can a scammer talk me into switching it off? | Yes, in one tap | Weakening waits up to 24 hours and family is told. Moving the phone's clock doesn't help |
+| "Send ₹1 first to verify"? | That made the scammer a known payee | A payee is known only after a day |
+| Can they split the payment? | Yes | Small payments add up over a day |
+| What if my checker's phone is stolen? | Anyone holding it could approve | The checker can require fingerprint, face or phone PIN |
+| What if nobody answers? | The payment was stuck | It can go after 2 hours, or 24 if it looks like a scam |
+| Can a relative trap me? | They could refuse forever | They can slow you leaving to a week, never stop it |
+| Can I see and delete what it keeps? | Only the history | All of it, on one screen |
+
+## Still open
+
+- It misses about 1 scam text in 6.
+- It can't stop a payment made in another app. Only a bank that uses KinShield can.
+- Clearing the browser's data removes the family protection on that phone.
+- Listening to a call may send sound to the phone's speech service.
+- It hasn't been tried on many real phones, or by elderly people.
+- No native reader has checked the words in the ten extra languages, and a Hindi reader should check the Hindi.
+- No outside expert has checked the security.
+- The site shares its web address (`github.io`) with the owner's other GitHub sites, which could read its data. A real launch needs its own address.
+- Anyone can copy the site and call it KinShield. A real launch needs its own address and an app-store listing.
