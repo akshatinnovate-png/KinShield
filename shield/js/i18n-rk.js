@@ -26,8 +26,8 @@ RK.HI = {
 
 RK.S = {
   en: {
-    safe: 'SAFE', careful: 'CAREFUL', danger: 'DANGER', riskScore: 'RISK', health: 'HEALTH',
-    safeHead: 'No scam signs found', safeSub: 'Nothing in this looks like a known scam trick. Still: never share your OTP or UPI PIN with anyone.',
+    safe: 'SAFE', clear: 'NOTHING FOUND', unreadHead: "KinShield can't read {l} yet", unreadSub: 'So it can’t tell you if this is a scam. If it asks for money, a code or a tap on a link, call the person on a number you already have.', unreadPart: 'KinShield only knows some {l} words, so there may be more here than it found.', careful: 'CAREFUL', danger: 'DANGER', riskScore: 'RISK', health: 'HEALTH',
+    safeHead: 'No scam signs found', safeSub: 'This doesn’t match the scam tricks KinShield knows, but it can miss some. If it asks for money or a code, call the person on a number you already have.',
     otpHead: 'This is a real OTP message', otpSub: 'It is information for you. Never read this code out to anyone, even if they say they are from your bank.',
     carefulSub: 'Some warning signs. Check with the official app, or call the number printed on your card, before you do anything.',
     dangerSub: 'This matches known scam patterns. Do not pay, click, or share any code.',
@@ -56,8 +56,8 @@ RK.S = {
     kMsg: 'message', kCall: 'call', kQR: 'QR code', kLabel: 'product', clearConfirm: 'Clear all history?'
   },
   hi: {
-    safe: 'सुरक्षित', careful: 'सावधान', danger: 'ख़तरा', riskScore: 'ख़तरा', health: 'सेहत',
-    safeHead: 'ठगी के संकेत नहीं मिले', safeSub: 'इसमें कोई जानी-पहचानी ठगी की चाल नहीं दिखी। फिर भी, अपना OTP या UPI PIN कभी किसी को न बताएँ।',
+    safe: 'सुरक्षित', clear: 'कुछ नहीं मिला', unreadHead: 'किनशील्ड अभी {l} नहीं पढ़ सकता', unreadSub: 'इसलिए यह नहीं बता सकता कि यह ठगी है या नहीं। अगर इसमें पैसे, कोड या लिंक दबाने की बात है, तो उस व्यक्ति को अपने पास पहले से मौजूद नंबर पर फ़ोन करें।', unreadPart: 'किनशील्ड {l} के कुछ ही शब्द जानता है, इसलिए इसमें और भी कुछ हो सकता है।', careful: 'सावधान', danger: 'ख़तरा', riskScore: 'ख़तरा', health: 'सेहत',
+    safeHead: 'ठगी के संकेत नहीं मिले', safeSub: 'इसमें कोई जानी-पहचानी चाल नहीं दिखी, पर किनशील्ड कुछ ठगी चूक भी सकता है। अगर पैसे या कोड माँगे जाएँ, तो उस व्यक्ति को पहले से मौजूद नंबर पर फ़ोन करें।',
     otpHead: 'यह असली OTP मैसेज है', otpSub: 'यह सिर्फ़ आपके लिए है। यह कोड किसी को न बताएँ, चाहे वह ख़ुद को बैंक वाला कहे।',
     carefulSub: 'कुछ चेतावनी संकेत हैं। कुछ भी करने से पहले आधिकारिक ऐप या कार्ड पर छपे नंबर से जाँचें।',
     dangerSub: 'यह जानी-पहचानी ठगी जैसा है। पैसे न दें, लिंक न खोलें, कोई कोड न बताएँ।',

@@ -28,6 +28,21 @@ On 40 payments we wrote ourselves it stops 21 of 25 attacks and leaves 10 of 15 
 development test, not independent proof. Since December 2026 it also runs inside the bank: the phone checks the payee
 against messages and calls it has already heard and sends the bank **only the verdict**, which can make the bank more careful and never less.
 
+**How often is the message checker wrong?** We scored it on messages other people collected, using the half we never tuned on:
+
+| Messages | How many | Nothing found | Careful | Danger |
+|---|---|---|---|---|
+| Scam texts reported in India | 982 | 15.6% (missed) | 16.0% | 68.4% |
+| Ordinary texts | 2,214 | 99.6% | 0.4% | 0% |
+| Real bank alerts | 234 | 95.3% | 4.3% | 0.4% |
+
+So it still misses about 1 scam text in 6, and it says so on screen instead of saying "safe". Some of the reported texts are garbled or
+were ordinary messages reported by mistake; we left them in. The bank alerts are examples from another app's tests. Repeat it with
+`node shield/tools/measure.mjs`. Scam texts: Agarwal et al., *Fishing for Smishing*, IMC 2025 (CC BY 4.0). Ordinary texts: UCI SMS Spam Collection.
+
+It fully reads English, Hindi and Hinglish. In Tamil, Bengali, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and Urdu it only
+recognises common scam words, and says it couldn't read the rest. No native reader has checked those word lists yet.
+
 ## New: is it really them, or a copied voice?
 
 AI can now copy a grandson's voice. It can't copy his phone. Two paired phones turn a shared secret into three pictures that
@@ -63,7 +78,7 @@ Rakshak and Sutradhar are the two projects KinShield grew from. The screens now 
 
 | Layer | What it does | Where |
 |---|---|---|
-| **Rakshak** (the person) | Checks calls, messages, links and QR codes on the phone, out loud, in Hindi and English. Nothing leaves the phone. | [`shield/`](shield) |
+| **Rakshak** (the person) | Checks messages, links, photos and QR codes on the phone, out loud, in Hindi and English. Live call listening uses the browser's own speech service, which in Chrome normally sends the sound to Google. | [`shield/`](shield) |
 | **Family Mandate** (the thread) | Risky payments wait until a family member approves **on their own phone**. Every approval is signed with a key that never leaves that phone, is bound to one exact payment, expires in 30 minutes and works once. Travels over WhatsApp: no server. | [`shield/js/mandate-core.js`](shield/js/mandate-core.js) |
 | **Sutradhar** (the bank) | Scores every payment (person, bot or AI agent) for who is acting, whether they were allowed and whether it is what the customer meant, then allows, steps up, holds or blocks. With a family linked, **the bank itself checks the family's signature** before releasing a held payment, so payments made outside the app are covered too. | [`bank/`](bank) |
 

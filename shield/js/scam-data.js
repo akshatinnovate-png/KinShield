@@ -71,7 +71,7 @@ RK.PATTERNS = [
   // ---------- authority ----------
   ['authority', 5.0, "digital(?:ly)?\\s*arrest|डिजिटल\\s*अरेस्ट|डिजिटल\\s*गिरफ़?्तारी"],
   ['authority', 2.6, "\\b(?:cbi|c\\.b\\.i\\.?|enforcement directorate|narcotics|ncb|customs (?:department|officer|office)|crime branch|cyber ?(?:cell|crime) (?:officer|department|police|branch)|(?:mumbai|delhi|bangalore|bengaluru|hyderabad) police|police (?:officer|station|inspector|headquarters)|income ?tax (?:department|officer)|trai\\b|rbi officer|supreme court|high court|court notice|interpol)"],
-  ['authority', 3.6, "arrest warrant|warrant (?:has been|is|was) issued|you (?:will|are going to|shall) be arrested|(?:a )?case (?:has been |is )?(?:registered|filed) against you|fir (?:has been |is )?(?:filed|registered|lodged)|money laundering|(?:drugs?|mdma|narcotics) (?:were|was|have been|has been) found|illegal (?:items|parcel|drugs|documents)|(?:aadhaar|aadhar|pan)(?: card)? (?:is|was|has been) (?:used|linked|misused|involved)"],
+  ['authority', 3.6, "arrest warrant|warrant (?:has been|is|was) issued|you (?:will|are going to|shall) be arrested|(?:a )?case (?:has been |is )?(?:registered|filed) against you|fir (?:has been |is )?(?:filed|registered|lodged)|money laundering|(?:drugs?|mdma|narcotics) (?:were|was|have been|has been) found|illegal (?:items|parcel|drugs|documents)|(?:aadhaar|aadhar|pan)(?: card)? (?:is|was|has been) (?:used|linked|misused|involved)\\b(?! (?:for|in) e-?kyc)"],
   ['authority', 1.6, "\\bi am (?:in|from) the (?:army|military|air force|navy)|\\b(?:army|cisf|crpf|bsf) (?:officer|jawan|man|person)\\b"],
   ['authority', 1.2, "\\b(?:fedex|dhl|blue ?dart|courier)\\b[^.?!\\n]{0,40}\\bparcel\\b|\\bparcel\\b[^.?!\\n]{0,40}(?:seized|held|customs|illegal)"],
   ['authority', 3.2, "गिरफ़्तार|गिरफ्तार|giraf?taa?r|arrest kar (?:liya|lenge|denge)|वारंट|सीबीआई|मनी\\s*लॉन्ड्रिंग|केस\\s*दर्ज|ड्रग्स\\s*(?:मिले|मिला)|पुलिस\\s*(?:स्टेशन|अधिकारी|से\\s*बोल)"],
@@ -82,7 +82,7 @@ RK.PATTERNS = [
   ['secrecy', 3.6, "किसी\\s*(?:को|से)\\s*(?:भी\\s*)?(?:मत|ना|न)\\s*(?:बताना|बताएं|बताइए|बताएँ|कहना)|kisi (?:ko|se) (?:bhi )?(?:mat|na) (?:batana|bataye|bataiye|bataana|kehna)|(?:फ़ोन|फोन|कॉल)\\s*(?:मत|ना)\\s*(?:काटना|काटें|काटिए)|(?:phone|call) (?:mat|na) (?:katna|kaatna|kaatiye|katiye)|कैमरा\\s*(?:चालू|ऑन)\\s*(?:रखें|रखो|रखिए)"],
 
   // ---------- money ----------
-  ['money', 2.6, "\\b(?:transfer|send|deposit|pay|remit)\\b[^.?!\\n]{0,40}(?:money|amount|funds|rs\\.?|₹|inr|rupees|lakh|\\d{4,}|upi|this (?:number|account))", true],
+  ['money', 2.6, "\\b(?:transfer|send|deposit|pay|remit)\\b[^.?!\\n]{0,40}(?:money\\b|amount\\b|funds\\b|\\brs\\b\\.?|₹|\\binr\\b|rupees|lakh|\\d{4,}|\\bupi\\b|this (?:number|account))", true],
   ['money', 2.6, "\\b(?:verification|security|processing|registration|refundable|clearance|release|delivery|customs|tax|gst|activation|insurance) (?:fee|fees|amount|deposit|charges?)\\b"],
   ['money', 2.4, "\\b(?:need|want|send me) (?:₹|rs\\.? ?|inr ?)[\\d,]{3,}|need (?:money|cash|funds) urgently"],
   ['money', 4.2, "safe (?:rbi |government |secure )?account|rbi (?:safe|secure|verification)? ?account|government (?:safe |escrow )?account|escrow account|(?:secret|special) (?:supervision|verification) account"],
@@ -96,7 +96,7 @@ RK.PATTERNS = [
 
   ['credentials', 3.0, "(?<=(?:otp|code|money|₹|rs\\.?|amount|payment|upi)[^.?!\\n]{0,40})(?:sent|came|went|transferred)[^.?!\\n]{0,40}(?:by|in) mistake"],
   ['money', 3.0, "(?:sent|transferred|paid|credited)[^.?!\\n]{0,30}(?:₹|rs\\.?|money|amount|\\d{3,})[^.?!\\n]{0,30}(?:by|in) mistake"],
-  ['authority', 1.0, "\b(?:customer (?:care|support|service)|helpdesk|help desk|support team)\b"],
+  ['authority', 1.0, "\\b(?:customer (?:care|support|service)|helpdesk|help desk|support team)\\b"],
   ['account', 1.5, "process (?:your |the )?refund|refund (?:is |has been )?(?:pending|ready|initiated|approved)"],
 
   // ---------- remote access ----------
@@ -139,11 +139,12 @@ RK.NEGATION = /(?:\bnever|\bnot|\bdon'?t|\bdo not|\bno one should|\bkabhi(?: bhi
 
 /* Brands that scammers copy, with their real domains */
 RK.BRANDS = {
+  shortlinks: ['kotk.in', 'sihub.in', 'hdfcbk.io'], // used in real bank alerts
   sbi: ['sbi.co.in', 'onlinesbi.sbi', 'sbi.com', 'onlinesbi.com', 'sbicard.com', 'yonobusiness.sbi', 'sbi'],
   hdfc: ['hdfcbank.com', 'hdfc.com', 'hdfcbank.net'],
   icici: ['icicibank.com', 'icici.com', 'icicidirect.com'],
   axis: ['axisbank.com'], kotak: ['kotak.com'], pnb: ['pnbindia.in'], canara: ['canarabank.com'],
-  paytm: ['paytm.com', 'paytm.in', 'paytmbank.com'], phonepe: ['phonepe.com'], bhim: ['bhimupi.org.in'],
+  paytm: ['paytm.com', 'paytm.in', 'paytmbank.com'], phonepe: ['phonepe.com', 'phone.pe'], federalbank: ['federalbank.co.in'], indusind: ['indusind.com'], idfc: ['idfcfirstbank.com'], bankofbaroda: ['bankofbaroda.in'], unionbank: ['unionbankofindia.co.in'], bses: ['bsesdelhi.com'], mahadiscom: ['mahadiscom.in'], bhim: ['bhimupi.org.in'],
   amazon: ['amazon.in', 'amazon.com', 'amzn.in', 'amzn.to'], flipkart: ['flipkart.com', 'fkrt.it'],
   incometax: ['incometax.gov.in'], aadhaar: ['uidai.gov.in'], uidai: ['uidai.gov.in'],
   indiapost: ['indiapost.gov.in'], npci: ['npci.org.in'], irctc: ['irctc.co.in'], epfo: ['epfindia.gov.in'],

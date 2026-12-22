@@ -127,14 +127,14 @@
       <circle class="g-glow" cx="150" cy="150" r="90"/>
       <circle class="g-track" cx="150" cy="150" r="${R}" stroke-dasharray="${arc} ${C}" transform="rotate(135 150 150)"/>
       <circle class="g-ticks" cx="150" cy="150" r="${R - 22}" stroke-dasharray="1 7.9" transform="rotate(135 150 150)" style="stroke-dasharray:1 ${(2 * Math.PI * (R - 22) * 0.75 / 40 - 1).toFixed(2)};"/>
-      <circle class="g-arc" cx="150" cy="150" r="${R}" stroke="url(#${GRAD[level]})" stroke-dasharray="${arc} ${C}" stroke-dashoffset="${arc}" data-to="${arc * (1 - value / 100)}" transform="rotate(135 150 150)"/>
-    </svg><div class="g-num"><b class="mono" data-g="${value}">0</b><span>${esc(label)}</span></div></div>`;
+      <circle class="g-arc" cx="150" cy="150" r="${R}" stroke="url(#${GRAD[level]})" stroke-dasharray="${arc} ${C}" stroke-dashoffset="${arc}" data-to="${arc * (1 - (value || 0) / 100)}" transform="rotate(135 150 150)"/>
+    </svg><div class="g-num"><b class="mono"${value == null ? '>?' : ` data-g="${value}">0`}</b><span>${esc(label)}</span></div></div>`;
   }
   function animateGauge(root) {
     const a = root.querySelector('.g-arc'), n = root.querySelector('[data-g]');
     if (!a) return;
     requestAnimationFrame(() => requestAnimationFrame(() => { a.style.strokeDashoffset = a.dataset.to; }));
-    FX.count(n, +n.dataset.g, 1500);
+    if (n) FX.count(n, +n.dataset.g, 1500);
   }
 
   /* ================= highlight ================= */
@@ -168,6 +168,7 @@
     if (r.kind === 'label') return r.title;
     if (r.kind === 'upi') return 'UPI · ' + (r.upi.pn || r.upi.pa);
     if (r.level === 'safe') return r.otpInfo ? S('otpHead') : S('safeHead');
+    if (r.unread && r.score < 28) return S('unreadHead', { l: L() === 'hi' ? r.unread.hi : r.unread.name });
     return tl(RK.TACTICS[r.top] && RK.TACTICS[r.top].head) || S('careful');
   }
 
@@ -178,12 +179,13 @@
     const title = resultTitle(r);
     let sub = isLabel ? r.sub : lv === 'safe' ? (r.otpInfo ? S('otpSub') : r.kind === 'upi' ? S('upiSafeSub') : S('safeSub')) : lv === 'careful' ? S('carefulSub') : S('dangerSub');
     if (r.kind === 'upi' && lv === 'safe') sub = S('upiSafeSub');
+    if (r.unread) sub = r.score < 28 ? S('unreadSub') : sub + ' ' + S('unreadPart', { l: L() === 'hi' ? r.unread.hi : r.unread.name });
     const gLabel = isLabel && r.gaugeLabel ? r.gaugeLabel : S('riskScore');
     const lvIco = ic(lv === 'danger' ? 'xcircle' : lv === 'careful' ? 'alert' : 'checkcircle');
     let html = `<div class="glass verdict" data-spot>
-      ${gaugeSVG(isLabel ? r.gaugeValue : r.score, lv, gLabel)}
+      ${gaugeSVG(isLabel ? r.gaugeValue : r.unread && !r.tactics.length ? null : r.score, lv, gLabel)}
       <div class="v-copy">
-        <span class="v-level">${lvIco} ${esc(S(lv))}</span>
+        <span class="v-level">${lvIco} ${esc(S(lv === 'safe' && !isLabel ? 'clear' : lv))}</span>
         <h2 class="v-title" id="vTitle"></h2>
         <p class="v-sub">${esc(sub)}</p>
         <div class="v-actions">
@@ -201,7 +203,7 @@
         const T = RK.TACTICS[t.id];
         html += `<div class="flag" style="--c:${T.color};animation-delay:${0.25 + i * 0.12}s"><div class="fi">${ic(T.icon)}</div><div><b>${esc(T[L()] || T.en)}</b><p>${esc(tl(T.why))}</p>${t.hits.length ? `<div class="said">${t.hits.map(h => `<span>“${esc(h)}”</span>`).join('')}</div>` : ''}</div></div>`;
       });
-      if (!r.tactics.length) html += `<p class="hint">✓ ${esc(S('todoSafe')[0])}</p>`;
+      if (!r.tactics.length) html += `<p class="hint">${r.unread ? esc(S('unreadSub')) : '✓ ' + esc(S('todoSafe')[0])}</p>`;
       html += `</div>`;
       // x-ray
       if (r.kind === 'upi') {
@@ -253,7 +255,8 @@
   function speechFor(r) {
     if (r.kind === 'label') return r.speech;
     const hi = L() === 'hi';
-    const lvw = S(r.level);
+    const lvw = S(r.level === 'safe' ? 'clear' : r.level);
+    if (r.unread && !r.tactics.length) return resultTitle(r) + '. ' + S('unreadSub');
     if (r.level === 'safe') return lvw + '. ' + (r.otpInfo ? S('otpSub') : r.kind === 'upi' ? S('upiSafeSub') : S('safeSub'));
     const head = tl(RK.TACTICS[r.top].head);
     const names = r.tactics.slice(0, 3).map(t => tacName(t.id)).join(', ');
@@ -603,11 +606,11 @@
     const r = sr.score >= 28 || !labelish ? sr : labelResult(lr);
     liveRes = r;
     const lv = r.level, score = r.kind === 'label' ? r.gaugeValue : r.score;
-    const title = r.kind === 'label' ? r.title : r.level === 'safe' ? (hi() ? 'ठगी के संकेत नहीं' : 'No scam signs') : tl(RK.TACTICS[r.top].head);
+    const title = r.kind === 'label' ? r.title : r.level === 'safe' ? (hi() ? 'ठगी के संकेत नहीं' : 'No scam signs') : resultTitle(r);
     const chips = (r.tactics || []).slice(0, 3).map(t => `<span>${ic(RK.TACTICS[t.id].icon)} ${esc(tacName(t.id))}</span>`).join('');
     const prev = hud.dataset.lv; hud.dataset.lv = lv;
     hud.className = 'live-hud ' + lv;
-    hud.innerHTML = `<div class="lh-top"><span class="lh-dot"></span>${hi() ? 'लाइव' : 'LIVE'} · <b>${esc(S(lv))}</b><em class="mono">${score}</em></div><b class="lh-title">${esc(title)}</b>${chips ? `<div class="lh-chips">${chips}</div>` : ''}<button class="btn sm light" id="lhOpen">${hi() ? 'पूरी रिपोर्ट' : 'Full report'} →</button>`;
+    hud.innerHTML = `<div class="lh-top"><span class="lh-dot"></span>${hi() ? 'लाइव' : 'LIVE'} · <b>${esc(S(lv === 'safe' && r.kind !== 'label' ? 'clear' : lv))}</b><em class="mono">${score}</em></div><b class="lh-title">${esc(title)}</b>${chips ? `<div class="lh-chips">${chips}</div>` : ''}<button class="btn sm light" id="lhOpen">${hi() ? 'पूरी रिपोर्ट' : 'Full report'} →</button>`;
     $('#lhOpen').onclick = () => { if (liveRes) { stopCam(); showResult(liveRes); } };
     FX.setMood(lv === 'safe' ? 'calm' : lv);
     if (prev !== lv) { FX.sfx(lv === 'danger' ? 'flag' : 'tick'); if (lv === 'danger') { navigator.vibrate && navigator.vibrate(200); } }

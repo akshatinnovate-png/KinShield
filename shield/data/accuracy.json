@@ -1,0 +1,23 @@
+{
+ "measured": "2026-12-22",
+ "held": {
+  "scams reported in India": {
+   "n": 982,
+   "safe": 153,
+   "careful": 157,
+   "danger": 672
+  },
+  "ordinary texts": {
+   "n": 2214,
+   "safe": 2205,
+   "careful": 9,
+   "danger": 0
+  },
+  "real bank alerts": {
+   "n": 234,
+   "safe": 223,
+   "careful": 10,
+   "danger": 1
+  }
+ }
+}

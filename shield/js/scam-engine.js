@@ -39,6 +39,7 @@
     const out = []; let m; URL_RE.lastIndex = 0;
     while ((m = URL_RE.exec(text))) {
       if (m.index > 0 && /[@\w]/.test(text[m.index - 1])) continue; // e-mail addresses / mid-word
+      if (!/^https?:/i.test(m[0]) && /^[\w.-]*@/.test(text.slice(m.index + m[0].length))) continue; // the front half of a UPI ID or e-mail
       const raw = m[0].replace(/[),.;:!?'"\]]+$/, '');
       if (!/[a-z]/i.test(raw.split(/[\/?#]/)[0].replace(/^https?:\/\//i, ''))) continue;
       out.push({ raw, s: m.index, e: m.index + raw.length });
@@ -53,7 +54,7 @@
     try { url = new URL(hasScheme ? u : 'http://' + u); } catch (e) { return null; }
     const host = url.hostname.toLowerCase().replace(/^www\./, '');
     const labels = host.split('.');
-    const two = ['co', 'gov', 'org', 'net', 'ac', 'nic', 'res', 'edu', 'gen', 'firm', 'ind'];
+    const two = ['bank', 'fin', 'co', 'gov', 'org', 'net', 'ac', 'nic', 'res', 'edu', 'gen', 'firm', 'ind'];
     const reg = labels.length >= 3 && two.includes(labels[labels.length - 2]) ? labels.slice(-3).join('.') : labels.slice(-2).join('.');
     const regLabel = reg.split('.')[0];
     const tld = labels[labels.length - 1];
@@ -63,9 +64,9 @@
 
     let officialBrand = null;
     for (const [brand, list] of Object.entries(RK.BRANDS)) for (const d of list) if (d.includes('.') && (host === d || host.endsWith('.' + d))) officialBrand = officialBrand || brand;
-    const gov = /\.(gov|nic)\.in$|\.gov$/.test(host);
+    const gov = /\.(gov|nic)\.in$|\.gov$/.test(host), bank = /\.(bank|fin)\.in$/.test(host); // only regulated banks and lenders can own these
 
-    if (officialBrand || gov) {
+    if (officialBrand || gov || bank) {
       add(-3, gov ? 'gov' : 'official', officialBrand ? officialBrand.toUpperCase() : host);
       if (/\.apk(\?|$)/.test(path)) add(3, 'apk');
     } else {
@@ -98,7 +99,7 @@
       if (/^http:\/\//i.test(u)) add(0.7, 'http');
       if (w === 0) add(0.6, 'unknown', host);
     }
-    return { raw: u, host, reg, w, reasons, official: !!(officialBrand || gov) };
+    return { raw: u, host, reg, w, reasons, official: !!(officialBrand || gov || bank) };
   };
 
   /* ---------- core scorer ---------- */
@@ -149,6 +150,11 @@
     const otpInfo = RK.OTP_DELIVERY.test(text) && !['money', 'authority', 'bait', 'remote', 'qrtrap', 'family', 'secrecy'].some(k => tac[k]);
     if (otpInfo && tac.credentials) delete tac.credentials;
 
+    // "Share PIN 2214 to start the ride": the code is in the message, so it is meant for the driver, not taken from you
+    if (kind !== 'call' && tac.credentials && /\b(?:otp|pin|code)\b\D{0,12}\b\d{4,6}\b/i.test(text) && /parcel|deliver|order|pick-?up|ride|driver|cab\b/i.test(text) && !/bank|upi|refund|cancel|kyc/i.test(text)) delete tac.credentials;
+    // a receipt ("Rs 500 debited", "Deposit Rs 12,500 to A/c") reports money, it does not ask for it
+    if (RK.isReceipt && RK.isReceipt(text) && tac.money && Object.keys(tac).length === 1) delete tac.money;
+
     const urls = [];
     for (const x of RK.extractUrls(text)) {
       const a = RK.analyzeUrl(x.raw);
@@ -160,12 +166,27 @@
         t.w = Math.max(t.w, a.w); t.n++; t.hits.push(a.host);
       }
     }
+    // what the message is doing, however it is spelled. Adds to what the exact phrases found; never takes away.
+    if (RK.meaning) for (const [id, pts, words] of RK.meaning(text, urls)) {
+      const t = tac[id] || (tac[id] = { w: 0, hits: [], n: 0 });
+      t.w = Math.max(t.w, Math.min(CAP, t.w * 0.5 + pts)); t.n++; if (words) t.hits.push(words);
+    }
+    // news that asks nothing of you ("your card expires in 01/2027, a new one is on its way") is weaker evidence than a demand
+    if (kind !== 'call' && !urls.length && !/\d{8,}|\b(?:call|click|contact|update|verify|share|send|pay|visit|download|reply|link|kyc|transfer|join|claim|recharge|register|apply|install)\b|[\u0900-\u097f]/i.test(text)) for (const k of ['account', 'urgency']) if (tac[k]) tac[k].w *= 0.5;
     if (urls.length && tac.link == null && urls.some(u => !u.official) && Object.keys(tac).length) {
       // an unknown link inside an already-suspicious message adds a little risk
       tac.link = { w: 1, hits: urls.filter(u => !u.official).map(u => u.host), n: 1 };
     }
+    // a language this app cannot fully read is never called safe
+    const unread = RK.unread ? RK.unread(text) : null;
+    if (unread) for (const [id, pts, words] of unread.partial) {
+      const t = tac[id] || (tac[id] = { w: 0, hits: [], n: 0 });
+      t.w = Math.min(CAP, t.w + pts); t.n++; t.hits.push(words);
+    }
     spans.sort((a, b) => a.s - b.s);
-    return pack(kind, text, tac, spans, urls, { otpInfo });
+    const res = pack(kind, text, tac, spans, urls, { otpInfo });
+    if (unread) { res.unread = { name: unread.name, hi: unread.hi }; if (res.level === 'safe') res.level = 'careful'; }
+    return res;
   };
 
   /* ---------- QR codes ---------- */

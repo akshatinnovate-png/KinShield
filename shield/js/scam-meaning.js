@@ -1,0 +1,115 @@
+/* What a message is doing, not which exact words it uses.
+   Scammers misspell on purpose ("dlsconnect", "immediatly", "W0n", letters from other alphabets), so every word is
+   matched to an idea with room for typos, in English, Hindi and Hinglish. Then a few plain rules look at which ideas come
+   together: a threat to cut something off + a mobile number or a strange link is a scam however it is spelled.
+   Each rule names the reason shown to the person. Tuned on half of 1,924 scam texts reported in India; scored on the other half. */
+(function (root) {
+  'use strict';
+  const RK = root.RK = root.RK || {};
+  const w = s => s.trim().split(/\s+/);
+  const IDEAS = {
+    service: w('electricity electric power bijli bijlee light connection account accounts acc ac khata khaata netbanking internetbanking banking card cards debit credit sim simcard number kyc ekyc pan pancard aadhaar aadhar adhar yono wallet paytm phonepe gpay whatsapp document documents service services bank sbi hdfc icici axis kotak pnb बिजली खाता कार्ड सिम केवाईसी दस्तावेज कनेक्शन'),
+    loss: w('disconnect disconnected disconnection block blocked blocking suspend suspended suspension suspend deactivate deactivated deactivation close closed expire expired expiring terminate terminated freeze frozen barred hold stopped inactive cancelled discontinue discontinued restricted band kat katega kaat बंद काट ब्लॉक निलंबित'),
+    lack: w('update updated updation upgrade verify verification pending incomplete submit reactivate link unverified अपडेट सत्यापन'),
+    click: w('click clik tap open visit login register apply download install link website form apk क्लिक लिंक डाउनलोड'),
+    call: w('call contact cal phone whatsapp message helpline customercare sampark कॉल संपर्क फोन फ़ोन'),
+    office: w('officer office electricity customer care helpline support department manager executive helpdesk adhikari अधिकारी कार्यालय हेल्पलाइन'),
+    now: w('immediately immediate urgent urgently today tonight now turant abhi within hours tonite तुरंत आज अभी'),
+    prize: w('won winner winning lottery prize award awarded jackpot lucky draw selected congratulations congrats crore crores million jeeta jeete jeet inam inaam इनाम लॉटरी जीते'),
+    points: w('points reward rewards cashback voucher bonus coupon gift'),
+    redeem: w('redeem claim avail collect encash withdraw credited receive expire'),
+    loan: w('loan loans preapproved approved sanctioned yojana लोन ऋण'),
+    fund: w('fund funds donation charity invest investor investment beneficiary inheritance'),
+    job: w('job jobs hiring vacancy salary part-time parttime earn earning income recruitment naukri नौकरी'),
+  };
+  const EXACT = new Set(w('ac acc pan sim sbi hdfc icici axis pnb kat light hold band number link open form call phone won now today within hours lucky draw gift job jobs earn power card cards cal tap care office million crore bank close closed fund funds loan loans award draw points visit night abhi jeet inam kyc yono gpay paytm credit debit claim update avail service connection'));
+  const LOOK = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'ѕ': 's', 'ј': 'j', 'ԁ': 'd', 'ո': 'n', 'α': 'a', 'ο': 'o', 'ν': 'v', 'ρ': 'p', 'ı': 'i', 'ɡ': 'g', 'ḳ': 'k' };
+  // letters that only look like English ones, bold/fancy alphabets, invisible characters
+  const plain = t => t.normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/[а-яіѕјԁոανορıɡḳ]/g, c => LOOK[c] || c);
+  const leet = t => (/[a-z]/i.test(t) && /[a-z][013457@$]|[013457@$][a-z]/i.test(t) && !/^\d+[a-z]{1,2}$/i.test(t) ? t.replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5|\$/g, 's').replace(/7/g, 't').replace(/@/g, 'a') : t);
+
+  function near(a, b, max) { // edit distance with swaps, stopping early
+    if (Math.abs(a.length - b.length) > max) return false;
+    let p2 = [], p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const c = [i]; let low = i;
+      for (let j = 1; j <= b.length; j++) {
+        let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] || (/[il1]/.test(a[i - 1]) && /[il1]/.test(b[j - 1])) ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        c.push(v); if (v < low) low = v;
+      }
+      if (low > max) return false;
+      p2 = p; p = c;
+    }
+    return p[b.length] <= max;
+  }
+  const BY = new Map(), LONG = [];
+  for (const [idea, list] of Object.entries(IDEAS)) for (const x of list) {
+    if (!BY.has(x)) { BY.set(x, new Set()); if (x.length >= 6 && !EXACT.has(x) && /^[a-z]/.test(x)) LONG.push(x); }
+    BY.get(x).add(idea);
+  }
+  const memo = new Map();
+  function ideasOf(word) {
+    if (memo.has(word)) return memo.get(word);
+    let got = BY.get(word) || null;
+    if (!got && word.length >= 6 && /^[a-z]+$/.test(word)) { const hit = LONG.find(x => x[0] === word[0] && near(word, x, x.length >= 9 ? 2 : 1)); if (hit) got = BY.get(hit); }
+    if (memo.size > 5000) memo.clear();
+    memo.set(word, got); return got;
+  }
+
+  const MOBILE = /(?:\+?91[\s-]?|\b0)?\b[6-9]\d{4}[\s-]?\d{5}\b/;
+  RK.plain = plain;
+  /** Ideas in the text, with the words that carried them. */
+  RK.ideas = function (text) {
+    const t = plain(text).toLowerCase().replace(/\ba\s?\/\s?c\b/g, ' account ').replace(/k\s?\.\s?y\s?\.\s?c/g, 'kyc').replace(/net[ -]?bank\w*/g, 'netbanking').replace(/\bpan[ -]?card/g, 'pancard').replace(/[_\-/|*.,:;!?()"'’]+/g, ' ');
+    const out = {};
+    const words = t.split(/\s+/).filter(x => x && x.length < 31);
+    words.forEach((raw, k) => {
+      let got = ideasOf(leet(raw));
+      const next = words[k + 1], pair = next && raw.length + next.length > 8 && raw + next; // "dis connected", "sus-pended"
+      if (!got && pair && BY.has(pair)) got = BY.get(pair);
+      if (got) for (const i of got) (out[i] = out[i] || []).push(raw);
+    });
+    return out;
+  };
+
+  RK.isReceipt = t => /\b(?:debited|credited|spent|withdrawn|deducted|deposit(?:ed)?|paid|sent (?:rs|inr|₹)|transaction (?:number|id|of)|as requested|has been (?:sent|dispatched|delivered|granted|received|activated)|received (?:rs|inr|₹))\b/i.test(t)
+    && /\d/.test(t) && !/\bclick|kyc|suspend|can be|will be credited|register|download now|withdraw now|claim/i.test(t);
+
+  /** Extra signs, as [tactic, weight, words]. urls: what analyzeUrl said about each link. */
+  RK.meaning = function (text, urls) {
+    const t = plain(text), i = RK.ideas(text), has = k => !!i[k], out = [];
+    const strange = urls.some(u => !u.official), allOwn = urls.length > 0 && !strange;
+    const mobile = MOBILE.exec(t.replace(/[^\s@]{1,64}@\S+/g, ' ')), ph = mobile ? mobile[0].trim() : '';
+    const add = (id, pts, ...words) => out.push([id, pts, words.filter(Boolean).join(' … ').slice(0, 60)]);
+    const first = k => (i[k] || [''])[0];
+    const you = /\b(?:your|you|ur|u|aap|aapk[aieo]|apk[aieo]|dear|customer|consumer|user)\b|आप|ग्राहक|उपभोक्ता/i.test(t);
+    // "this has happened" (a receipt) is not "this will happen unless you act"
+    const receipt = RK.isReceipt(t);
+    // a real alert says "SMS BLOCK to…" or gives an 1800 number; a fake one gives a mobile number to call
+    if (receipt && /(?:not you|not done|did ?n[o']t|dispute|cancel|refund|report)[^\n]{0,40}\bcall\b\D{0,24}(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}\b/i.test(t)) add('authority', 4.6, 'call', ph);
+    const own = /\b(?:official|own) (?:app|website)|\b(?:nearest|your|home) branch|do not (?:click|share)|don'?t (?:click|share)|\bapp\b(?! *link)/i.test(t) && !strange && !ph;
+
+    if (you && has('service') && has('loss') && !receipt && !own && !allOwn) {
+      if (ph && (has('call') || has('office'))) { add('account', 3.4, first('service'), i.loss[0]); add('authority', 2.4, first('office') || first('call'), ph); }
+      else if (strange || has('click')) add('account', 4.2, first('service'), i.loss[0], first('click'));
+      else if (has('lack') && (has('now') || has('call'))) add('account', 3, first('service'), i.loss[0], first('lack'));
+      else if (has('now')) add('account', 2.2, first('service'), i.loss[0], first('now'));
+    } else if (you && has('service') && has('lack') && !receipt && !own && !allOwn && (has('click') || strange || ph) && /kyc|pan|a\/?c|account|yono|netbank|sim|bill|document/i.test(t)) add('account', 3, first('service'), first('lack'), first('click') || ph);
+    if (ph && /\b(?:electricity|bijli|power|bank|kyc|sim|customer ?care|help ?line|support)\b[^.\n]{0,40}\b(?:officer?|care|number|no|department|helpline)\b|(?:officer?|adhikari|customer ?care|help ?line)\b[^\n]{0,60}[6-9]\d{4}[\s-]?\d{5}/i.test(t) && !receipt && !out.some(o => o[0] === 'authority')) add('authority', 2.4, first('office'), ph);
+    if (has('points') && has('redeem') && (strange || has('click')) && !allOwn && !receipt) add('bait', 3.4, first('points'), first('redeem'), first('click'));
+    if (has('loan') && /pre-?approv|approved|sanction|selected|accepted|instant|yojana|eligible|apply|ब्याज|मुक्त|no (?:paperwork|document)|(?:security|collateral)-?\s?free/i.test(t) && (strange || ph || has('click') || you) && !receipt) add('bait', strange || ph || has('click') ? 3 : 2.2, first('loan'));
+    if ((has('prize') || /\bhas got you\b/i.test(t)) && /\b(?:claim|send|contact|email|mail|call|click|collect)\b|भेज|संपर्क|कॉल/i.test(t) && /crore|lakh|lac|million|\$|usd|₹|rs\b|pounds?|dollars?|iphone|car\b|award|lottery|prize|रुपये|लाख/i.test(t) && !receipt) add('bait', 4, first('prize'), 'claim');
+    if (/\b(?:free|muft)\b|फ्री|फ़्री|मुफ्त|मुफ़्त/i.test(t) && /recharge|rich?arge|laptop|mobile|phone|data|gift|रिचार्ज|लैपटॉप|मोबाइल|डेटा/i.test(t) && (has('click') || strange) && !allOwn) add('bait', 3, 'free offer', first('click'));
+    if (has('fund') && (/\b(?:contact|email|e-mail|mail|reply|whatsapp)\b/i.test(t) || /[^\s@]{1,64}@\S{1,80}\.\w/.test(t)) && /million|charity|donat|invest/i.test(t)) add('bait', 3.4, first('fund'));
+    if (has('job') && (ph || strange || /whats ?app|telegram/i.test(t)) && /\b(?:salary|earn|income|per (?:day|month)|daily|\d+ ?k|rs\.?|₹)/i.test(t)) add('bait', 3, first('job'), first('call') || ph);
+    if (/\b(?:send|provide|share|reply with|submit|fill)\b[^\n]{0,60}\b(?:name|age|address|add|occu\w*|account|details)\b/i.test(t) && (has('prize') || has('fund') || strange)) add('credentials', 2.6, 'personal details');
+    if (/\b(?:litigation|legal (?:case|notice|action)|court (?:case|notice)|fir|warrant|panel court)\b[^\n]{0,60}\b(?:against you|filed|section|your)\b/i.test(t)) add('authority', 3.2, 'legal case', ph);
+    if (/\b(?:amount|money|payment|rs\.?|₹|inr|a\/?c|account|paytm|wallet)\b[^\n]{0,60}\b(?:can be|will be|is ready to be|to be) (?:successfully )?(?:credited|received|transferred|processed)\b|\bselected for\s*(?:rs|₹|inr)|(?:rs\.?|₹|inr)\s?[\d,]+[^\n]{0,40}\b(?:is|are) (?:transferred|credited)[^\n]{0,60}\b(?:register|download)|\b(?:received?|credited)\b[^\n]{0,60}\busing this link/i.test(t) && (strange || has('click') || /check now|register|download|withdraw/i.test(t))) add('bait', 3.4, 'money waiting for you');
+    if (/\btower\b/i.test(t) && /\b(?:plot|land|jam[ie]+n|zameen|khet|chh?at|roof|rent|kiraya|advance|adv)\b/i.test(t) && /\b(?:lakh|lac|rent|kiraya|advance|adv|fees?)\b/i.test(t)) add('bait', 4, 'mobile tower on your land');
+    if (/(?:deliver|parcel|package|shipment|courier|consignment)/i.test(t) && strange && /(?:address|re-?schedule|fee|charge|pay|confirm|update|failed|unable|could not|incomplete)/i.test(t)) add('account', 3, 'delivery problem', urls.find(u => !u.official).host);
+    // an unknown website that asks you to do something is a question mark, whatever the rest says
+    if (strange && !out.length && /\b(?:click|tap|register|download|withdraw|confirm|apply|log ?in|verify|update|pay|claim|activate|check (?:now|your)|install)\b|क्लिक|डाउनलोड/i.test(t)) add('link', 2.1, urls.find(u => !u.official).host);
+    return out;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
