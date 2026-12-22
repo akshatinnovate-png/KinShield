@@ -63,18 +63,43 @@
     return null;
   }
 
-  /* pay:  { pa, pn, am }   ctx: { rules, known: [{pa,pn,n}], onCall, shieldLevel }
+  /* Making protection weaker is slow, making it stronger is instant. A scammer on the phone can talk someone into
+     removing their checker or raising a limit, so those wait a day unless the checker agrees sooner. */
+  const DAY = 24 * 60 * 60 * 1000, SOON = 2 * 60 * 60 * 1000;
+  function loosens(rules, key, to) {
+    const from = rules[key];
+    if (typeof from === 'boolean') return from && !to;
+    if (key === 'perPayment') return from > 0 && (to === 0 || to > from); // 0 switches this limit off
+    return to > from;
+  }
+  /** Changes whose wait is over. now must come from a clock the caller cannot be talked into moving. */
+  const due = (changes, now) => (changes || []).filter(c => now >= c.due);
+  /** The checker said no. Everything stops, except leaving: that can be slowed to a week but never blocked. */
+  function refuse(changes, c) {
+    if (c.what === 'unpair' && !c.refused) { c.refused = true; c.due = c.request.at + 7 * DAY; return changes; }
+    return c.what === 'unpair' ? changes : changes.filter(x => x !== c);
+  }
+
+  /* pay:  { pa, pn, am }   ctx: { rules, known: [{pa,pn,n,at}], paid: [{pa,am,at}], onCall, shieldLevel }
      → { hold, reasons: [{k, v}] }. Any one reason holds the payment for a family OK. */
   function evaluate(pay, ctx = {}) {
     const rules = Object.assign({}, DEFAULT_RULES, ctx.rules || {});
     const known = ctx.known || [];
     const am = Math.max(0, +pay.am || 0);
-    const isKnown = known.some(k => vpaKey(k.pa) === vpaKey(pay.pa));
+    const now = ctx.now || Date.now(), pa = vpaKey(pay.pa);
+    // paying ₹1 "to verify" does not make someone familiar: a payee counts as known a day after the first payment
+    const settled = new Set(known.filter(k => !(now - k.at < DAY)).map(k => vpaKey(k.pa))), isKnown = settled.has(pa);
+    // small payments add up over a day, so splitting one big payment does not slip under a limit
+    const today = (ctx.paid || []).filter(x => now - x.at < DAY && !x.seen);
+    const toThem = am + today.filter(x => vpaKey(x.pa) === pa).reduce((s, x) => s + x.am, 0);
+    const toNew = am + today.filter(x => !settled.has(vpaKey(x.pa))).reduce((s, x) => s + x.am, 0);
     const reasons = [];
     if (!pay.pa || !/^[\w.\-]{2,}@[a-z][\w.\-]{1,}$/i.test(String(pay.pa).trim())) reasons.push({ k: 'badVpa', v: pay.pa || '' });
     if (!(am > 0)) reasons.push({ k: 'noAmount' });
     if (rules.perPayment > 0 && am > rules.perPayment) reasons.push({ k: 'overLimit', v: rules.perPayment });
+    else if (rules.perPayment > 0 && toThem > rules.perPayment) reasons.push({ k: 'splitUp', v: toThem });
     if (!isKnown && rules.newPayee >= 0 && am > rules.newPayee) reasons.push({ k: 'newPayee', v: rules.newPayee });
+    else if (!isKnown && rules.newPayee >= 0 && toNew > rules.newPayee && !reasons.length) reasons.push({ k: 'splitUp', v: toNew });
     if (rules.onCall && ctx.onCall) reasons.push({ k: 'onCall' });
     if (rules.lookalike) { const l = lookalikeOf(pay, known); if (l) reasons.push({ k: 'lookalike', v: l.pn || l.pa }); }
     if (rules.danger && ctx.shieldLevel === 'danger') reasons.push({ k: 'danger' });
@@ -126,23 +151,23 @@
        inv: elder asks someone to be their checker   (signed by elder)
        acc: checker accepts, sends their key back      (signed by checker)
        req: elder asks to approve one payment          (signed by elder)
-       dec: checker approves or refuses that payment   (signed by checker) */
-  const TYPES = ['inv', 'acc', 'req', 'dec'];
-  async function seal(type, body, id) {
+       chg: elder asks to weaken a rule or leave       (signed by elder)
+       dec: checker approves or refuses that request   (signed by checker) */
+    async function seal(type, body, id) {
     const payload = jsonB64(Object.assign({ v: VERSION, t: type }, body));
     return type + '.' + payload + '.' + (await sign(id, type + '.' + payload));
   }
   function open(token) {
-    const m = /^(inv|acc|req|dec)\.([\w-]+)\.([\w-]+)$/.exec(String(token || '').trim());
+    const m = /^(inv|acc|req|chg|dec)\.([\w-]+)\.([\w-]+)$/.exec(String(token || '').trim());
     if (!m) return null;
     try { const body = unJsonB64(m[2]); if (body.t !== m[1] || body.v !== VERSION) return null; return { type: m[1], body, signed: m[1] + '.' + m[2], sig: m[3] }; }
     catch (e) { return null; }
   }
   // pull a token out of anything the person pastes: a full link, a WhatsApp message, or the bare token
   function extract(text) {
-    const m = /(?:#|[?&])fm=((?:inv|acc|req|dec)\.[\w-]+\.[\w-]+|bank\.[\w-]+)/.exec(String(text || ''));
+    const m = /(?:#|[?&])fm=((?:inv|acc|req|chg|dec)\.[\w-]+\.[\w-]+|bank\.[\w-]+)/.exec(String(text || ''));
     if (m) return m[1];
-    const b = /\b((?:inv|acc|req|dec)\.[\w-]{20,}\.[\w-]{20,})/.exec(String(text || ''));
+    const b = /\b((?:inv|acc|req|chg|dec)\.[\w-]{20,}\.[\w-]{20,})/.exec(String(text || ''));
     return b ? b[1] : null;
   }
   /* The bank hands a held payment to the app as #fm=bank.<base64url JSON {tid, pa, pn, am}>. Not signed:
@@ -164,9 +189,17 @@
     const token = await seal('req', request, elder);
     return { token, request, hash: await sha256(token.split('.').slice(0, 2).join('.')) };
   }
+  /* Ask to weaken protection. what: 'rule' {key, from, to} | 'unpair' | 'pay' {id, am, pn} (nobody answered) */
+  async function makeChange(elder, what, v, extra = {}) {
+    const at = extra.now || Date.now(), wait = extra.wait || DAY;
+    const request = { id: randomId(9), what, val: v || null, from: extra.from || '', at, exp: at + 7 * DAY, due: at + wait };
+    if (extra.ret) request.ret = String(extra.ret);
+    const token = await seal('chg', request, elder);
+    return { what, val: v || null, due: at + wait, request, token, hash: await sha256(token.split('.').slice(0, 2).join('.')) };
+  }
   /* Checker side: check a request came from the elder they protect */
   async function readRequest(token, elderAlg, elderPub, now = Date.now()) {
-    const env = open(token); if (!env || env.type !== 'req') return { ok: false, why: 'format' };
+    const env = open(token); if (!env || (env.type !== 'req' && env.type !== 'chg')) return { ok: false, why: 'format' };
     if (!(await verify(elderAlg, elderPub, env.signed, env.sig))) return { ok: false, why: 'signature' };
     if (now > env.body.exp) return { ok: false, why: 'expired', request: env.body };
     return { ok: true, request: env.body, hash: await sha256(env.signed) };
@@ -186,7 +219,7 @@
     return { ok: true, approve: !!env.body.ok, pending: p };
   }
 
-  const M = { VERSION, REQ_TTL, DEFAULT_RULES, evaluate, lookalikeOf, upiLink, parseUpi, generateIdentity, sign, verify, fingerprint,
+  const M = { VERSION, REQ_TTL, DEFAULT_RULES, DAY, SOON, loosens, due, refuse, makeChange, evaluate, lookalikeOf, upiLink, parseUpi, generateIdentity, sign, verify, fingerprint,
     seal, open, extract, checkSelf, openBank, bankToken, makeRequest, readRequest, makeDecision, readDecision, randomId, sha256, b64u, unb64u, fold, lev };
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = M; return; }

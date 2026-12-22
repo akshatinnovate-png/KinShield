@@ -30,8 +30,9 @@
 
   /* ---------- storage ---------- */
   const KEY = 'rk.fm';
-  const blank = () => ({ me: { name: '', phone: '' }, elder: { checker: null, invite: null, rules: Object.assign({}, M.DEFAULT_RULES), known: [], pending: [] }, protects: [], decisions: [] });
+  const blank = () => ({ me: { name: '', phone: '' }, elder: { checker: null, invite: null, rules: Object.assign({}, M.DEFAULT_RULES), known: [], pending: [], changes: [], paid: [] }, protects: [], decisions: [] });
   let st = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return blank(); } })();
+  st.elder.changes = st.elder.changes || []; st.elder.paid = st.elder.paid || []; // phones set up before these existed
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } };
   // seed names from the existing "Family guardian" setting
   try { const s = JSON.parse(localStorage.getItem('rk.set')) || {}; st.seedName = s.gName || ''; st.seedPhone = s.gPhone || ''; } catch (e) { }
@@ -81,6 +82,7 @@
     const R = {
       overLimit: [`More than your ${rs(v)} limit for one payment`, `एक भुगतान की ${rs(v)} सीमा से ज़्यादा`],
       newPayee: [`First payment to this person, and more than ${rs(v)}`, `इस व्यक्ति को पहला भुगतान, और ${rs(v)} से ज़्यादा`],
+      splitUp: [`This makes ${rs(v)} in one day, in smaller payments`, `छोटे-छोटे भुगतान मिलाकर एक दिन में ${rs(v)}`],
       onCall: ['Someone on the phone is asking for this payment', 'फ़ोन पर कोई यह भुगतान करवा रहा है'],
       lookalike: [`The name or UPI ID looks like "${v}", but it is different`, `नाम या UPI ID "${v}" जैसा दिखता है, पर अलग है`],
       danger: ['KinShield found scam signs in this QR code', 'किनशील्ड को इस QR कोड में ठगी के संकेत मिले'],
@@ -92,7 +94,7 @@
   }
   const whyBad = w => ({
     signature: T('This link was not signed by the right phone. Someone may be pretending. Do not act on it.', 'यह लिंक सही फ़ोन से साइन नहीं है। कोई धोखा दे सकता है। इस पर कुछ न करें।'),
-    expired: T('This request is more than 30 minutes old. Ask for a new one.', 'यह अनुरोध 30 मिनट से पुराना है। नया अनुरोध माँगें।'),
+    expired: T('This request is too old. Ask for a new one.', 'यह अनुरोध बहुत पुराना है। नया अनुरोध माँगें।'),
     mismatch: T('This reply does not match the payment it claims to answer.', 'यह जवाब उस भुगतान से मेल नहीं खाता।'),
     used: T('This approval was already used once.', 'यह मंज़ूरी पहले ही इस्तेमाल हो चुकी है।'),
     unknown: T('This reply is for a payment this phone did not ask about.', 'यह जवाब ऐसे भुगतान का है जो इस फ़ोन ने नहीं माँगा।'),
@@ -113,7 +115,7 @@
   function render() {
     const el = box(); if (!el) return;
     const v = view;
-    const fn = { home: vHome, pay: vPay, hold: vHold, decided: vDecided, invite: vInvite, approve: vApprove, sent: vSent, notice: vNotice, voice: vVoice }[v.name] || vHome;
+    const fn = { home: vHome, pay: vPay, hold: vHold, decided: vDecided, invite: vInvite, approve: vApprove, sent: vSent, notice: vNotice, voice: vVoice, loosen: vLoosen, vet: vVet }[v.name] || vHome;
     el.innerHTML = fn(v);
     bind(v);
   }
@@ -135,6 +137,9 @@
           <div class="row gap wrap"><button class="btn primary" id="fmCheck"><svg><use href="#i-lock"/></svg><span>${T('Check and pay', 'जाँचें और भुगतान करें')}</span></button><button class="btn ghost" data-go="scan"><svg><use href="#i-scan"/></svg><span>${T('Scan a QR instead', 'QR स्कैन करें')}</span></button></div>
         </div>`;
       if (waiting.length) h += `<div class="panel-title spaced"><span>${T('Waiting for an answer', 'जवाब का इंतज़ार')}</span></div>` + waiting.map(p => `<button class="fm-row" data-open="${esc(p.request.id)}"><b>${rs(p.request.am)} → ${esc(p.request.pn || p.request.pa)}</b><small>${T(`${minsLeft(p.request.exp)} min left`, `${minsLeft(p.request.exp)} मिनट बाक़ी`)}</small></button>`).join('');
+      if (e.changes.length) h += `<div class="panel-title spaced"><span>${T('Changes waiting', 'रुके हुए बदलाव')}</span></div>` + e.changes.map(x => `<div class="fm-row static"><b>${esc(changeText(x))}</b><small>${late ? T('Turn the internet on once so the time can be checked.', 'समय जाँचने के लिए एक बार इंटरनेट चालू करें।') : T(`Starts ${when(x.due)}, or sooner if ${esc(c.name)} agrees`, `${when(x.due)} से लागू, या ${esc(c.name)} मान जाएँ तो पहले`)}</small><button class="tlink" data-undo="${esc(x.request.id)}">${T('Cancel this change', 'यह बदलाव रद्द करें')}</button></div>`).join('');
+      const ready = e.pending.filter(p => p.alone && p.status === 'approved' && !p.used);
+      if (ready.length) h += ready.map(p => `<button class="fm-row" data-ready="${esc(p.request.id)}"><b>${rs(p.request.am)} → ${esc(p.request.pn || p.request.pa)}</b><small>${T('The wait is over', 'इंतज़ार पूरा हुआ')}</small></button>`).join('');
       h += rulesForm(e.rules);
       if (e.known.length) h += `<div class="panel-title spaced"><span>${T('People you have paid', 'जिन्हें आप भुगतान कर चुके')}</span><span class="mono">${e.known.length}</span></div><div class="fm-known">${e.known.slice(0, 12).map((k, i) => `<span class="chip">${esc(k.pn || k.pa)}<button class="fm-x" data-forget="${i}" aria-label="${T('Forget', 'हटाएँ')}">✕</button></span>`).join('')}</div>`;
       h += `<button class="tlink fm-small" id="fmUnpair">${T('Stop using this checker', 'इस जाँचकर्ता को हटाएँ')}</button>`;
@@ -155,6 +160,7 @@
     h += `<div class="card pad fm-them"><div class="panel-title"><span>${T('People I protect', 'जिनकी मैं सुरक्षा करता हूँ')}</span><span class="mono">${st.protects.length}</span></div>`;
     h += st.protects.length ? st.protects.map((p, i) => `<div class="fm-row static"><b>${esc(p.name)}</b><small>${T('Key', 'कुंजी')} <span class="mono">${esc(p.fp)}</span>${p.phone ? ' · ' + esc(p.phone) : ''}</small><button class="tlink" data-drop="${i}">${T('Remove', 'हटाएँ')}</button></div>`).join('')
       : `<p class="hint">${T('When a parent or grandparent sends you a KinShield invitation, open the link and they will appear here. Their payment requests will come to you on WhatsApp.', 'जब माता-पिता या दादा-दादी आपको किनशील्ड न्योता भेजें, लिंक खोलें। वे यहाँ दिखेंगे और उनके भुगतान अनुरोध WhatsApp पर आएँगे।')}</p>`;
+    if (st.protects.length && canLock) h += `<label class="toggle"><input type="checkbox" id="fmLock" ${st.me.lock ? 'checked' : ''}><i></i><span>${T('Ask for my fingerprint, face or phone PIN before I approve anything', 'कुछ भी मंज़ूर करने से पहले मेरा फ़िंगरप्रिंट, चेहरा या फ़ोन PIN माँगें')}</span></label>`;
     if (st.decisions.length) h += `<div class="panel-title spaced"><span>${T('Your recent answers', 'आपके हाल के जवाब')}</span></div>` + st.decisions.slice(0, 6).map(d => `<div class="fm-row static"><b>${d.ok ? '✓' : '✕'} ${rs(d.am)} → ${esc(d.pn || d.pa)}</b><small>${esc(d.from)} · ${new Date(d.at).toLocaleString(H() ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>`).join('');
     h += `</div>`;
     // the bank, when this app is served by it (KinShield: Sutradhar at /shield)
@@ -181,7 +187,7 @@
       <label class="toggle"><input type="checkbox" id="fmROnCall" ${r.onCall ? 'checked' : ''}><i></i><span>${T('Ask if someone on the phone is telling me to pay', 'अगर फ़ोन पर कोई भुगतान करवा रहा हो तो पूछें')}</span></label>
       <label class="toggle"><input type="checkbox" id="fmRLook" ${r.lookalike ? 'checked' : ''}><i></i><span>${T('Ask if the name looks like someone I already pay', 'अगर नाम किसी जाने-पहचाने जैसा दिखे तो पूछें')}</span></label>
       <label class="toggle"><input type="checkbox" id="fmRDanger" ${r.danger ? 'checked' : ''}><i></i><span>${T('Ask if KinShield finds scam signs', 'अगर किनशील्ड को ठगी के संकेत मिलें तो पूछें')}</span></label>
-      <p class="hint">${T('Changing a rule does not need the checker. Keep them sensible.', 'नियम बदलने के लिए जाँचकर्ता की ज़रूरत नहीं। समझदारी से रखें।')}</p></details>`;
+      <p class="hint">${T('Stricter rules start at once. Looser ones wait 24 hours, so nobody can talk you out of your protection in one phone call.', 'सख़्त नियम तुरंत लागू होते हैं। ढीले नियम 24 घंटे रुकते हैं, ताकि कोई एक फ़ोन कॉल में आपकी सुरक्षा न हटवा सके।')}</p></details>`;
   }
 
   /* ---------- PAY: confirm details, answer the call question, run the rules ---------- */
@@ -207,7 +213,7 @@
       onCall = a.value === 'yes';
     }
     const e = st.elder;
-    const res = M.evaluate(p, { rules: e.rules, known: e.known, onCall, shieldLevel: v.shield });
+    const res = M.evaluate(p, { rules: e.rules, known: e.known, paid: e.paid, onCall, shieldLevel: v.shield });
     if (v.bank && !res.blocked) { res.hold = true; res.reasons = [{ k: 'bankHold' }].concat(res.reasons.filter(r => r.k === 'onCall' || r.k === 'lookalike')); }
     const out = $('#fmOut');
     if (res.blocked) { out.innerHTML = `<div class="fm-verdict careful">${res.reasons.filter(r => r.k === 'badVpa' || r.k === 'noAmount').map(r => `<p>${esc(reasonText(r.k, r.v))}</p>`).join('')}</div>`; return; }
@@ -240,10 +246,11 @@
       `किनशील्ड: ${r.from} ${r.pn || r.pa} को ${rs(r.am)} भेजना चाहते हैं। रोकने का कारण: ${item.reasons.map(x => reasonText(x.k, x.v)).join('; ')}। कृपया उन्हें फ़ोन करें, फिर यह लिंक खोलकर हाँ या ना कहें:`) + '\n' + linkFor(item.token);
     whatsapp(c.phone, msg);
   }
-  function release(p) {
+  function release(p, seen) { // seen: the checker looked at this one, so it does not count towards splitting
     const e = st.elder, k = (p.pa || '').toLowerCase();
+    e.paid.unshift({ pa: p.pa, am: +p.am || 0, at: Date.now(), seen: !!seen }); e.paid = e.paid.filter(x => Date.now() - x.at < M.DAY).slice(0, 200);
     const old = e.known.find(x => x.pa.toLowerCase() === k);
-    if (old) old.n = (old.n || 1) + 1; else e.known.unshift({ pa: p.pa, pn: p.pn || '', n: 1 });
+    if (old) old.n = (old.n || 1) + 1; else e.known.unshift({ pa: p.pa, pn: p.pn || '', n: 1, at: Date.now() });
     e.known = e.known.slice(0, 60); save();
     const link = M.upiLink(p);
     toast(T('Opening your UPI app…', 'आपका UPI ऐप खुल रहा है…'));
@@ -264,6 +271,7 @@
       <div class="row gap wrap">${c.phone ? `<a class="btn primary" href="tel:+${digits(c.phone)}"><svg><use href="#i-phone"/></svg><span>${T(`Call ${esc(c.name)}`, `${esc(c.name)} को फ़ोन करें`)}</span></a>` : ''}
         <button class="btn ghost" id="fmResend"><svg><use href="#i-share"/></svg><span>${T('Send again on WhatsApp', 'WhatsApp पर फिर भेजें')}</span></button>
         <button class="btn ghost" id="fmCancel">${T('Cancel this payment', 'यह भुगतान रद्द करें')}</button></div>
+      ${r.bank || e.changes.some(x => x.what === 'pay' && x.val.id === r.id) ? '' : `<button class="tlink fm-small" id="fmAlone">${T(`${esc(c.name)} isn’t answering`, `${esc(c.name)} जवाब नहीं दे रहे`)}</button>`}
       <div class="fm-note"><b>${T('If a caller is rushing you', 'अगर कोई कॉलर जल्दी करवा रहा है')}</b><p>${T('Real police, banks and courts never ask you to pay on a call. You can hang up. Your money is safe while it waits here.', 'असली पुलिस, बैंक या अदालत कभी कॉल पर भुगतान नहीं माँगते। आप फ़ोन काट सकते हैं। यहाँ रुका पैसा सुरक्षित है।')}</p></div>
     </div>`;
   }
@@ -282,7 +290,7 @@
         <div class="row gap wrap"><a class="btn ${v.approve ? 'ghost' : 'light'}" href="/dashboard">${T('Open my bank', 'मेरा बैंक खोलें')}</a><button class="btn ${v.approve ? 'ghost' : 'ghost-light'}" data-fm="home">${T('Back', 'वापस')}</button></div></div>`;
     }
     if (v.approve) return `<div class="fm-hold card pad fm-yes">
-      <p class="fm-kicker">✓ ${T('Approved', 'मंज़ूर')}</p><h3 class="fm-big">${T(`${esc(c.name)} said yes`, `${esc(c.name)} ने हाँ कहा`)}</h3>
+      <p class="fm-kicker">${it.alone ? T('Nobody answered', 'किसी ने जवाब नहीं दिया') : '✓ ' + T('Approved', 'मंज़ूर')}</p><h3 class="fm-big">${it.alone ? T('The wait is over', 'इंतज़ार पूरा हुआ') : T(`${esc(c.name)} said yes`, `${esc(c.name)} ने हाँ कहा`)}</h3>
       <p class="fm-lead">${T(`You can now pay ${rs(r.am)} to ${esc(r.pn || r.pa)}.`, `अब आप ${esc(r.pn || r.pa)} को ${rs(r.am)} दे सकते हैं।`)}</p>
       ${it.status === 'paid' ? `<p class="hint">${T('This approval has been used.', 'यह मंज़ूरी इस्तेमाल हो चुकी है।')}</p>` : `<button class="btn good xl" id="fmPayApproved">${T(`Pay ${rs(r.am)} now`, `अभी ${rs(r.am)} भरें`)}</button>`}
       <button class="btn ghost" data-fm="home">${T('Back', 'वापस')}</button></div>`;
@@ -369,12 +377,16 @@
       on('#fmInvite', invite);
       on('#fmBankLink', () => bankLink().catch(err => toast(String(err && err.message || err))));
       box().querySelectorAll('[data-bank]').forEach(b => b.onclick = () => handle(b.dataset.bank));
-      on('#fmUnpair', () => { if (confirm(T('Stop using this checker? Risky payments will no longer wait for anyone.', 'इस जाँचकर्ता को हटाएँ? जोखिम वाले भुगतान अब किसी का इंतज़ार नहीं करेंगे।'))) { st.elder.checker = null; st.elder.invite = null; save(); render(); } });
+      on('#fmUnpair', () => show({ name: 'loosen', what: 'unpair' }));
+      box().querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { st.elder.changes = st.elder.changes.filter(x => x.request.id !== b.dataset.undo); save(); render(); toast(T('Cancelled. Nothing changed.', 'रद्द। कुछ नहीं बदला।')); });
+      on('#fmLock', () => setLock().catch(e => { render(); toast(String(e && e.message || e), 4500); }));
       on('#fmPasteGo', () => { const t = M.extract($('#fmPasteIn').value); if (t) handle(t); else toast(whyBad('format')); });
+      box().querySelectorAll('[data-ready]').forEach(b => b.onclick = () => show({ name: 'decided', id: b.dataset.ready, approve: true }));
       box().querySelectorAll('[data-open]').forEach(b => b.onclick = () => show({ name: 'hold', id: b.dataset.open }));
       box().querySelectorAll('[data-forget]').forEach(b => b.onclick = () => { st.elder.known.splice(+b.dataset.forget, 1); save(); render(); });
       box().querySelectorAll('[data-drop]').forEach(b => b.onclick = () => { if (confirm(T('Stop protecting this person?', 'इस व्यक्ति की सुरक्षा बंद करें?'))) { st.protects.splice(+b.dataset.drop, 1); save(); render(); } });
-      const rule = (id, k, num) => { const el = $(id); if (el) el.onchange = () => { st.elder.rules[k] = num ? Math.max(0, +digits(el.value) || 0) : el.checked; if (num) el.value = st.elder.rules[k]; save(); toast(T('Saved', 'सहेजा गया')); }; };
+      const rule = (id, k, num) => { const el = $(id); if (el) el.onchange = () => { const to = num ? Math.max(0, +digits(el.value) || 0) : el.checked; if (st.elder.checker && M.loosens(st.elder.rules, k, to)) return show({ name: 'loosen', what: 'rule', val: { key: k, from: st.elder.rules[k], to } });
+        st.elder.rules[k] = to; if (num) el.value = to; save(); toast(T('Saved', 'सहेजा गया')); }; };
       rule('#fmRLimit', 'perPayment', 1); rule('#fmRNew', 'newPayee', 1); rule('#fmROnCall', 'onCall'); rule('#fmRLook', 'lookalike'); rule('#fmRDanger', 'danger');
       ['#fmMyName', '#fmMyPhone'].forEach(id => { const el = $(id); if (el) el.onchange = () => { st.me.name = $('#fmMyName').value.trim(); st.me.phone = digits($('#fmMyPhone').value); save(); }; });
     }
@@ -388,10 +400,13 @@
       on('#fmBack', () => redo(v.picks.slice(0, -1))); on('#fmWont', () => show({ ...v, r: { ok: false, left: 1 } }));
     }
     if (v.name === 'voice') on('#fmAgain', () => show({ name: 'voice', i: v.i, picks: [] }));
+    if (v.name === 'loosen') { on('#fmToldYes', () => { show({ name: 'notice', kicker: T('Nothing changed', 'कुछ नहीं बदला'), title: T('Hang up now', 'अभी फ़ोन काटें'), text: T('Only a scammer needs you to switch this off. Your protection is still on.', 'सिर्फ़ ठग ही इसे बंद करवाता है। आपकी सुरक्षा अब भी चालू है।') }); speak(T('Hang up now. Your protection is still on.', 'अभी फ़ोन काटें। आपकी सुरक्षा चालू है।')); }); on('#fmToldNo', () => askChange(v).catch(e => toast(String(e && e.message || e)))); }
+    if (v.name === 'vet') { const sp = $('#fmSpoke'); sp.onchange = () => { $('#fmYes').disabled = !sp.checked; }; on('#fmYes', () => vetted(v, true)); on('#fmNo', () => vetted(v, false)); }
     if (v.name === 'pay') on('#fmRun', () => runCheck(v).catch(err => toast(String(err && err.message || err))));
     if (v.name === 'hold') {
       const it = st.elder.pending.find(p => p.request.id === v.id);
       on('#fmResend', () => it && sendRequest(it));
+      on('#fmAlone', () => it && show({ name: 'loosen', what: 'pay', val: { id: it.request.id, am: it.request.am, pn: it.request.pn || it.request.pa } }));
       on('#fmCancel', () => { if (it) { it.status = 'cancelled'; save(); } show({ name: 'home' }); toast(T('Payment cancelled', 'भुगतान रद्द')); });
     }
     if (v.name === 'decided') {
@@ -401,7 +416,7 @@
     }
     if (v.name === 'decided') on('#fmPayApproved', () => {
       const it = st.elder.pending.find(p => p.request.id === v.id); if (!it || it.status === 'paid') return;
-      it.status = 'paid'; it.used = true; save(); release(it.pay); render();
+      it.status = 'paid'; it.used = true; save(); release(it.pay, true); render();
     });
     if (v.name === 'invite') on('#fmAccept', () => accept(v).catch(err => toast(String(err && err.message || err))));
     if (v.name === 'approve') {
@@ -442,6 +457,7 @@
   }
 
   async function decide(v, ok) {
+    if (ok) try { await owner(); } catch (e) { return toast(whyLock(), 4500); }
     const me = await identity();
     const token = await M.makeDecision(me, v.request, v.hash, ok);
     const ret = v.request.ret || v.who.ret;
@@ -452,6 +468,86 @@
       : T(`Please do not pay ${rs(v.request.am)} to ${v.request.pn || v.request.pa}. If someone is on the phone, hang up. Tap to see:`, `कृपया ${v.request.pn || v.request.pa} को ${rs(v.request.am)} न भेजें। अगर कोई फ़ोन पर है, तो काट दें। देखने के लिए दबाएँ:`)) + '\n' + link;
     whatsapp(v.who.phone, msg);
     show({ name: 'sent', phone: v.who.phone, msg, link, kicker: ok ? '✓ ' + T('Approved', 'मंज़ूर') : '✕ ' + T('Refused', 'मना किया'), title: T(`Answer sent to ${esc(v.who.name)}`, `जवाब ${esc(v.who.name)} को भेजा`), text: T('Their phone checks your signature before it lets the payment through.', 'उनका फ़ोन भुगतान आगे बढ़ाने से पहले आपके हस्ताक्षर जाँचता है।') });
+  }
+
+  /* ---------- weakening protection: slow on purpose ---------- */
+  let late = false; // a change is due, but the time could not be confirmed
+  const when = t => new Date(t).toLocaleString(H() ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  function changeText(x) {
+    const v = x.val || {}, who = st.elder.checker ? st.elder.checker.name : '';
+    if (x.what === 'unpair') return T(`Stop using ${who || 'the checker'}`, `${who || 'जाँचकर्ता'} को हटाना`);
+    if (x.what === 'pay') return T(`Pay ${rs(v.am)} to ${v.pn} without an answer`, `जवाब के बिना ${v.pn} को ${rs(v.am)} देना`);
+    const n = { perPayment: ['Limit for one payment', 'एक भुगतान की सीमा'], newPayee: ['Limit for someone new', 'नए व्यक्ति की सीमा'], onCall: ['Stop asking during phone calls', 'फ़ोन कॉल के दौरान न पूछना'], lookalike: ['Stop checking copied names', 'नक़ली नाम न जाँचना'], danger: ['Ignore scam signs', 'ठगी के संकेत अनदेखे करना'] }[v.key] || [v.key, v.key];
+    return T(n[0], n[1]) + (typeof v.to === 'number' ? `: ${rs(v.from)} → ${v.to || v.key !== 'perPayment' ? rs(v.to) : T('no limit', 'कोई सीमा नहीं')}` : '');
+  }
+  const waitFor = v => v.what === 'pay' && !(st.elder.pending.find(p => p.request.id === v.val.id) || { reasons: [] }).reasons.some(r => /onCall|danger|lookalike/.test(r.k)) ? M.SOON : M.DAY;
+  function vLoosen(v) {
+    const h = waitFor(v) / 36e5, c = st.elder.checker;
+    return `<div class="card pad fm-focus"><p class="fm-kicker">${esc(changeText(v))}</p><h3 class="fm-big">${T('Did someone on the phone ask you to do this?', 'क्या फ़ोन पर किसी ने आपसे यह करने को कहा?')}</h3>
+      <p class="fm-lead">${T(`If not, it starts in ${h} hours. ${esc(c.name)} will be told now and can agree sooner.`, `अगर नहीं, तो यह ${h} घंटे में लागू होगा। ${esc(c.name)} को अभी बताया जाएगा, और वे मान जाएँ तो पहले भी हो सकता है।`)}</p>
+      <div class="row gap wrap"><button class="btn bad xl" id="fmToldYes">${T('Yes, someone asked', 'हाँ, किसी ने कहा')}</button><button class="btn ghost xl" id="fmToldNo">${T('No, it’s my idea', 'नहीं, यह मेरा फ़ैसला है')}</button></div>
+      <button class="tlink fm-small" data-fm="home">${T('Go back without changing', 'बिना बदले वापस जाएँ')}</button></div>`;
+  }
+  async function askChange(v) {
+    const e = st.elder, c = e.checker, made = await M.makeChange(await identity(), v.what, v.val, { from: st.me.name || T('Family member', 'परिवार सदस्य'), ret: BASE, wait: waitFor(v) });
+    e.changes = e.changes.filter(x => !(x.what === v.what && JSON.stringify((x.val || {}).key || (x.val || {}).id) === JSON.stringify((v.val || {}).key || (v.val || {}).id))); e.changes.unshift(made); save();
+    const text = changeText(made), link = linkFor(made.token);
+    const msg = T(`KinShield: ${made.request.from} wants to change their protection. ${text}. If a scammer is behind this, you have until ${when(made.due)} to stop it. Please call them, then open:`, `किनशील्ड: ${made.request.from} अपनी सुरक्षा बदलना चाहते हैं। ${text}। अगर इसके पीछे कोई ठग है, तो रोकने के लिए आपके पास ${when(made.due)} तक का समय है। उन्हें फ़ोन करें, फिर यह खोलें:`) + '\n' + link;
+    whatsapp(c.phone, msg);
+    show({ name: 'sent', phone: c.phone, msg, link, kicker: T('Waiting', 'इंतज़ार'), title: T(`This starts ${when(made.due)}`, `यह ${when(made.due)} से लागू होगा`), text: T(`Nothing has changed yet. Send the message so ${esc(c.name)} knows.`, `अभी कुछ नहीं बदला है। संदेश भेजें ताकि ${esc(c.name)} को पता चले।`) });
+  }
+  function apply(x) {
+    const e = st.elder; e.changes = e.changes.filter(y => y !== x);
+    if (x.what === 'rule') e.rules[x.val.key] = x.val.to;
+    if (x.what === 'unpair') { e.checker = null; e.changes = []; }
+    if (x.what === 'pay') { const it = e.pending.find(p => p.request.id === x.val.id); if (it && it.status === 'waiting') { it.status = 'approved'; it.alone = true; } }
+    save();
+  }
+  // "Set your phone's clock to tomorrow" must not work, so the time comes from the website, not the phone.
+  async function clock() {
+    if (NATIVE || window.RakshakDesktop || !/^https?:$/.test(location.protocol)) return Date.now();
+    try { const d = Date.parse((await fetch('data/alerts.json', { method: 'HEAD', cache: 'no-store' })).headers.get('date')); return d || null; } catch (e) { return null; }
+  }
+  async function settle() {
+    if (!M.due(st.elder.changes, Date.now()).length) { late = false; return; }
+    const now = await clock(), ready = now ? M.due(st.elder.changes, now) : []; late = !now;
+    ready.forEach(apply); if (view.name === 'home') render();
+  }
+  function vVet(v) {
+    const r = v.request, n = esc(v.who.name), out = r.what === 'unpair';
+    const text = out ? T(`${n} wants to stop using you as their checker`, `${n} आपको जाँचकर्ता से हटाना चाहते हैं`) : `${n}: ${esc(changeText(r))}`;
+    return `<div class="card pad fm-focus"><p class="fm-kicker">${T('Change to protection', 'सुरक्षा में बदलाव')} ✓</p><h3 class="fm-big">${text}</h3>
+      <p class="fm-lead">${T(`If you do nothing, this starts ${when(r.due)}.`, `आप कुछ न करें तो यह ${when(r.due)} से लागू होगा।`)}</p>
+      <div class="fm-note"><b>${T('Call them first', 'पहले उन्हें फ़ोन करें')}</b><p>${T('Scammers ask people to switch protection off. Ask whose idea this was.', 'ठग लोगों से सुरक्षा बंद करवाते हैं। पूछें कि यह किसका विचार था।')}</p>${v.who.phone ? `<a class="btn light" href="tel:+${digits(v.who.phone)}">${T(`Call ${n}`, `${n} को फ़ोन करें`)}</a>` : ''}</div>
+      <label class="toggle"><input type="checkbox" id="fmSpoke"><i></i><span>${T(`I have spoken to ${n} and it is their own idea`, `मैंने ${n} से बात की है और यह उनका अपना विचार है`)}</span></label>
+      <div class="row gap wrap"><button class="btn bad xl" id="fmNo">${out ? T('Ask them to wait a week', 'एक हफ़्ता रुकने को कहें') : T('Don’t change it', 'न बदलें')}</button><button class="btn good xl" id="fmYes" disabled>${T('Allow it now', 'अभी होने दें')}</button></div></div>`;
+  }
+  async function vetted(v, ok) {
+    if (ok) try { await owner(); } catch (e) { return toast(whyLock(), 4500); }
+    const link = linkFor(await M.makeDecision(await identity(), v.request, v.hash, ok), v.request.ret || v.who.ret);
+    const msg = (ok ? T('Yes, you can change this. Tap to finish:', 'हाँ, आप यह बदल सकते हैं। पूरा करने के लिए दबाएँ:') : T('Please don’t change this yet. If someone on the phone asked you to, hang up. Tap to see:', 'कृपया अभी यह न बदलें। अगर फ़ोन पर किसी ने कहा है, तो काट दें। देखने के लिए दबाएँ:')) + '\n' + link;
+    whatsapp(v.who.phone, msg);
+    show({ name: 'sent', phone: v.who.phone, msg, link, kicker: T('Answer sent', 'जवाब भेजा'), title: T(`Send this to ${esc(v.who.name)}`, `यह ${esc(v.who.name)} को भेजें`), text: T('Their phone checks your signature before anything changes.', 'कुछ भी बदलने से पहले उनका फ़ोन आपके हस्ताक्षर जाँचेगा।') });
+  }
+
+  /* ---------- a lost or borrowed phone must not be able to approve ---------- */
+  const canLock = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  const whyLock = () => T('Your phone couldn’t confirm it’s you, so nothing was approved.', 'फ़ोन पुष्टि नहीं कर सका कि यह आप हैं, इसलिए कुछ मंज़ूर नहीं हुआ।');
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  async function owner() { // the phone's own fingerprint, face or PIN
+    if (!st.me.lock) return;
+    const a = await navigator.credentials.get({ publicKey: { challenge: rnd(32), timeout: 60000, userVerification: 'required', allowCredentials: [{ type: 'public-key', id: M.unb64u(st.me.lock) }] } });
+    if (!(new Uint8Array(a.response.authenticatorData)[32] & 4)) throw new Error('not verified');
+  }
+  async function setLock() {
+    if (st.me.lock) { await owner().catch(() => { throw new Error(whyLock()); }); st.me.lock = ''; }
+    else {
+      const c = await navigator.credentials.create({ publicKey: { rp: { name: 'KinShield' }, user: { id: rnd(16), name: 'KinShield', displayName: 'KinShield' }, challenge: rnd(32), timeout: 60000,
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' } } })
+        .catch(() => { throw new Error(T('This phone has no screen lock KinShield can use. Set a phone PIN first.', 'इस फ़ोन में ऐसा स्क्रीन लॉक नहीं है। पहले फ़ोन पर PIN लगाएँ।')); });
+      st.me.lock = M.b64u(c.rawId);
+    }
+    save(); render(); toast(T('Saved', 'सहेजा गया'));
   }
 
   /* ---------- incoming links ---------- */
@@ -486,8 +582,19 @@
       }
       return bad('stranger');
     }
+    if (env.type === 'chg') {
+      for (const who of st.protects) { const r = await M.readRequest(token, who.alg, who.pub); if (r.ok) return show({ name: 'vet', request: r.request, hash: r.hash, who }); if (r.why === 'expired') return bad('expired'); }
+      return bad('stranger');
+    }
     if (env.type === 'dec') {
       const c = st.elder.checker; if (!c) return bad('nochecker');
+      const ch = await M.readDecision(token, c.alg, c.pub, st.elder.changes);
+      if (ch.ok) {
+        const x = ch.pending, done = ch.approve;
+        if (done) apply(x); else { st.elder.changes = M.refuse(st.elder.changes, x); save(); }
+        return done && x.what === 'pay' ? show({ name: 'decided', id: x.val.id, approve: true }) : show({ name: 'notice', kicker: done ? '✓ ' + T('Done', 'हो गया') : T('Not changed', 'नहीं बदला'), title: changeText(x), text: done ? T(`${c.name} agreed, so this is changed now.`, `${c.name} मान गए, इसलिए यह अभी बदल गया।`) : x.what === 'unpair' ? T(`${c.name} asked you to wait. It will still happen on ${when(x.due)} unless you cancel it.`, `${c.name} ने रुकने को कहा। रद्द न करें तो यह ${when(x.due)} को हो जाएगा।`) : T(`${c.name} said no.`, `${c.name} ने मना किया।`) });
+      }
+      if (ch.why !== 'unknown') return bad(ch.why);
       const r = await M.readDecision(token, c.alg, c.pub, st.elder.pending);
       if (!r.ok) return bad(r.why);
       if (r.pending.status === 'waiting') { r.pending.status = r.approve ? 'approved' : 'refused'; r.pending.dec = token; save(); }
@@ -557,6 +664,6 @@
   M.onIncoming = t => { M.incoming = null; RKApp.go('family'); handle(t).catch(e => toast(String(e && e.message || e))); };
   // a link that opened the app
   if (M.incoming) { const t = M.incoming; setTimeout(() => M.onIncoming(t), 0); }
-  render();
+  render(); settle(); setInterval(settle, 60000); addEventListener('hashchange', () => { if (location.hash === '#family') settle(); });
   window.RKFamily = { startPay, handle, state: () => st, show };
 })();

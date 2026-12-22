@@ -51,7 +51,7 @@ def test_answers_per_battery_percent_needs_a_real_battery():
 
     known = EnergyMeter(battery_capacity_wh=50.0)
     with known.measure("query"):
-        sum(i * i for i in range(300_000))
+        sum(i * i for i in range(3_000_000))  # long enough for any CPU clock to notice
     fits = known.per_battery_percent("query")
     assert fits is not None and fits > 0
     # Sanity: 1% of 50 Wh is 1,800 J, so the count must equal 1800/J-per-op.
