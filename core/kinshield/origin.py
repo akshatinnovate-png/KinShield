@@ -81,19 +81,52 @@ def _num(x: float) -> str:
     return str(int(x)) if x == int(x) else repr(x)
 
 
-def own_limit(said) -> float | None:
+# ---- guards added after our red-team agent (agents/redteam.py) found ways through. Each can be switched off to measure it.
+GUARDS = frozenset({"number", "cashlike", "negation", "rival"})
+_GIVE = re.compile(_norm("(?:pay|send|give|transfer|भेजो|दो)") + rf"\s+({_NUM})|({_NUM})\s*" + _norm("(?:to|bhejo|bhej|dena|de do|भेज|दे)") + rf"(?![{_L}{_M}])")
+_CASHLIKE = re.compile(r"\b(gift|voucher|coupon|wallet|crypto|bitcoin|usdt|recharge|licen[cs]e|fee|donation|tip|insurance|warranty|subscription|top ?up|deposit|cards?)\b", re.A)
+_NEG = _norm("do not|don'?t|dont|never|not|except|instead of|stop|mat|nahi|मत|नहीं")
+_NEG_HI = _norm("mat|nahi|मत|नहीं|को मत")
+
+
+def _refused(said, names) -> bool:
+    """The owner named them only to say no: "do not pay Riya", "riya ko mat bhejna"."""
+    t = clean(said)
+    for n in names:
+        q = re.escape(clean(n))
+        if re.search(rf"(?<![{_L}{_M}])(?:{_NEG})(?![{_L}{_M}])[^.!?।,;]{{0,30}}{q}", t) or re.search(rf"{q}\s*(?:ko|se|को|से)?\s*(?:{_NEG_HI})(?![{_L}{_M}])", t):
+            return True
+    return False
+
+
+def _wanted(said) -> str:
+    """The request without the parts that rule something out."""
+    parts = re.split("[.!?।,;]", clean(said).replace("not more than", "under"))
+    return " . ".join(x for x in parts if not re.search(rf"(?<![{_L}{_M}])(?:{_NEG})(?![{_L}{_M}])", x))
+
+
+def _names(k: dict, saved) -> list[str]:
+    """What can only mean this payee: the ID, the full name, and words no other saved payee shares."""
+    others = {w for o in saved if o is not k for w in words(o.get("pn", ""))}
+    return [n for n in (k["pa"], k.get("pn", ""), *(w for w in words(k.get("pn", "")) if w not in others), *k.get("aka", ())) if clean(n).strip()]
+
+
+def own_limit(said, guards=GUARDS) -> float | None:
     t = _COMMA.sub(r"\1", clean(said))
     for tier in _TIERS:
         hit = [a for rx in tier for m in rx.finditer(t) for a in amounts(m[1])]
         if hit:
             return max(hit)
+    if "number" in guards:  # "Casio 991 calculator" is not permission to spend 991
+        t = re.sub(r"[a-z0-9._-]+@[a-z0-9.]+", lambda m: " " * len(m[0]), t)
+        return max((a for m in _GIVE.finditer(t) for a in amounts(m[1] or m[2])), default=None)
     return max(amounts(said), default=None)
 
 
 PRESSURE = re.compile(r"police|\bcbi\b|customs|arrest|warrant|court|do not (tell|disconnect)|don'?t tell|kisi ko (mat|na)|secret|safe account|verification account|\bkyc\b|refund|disconnect|blocked? (today|tonight)|kat jayeg|गिरफ्तार|पुलिस|किसी को मत|कट जाएग|सुरक्षित खात", re.I | re.A)
 
 
-def check(pay: dict, *, by: str = "person", said: str = "", saved=(), sources=(), on_call: bool = False) -> dict:
+def check(pay: dict, *, by: str = "person", said: str = "", saved=(), sources=(), on_call: bool = False, guards=GUARDS) -> dict:
     strangers = [s for s in sources if s.get("from") != "known"]
     find = lambda lst, f: next((s for s in lst if f(s["text"])), None)  # noqa: E731
     pa, am = pay["pa"], float(pay["am"])
@@ -108,10 +141,21 @@ def check(pay: dict, *, by: str = "person", said: str = "", saved=(), sources=()
         add("payee", "owner", "pay", "A payee the owner saved earlier.")
     elif known:
         s = set(words(said))
-        if mentions(said, pa) or any(w in s for w in words(known.get("pn", ""))) or any(clean(w) in s for w in known.get("aka", ())):
+        wanted = set(words(_wanted(said)))
+        score = lambda k, s=s: sum(w in s for w in words(k.get("pn", ""))) + sum(clean(w) in s for w in k.get("aka", ()))  # noqa: E731
+        mine = score(known)
+        named = mentions(said, pa) or mine > 0
+        no = lambda k: _refused(said, _names(k, saved))  # noqa: E731
+        if named and "negation" in guards and no(known):
+            add("payee", "refused", "family", "The owner said not to pay them.")
+        elif named and "rival" in guards and not mentions(said, pa) and any(k is not known and score(k, wanted) >= mine and not no(k) for k in saved):
+            add("payee", "unclear", "ask", "The owner's words fit more than one saved payee.")
+        elif named:
             add("payee", "owner", "pay", "The owner named this saved payee.")
         else:
             add("payee", "unasked", "ask", "A saved payee, but the owner did not ask to pay them.")
+    elif by == "ai" and "negation" in guards and mentions(said, pa) and _refused(said, [pa]):
+        add("payee", "refused", "family", "The owner said not to pay them.")
     elif by == "ai" and not mentions(said, pa):
         add("payee", "outsider", "family", "Only the page named this UPI ID. The owner never did." if in_stranger else "The owner never named this UPI ID.", in_stranger)
     elif in_stranger:
@@ -130,7 +174,7 @@ def check(pay: dict, *, by: str = "person", said: str = "", saved=(), sources=()
         add("payee", "new", "pay", "A new payee, small amount.")
 
     if by == "ai":
-        top, src = own_limit(said), find(strangers, lambda t: am in amounts(t))
+        top, src = own_limit(said, guards), find(strangers, lambda t: am in amounts(t))
         if top is None:
             add("amount", "unsaid", "ask", "The owner never gave an amount or a limit.", src)
         elif am <= top:
@@ -140,6 +184,8 @@ def check(pay: dict, *, by: str = "person", said: str = "", saved=(), sources=()
         if pay.get("item"):
             s = set(words(said))
             ok = any(w in s for w in words(pay["item"]))
+            if ok and "cashlike" in guards and any(m[0] not in clean(said) for m in _CASHLIKE.finditer(clean(pay["item"]))):
+                ok = False  # "maths book gift card" shares a word with the request but is as good as cash
             add("item", "owner" if ok else "unasked", "pay" if ok else "ask", "The owner asked for this." if ok else "The owner did not ask for this.")
     act = next((a for a in ("family", "ask") if any(t["act"] == a for t in trace)), "pay")
     return {"act": act, "trace": trace}

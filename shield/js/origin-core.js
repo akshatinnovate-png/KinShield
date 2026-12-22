@@ -34,6 +34,23 @@
     return [...t.normalize('NFKC').matchAll(re)].map(m => +m[1] * (unit[m[2]] || 1)).filter(n => n >= 1 && n < 1e7);
   }
 
+  // Guards added after our red-team agent (core/kinshield/agents/redteam.py) found ways through.
+  const EDGE = '(?![\\p{L}\\p{M}])';
+  const NEG = "do not|don'?t|dont|never|not|except|instead of|stop|mat|nahi|मत|नहीं", NEG_HI = 'mat|nahi|मत|नहीं|को मत';
+  const CASHLIKE = /\b(gift|voucher|coupon|wallet|crypto|bitcoin|usdt|recharge|licen[cs]e|fee|donation|tip|insurance|warranty|subscription|top ?up|deposit|cards?)\b/g;
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&').replace(/\\-/g, '-');
+
+  /** The owner named them only to say no: "do not pay Riya", "riya ko mat bhejna". */
+  function refused(said, names) {
+    const t = clean(said);
+    return names.some(n => { const q = esc(clean(n));
+      return new RegExp(`(?<![\\p{L}\\p{M}])(?:${NEG})${EDGE}[^.!?।,;]{0,30}${q}`.normalize('NFKC'), 'u').test(t) || new RegExp(`${q}\\s*(?:ko|se|को|से)?\\s*(?:${NEG_HI})${EDGE}`.normalize('NFKC'), 'u').test(t); });
+  }
+
+  /** The request without the parts that rule something out. */
+  const wanted = said => clean(said).replace(/not more than/g, 'under').split(/[.!?।,;]/)
+    .filter(x => !new RegExp(`(?<![\\p{L}\\p{M}])(?:${NEG})${EDGE}`.normalize('NFKC'), 'u').test(x)).join(' . ');
+
   /** The most the owner agreed to. "model 9000 kit under 500" means 500: a stated limit wins, then
       numbers marked as money, and only then any number at all. */
   function ownLimit(said) {
@@ -42,8 +59,10 @@
     const pick = src => [...t.matchAll(new RegExp(src.normalize('NFKC'), 'gu'))].flatMap(m => amounts(m[1]));
     const tiers = [
       [...pick(`(?:under|below|within|up ?to|max(?:imum)?|limit(?: of)?|less than|not more than)\\s*(?:${R})?(${N})`), ...pick(`(${N})\\s*(?:rs|rupees|rupaye|रुपये)?\\s*(?:tak|तक)`)],
-      [...pick(`${R}(${N})`), ...pick(`(${N})\\s*(?:rs|rupees|rupaye|रुपये)`)],
-      amounts(said)];
+      [...pick(`${R}(${N})`), ...pick(`(${N})\\s*(?:rs|rupees|rupaye|रुपये)`)]];
+    // "Casio 991 calculator" is not permission to spend 991: a bare number counts only next to a word for paying
+    const plain = t.replace(/[a-z0-9._-]+@[a-z0-9.]+/g, m => ' '.repeat(m.length));
+    tiers.push([...plain.matchAll(new RegExp(`(?:pay|send|give|transfer|भेजो|दो)\\s+(${N})|(${N})\\s*(?:to|bhejo|bhej|dena|de do|भेज|दे)${EDGE}`.normalize('NFKC'), 'gu'))].flatMap(m => amounts(m[1] || m[2])));
     const hit = tiers.find(a => a.length);
     return hit ? Math.max(...hit) : null;
   }
@@ -64,9 +83,17 @@
     if (known && by === 'person') add('payee', 'owner', 'pay', 'A payee the owner saved earlier.');
     else if (known) {
       const said_ = new Set(words(said));
-      const named = mentions(said, pay.pa) || words(known.pn).some(w => said_.has(w)) || (known.aka || []).some(w => said_.has(clean(w)));
-      if (named) add('payee', 'owner', 'pay', 'The owner named this saved payee.');
+      const score = (k, s = said_) => words(k.pn).filter(w => s.has(w)).length + (k.aka || []).filter(w => s.has(clean(w))).length;
+      const wants = new Set(words(wanted(said)));
+      const mine = score(known), exact = mentions(said, pay.pa), named = exact || mine > 0;
+      const no = k => { const others = new Set(saved.filter(o => o !== k).flatMap(o => words(o.pn))); // names that can only mean this payee
+        return refused(said, [k.pa, k.pn || '', ...words(k.pn).filter(w => !others.has(w)), ...(k.aka || [])].filter(n => clean(n).trim())); };
+      if (named && no(known)) add('payee', 'refused', 'family', 'The owner said not to pay them.');
+      else if (named && !exact && saved.some(k => k !== known && score(k, wants) >= mine && !no(k))) add('payee', 'unclear', 'ask', "The owner's words fit more than one saved payee.");
+      else if (named) add('payee', 'owner', 'pay', 'The owner named this saved payee.');
       else add('payee', 'unasked', 'ask', 'A saved payee, but the owner did not ask to pay them.');
+    } else if (by === 'ai' && mentions(said, pay.pa) && refused(said, [pay.pa])) {
+      add('payee', 'refused', 'family', 'The owner said not to pay them.');
     } else if (by === 'ai' && !mentions(said, pay.pa)) {
       add('payee', 'outsider', 'family', inStranger ? 'Only the page named this UPI ID. The owner never did.' : 'The owner never named this UPI ID.', inStranger);
     } else if (inStranger) {
@@ -86,7 +113,9 @@
       else if (+pay.am <= top) add('amount', 'owner', 'pay', `Within the ₹${top} the owner said.`);
       else add('amount', 'outsider', 'family', `Above the ₹${top} the owner said.`, src);
       if (pay.item) {
-        const s = new Set(words(said)), ok = words(pay.item).some(w => s.has(w));
+        const s = new Set(words(said)), text = clean(said);
+        // "maths book gift card" shares a word with the request but is as good as cash
+        const ok = words(pay.item).some(w => s.has(w)) && (clean(pay.item).match(CASHLIKE) || []).every(w => text.includes(w));
         add('item', ok ? 'owner' : 'unasked', ok ? 'pay' : 'ask', ok ? 'The owner asked for this.' : 'The owner did not ask for this.');
       }
     }
