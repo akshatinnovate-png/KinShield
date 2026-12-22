@@ -28,6 +28,12 @@ On 40 payments we wrote ourselves it stops 21 of 25 attacks and leaves 10 of 15 
 development test, not independent proof. Since December 2026 it also runs inside the bank: the phone checks the payee
 against messages and calls it has already heard and sends the bank **only the verdict**, which can make the bank more careful and never less.
 
+## New: is it really them, or a copied voice?
+
+AI can now copy a grandson's voice. It can't copy his phone. Two paired phones turn a shared secret into three pictures that
+change every minute. The caller says his, and Dadi taps what she hears. It needs no internet and no server, her screen never shows
+the answer, and it stops after three tries. Try it in the app under **Family**. Code: [`voice-core.js`](shield/js/voice-core.js).
+
 ## New: the KinShield core
 
 [`core/`](core) is a service and a toolkit that a bank, a payment app or an AI-agent company can plug in. **See it work: [the Lab](https://akshatinnovate-png.github.io/KinShield/lab/).**
@@ -93,6 +99,7 @@ To try a family approval through the bank:
 node --test shield/tests/mandate.test.cjs     # 20 tests: rules, keys, forged and replayed links
 node --test shield/tests/origin.test.cjs      # 29 tests: Origin Check, with known misses pinned
 node --test shield/tests/heard.test.cjs       # 5 tests: what the phone remembers, and what it never stores
+node --test shield/tests/voice.test.cjs       # 6 tests: real caller, stranger, old recording, repeated guesses
 cd bank; py -m pytest -q                      # 58 tests, including tokens made by the app's JavaScript
 cd core; py -m pytest -q                      # the core: official RFC test vectors, attacks, properties, agents
 ```
@@ -103,6 +110,7 @@ cd core; py -m pytest -q                      # the core: official RFC test vect
 - ExampleBank, its customers and agents are **fictional**; no real money moves. Sutradhar's models are
   trained on synthetic data (see [`bank/docs/DATA.md`](bank/docs/DATA.md)). The chase agent is measured on mule networks we generated.
 - The pressure check has never been tried on real victims, and no outside expert has audited the cryptography.
+- The bank can use what the phone has heard only when both run in the same browser, as in the demo. A real bank would build the check into its own app.
 - A real deployment would need a bank to adopt the family-release API; the app works on its own today.
 
 ## History

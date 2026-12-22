@@ -58,6 +58,16 @@
     return idP;
   }
 
+  // A second key, used only to tell a real voice from a copied one (voice-core.js).
+  const VO = RK.Voice; let kxP = null;
+  const voiceKey = () => kxP = kxP || (async () => {
+    const db = await idb(), at = m => db.transaction('keys', m).objectStore('keys');
+    const got = await new Promise(ok => { const q = at('readonly').get('voice'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
+    if (got) return got;
+    const k = await VO.keys(); await new Promise((ok, bad) => { const q = at('readwrite').put(k, 'voice'); q.onsuccess = ok; q.onerror = () => bad(q.error); }); return k;
+  })().catch(e => { kxP = null; throw e; });
+  const people = () => [st.elder.checker, ...st.protects].filter(Boolean);
+
   function whatsapp(phone, text) {
     const url = 'https://wa.me/' + digits(phone) + '?text=' + encodeURIComponent(text);
     const w = window.open(url, '_blank', 'noopener');
@@ -99,7 +109,7 @@
   function render() {
     const el = box(); if (!el) return;
     const v = view;
-    const fn = { home: vHome, pay: vPay, hold: vHold, decided: vDecided, invite: vInvite, approve: vApprove, sent: vSent, notice: vNotice }[v.name] || vHome;
+    const fn = { home: vHome, pay: vPay, hold: vHold, decided: vDecided, invite: vInvite, approve: vApprove, sent: vSent, notice: vNotice, voice: vVoice }[v.name] || vHome;
     el.innerHTML = fn(v);
     bind(v);
   }
@@ -135,6 +145,8 @@
         ${inv ? `<p class="hint">${T(`Waiting for ${esc(inv.name)} to accept. When their reply arrives on WhatsApp, tap the link in it, or paste it below.`, `${esc(inv.name)} के स्वीकार करने का इंतज़ार। WhatsApp पर उनका जवाब आए तो उसका लिंक दबाएँ, या नीचे पेस्ट करें।`)}</p>` : ''}`;
     }
     h += `</div>`;
+    if (people().length) h += `<div class="card pad fm-voice"><div class="panel-title"><span>${T('Is it really them?', 'क्या यह सच में वही हैं?')}</span></div>
+      <p class="hint">${T('Scammers can copy a voice with AI. If family calls asking for money, check first.', 'ठग AI से आवाज़ की नक़ल कर सकते हैं। परिवार का कोई पैसे माँगे तो पहले जाँचें।')}</p>${people().map((p, i) => `<div class="fm-row static"><b>${esc(p.name)}</b>${VO.good(p.kx) ? `<span class="fm-two"><button class="btn primary sm" data-voice="${i}">${T('Check the caller', 'कॉल करने वाले को जाँचें')}</button><button class="btn ghost sm" data-prove="${i}">${T('Prove it’s me', 'साबित करें कि मैं हूँ')}</button></span>` : `<small>${T('Pair again to use this', 'इसके लिए फिर से जोड़ें')}</small>`}</div>`).join('')}</div>`;
     // people I protect
     h += `<div class="card pad fm-them"><div class="panel-title"><span>${T('People I protect', 'जिनकी मैं सुरक्षा करता हूँ')}</span><span class="mono">${st.protects.length}</span></div>`;
     h += st.protects.length ? st.protects.map((p, i) => `<div class="fm-row static"><b>${esc(p.name)}</b><small>${T('Key', 'कुंजी')} <span class="mono">${esc(p.fp)}</span>${p.phone ? ' · ' + esc(p.phone) : ''}</small><button class="tlink" data-drop="${i}">${T('Remove', 'हटाएँ')}</button></div>`).join('')
@@ -287,6 +299,36 @@
       <div class="row gap wrap"><button class="btn primary xl" id="fmAccept">${T('Accept and send my key back', 'स्वीकार करें और अपनी कुंजी भेजें')}</button><button class="btn ghost" data-fm="home">${T('Not now', 'अभी नहीं')}</button></div></div>`;
   }
 
+  /* ---------- a real voice, or a copy? ---------- */
+  function vVoice(v) {
+    const p = people()[v.i], n = esc(p.name), pic = i => `<span aria-hidden="true">${VO.PICS[i][0]}</span>${T(VO.PICS[i][1], VO.PICS[i][2])}`;
+    if (v.mine) return `<div class="card pad fm-focus"><p class="fm-kicker">${T('Prove it’s me', 'साबित करें कि मैं हूँ')}</p><h3 class="fm-big">${T(`Say these to ${n}`, `${n} को ये बताएँ`)}</h3>
+      <div class="fm-say">${v.mine.map(i => `<div>${pic(i)}</div>`).join('')}</div><p class="fm-lead" id="fmLeft"></p>
+      <div class="fm-note"><b>${T(`Only if you called ${n} yourself`, `सिर्फ़ तब जब आपने ख़ुद ${n} को फ़ोन किया हो`)}</b><p>${T('If someone called you and wants these, hang up.', 'अगर किसी और ने आपको फ़ोन करके ये माँगे, तो काट दें।')}</p></div>
+      <div class="row gap wrap"><button class="btn ghost" data-fm="home">${T('Done', 'हो गया')}</button></div></div>`;
+    if (v.r) return `<div class="fm-hold card pad ${v.r.ok ? 'fm-yes' : 'fm-no'}"><h3 class="fm-big">${v.r.ok ? T(`This is ${n}’s phone`, `यह ${n} का ही फ़ोन है`) : v.r.stop ? T('Stop. Too many tries', 'रुकें। बहुत बार कोशिश हुई') : T(`This is not ${n}’s phone`, `यह ${n} का फ़ोन नहीं है`)}</h3>
+      <p class="fm-lead">${v.r.ok ? T('The pictures match. If they still ask for money in a hurry, ask why first.', 'तस्वीरें मिल गईं। फिर भी जल्दी में पैसे माँगें तो पहले वजह पूछें।') : T(`Hang up. Then call ${n} on the number you always use.`, `फ़ोन काटें। फिर ${n} को उसी नंबर पर फ़ोन करें जो आप हमेशा इस्तेमाल करते हैं।`)}</p>
+      <div class="row gap wrap">${v.r.ok || !v.r.left ? '' : `<button class="btn ghost xl" id="fmAgain">${T('I may have misheard. Try again', 'शायद ग़लत सुना। फिर कोशिश करें')}</button>`}<button class="btn ghost xl" data-fm="home">${T('Done', 'हो गया')}</button></div></div>`;
+    return `<div class="card pad fm-focus"><p class="fm-kicker">${T('Check the caller', 'कॉल करने वाले को जाँचें')}</p><h3 class="fm-big">${T('Ask for their three pictures', 'उनसे उनकी तीन तस्वीरें पूछें')}</h3>
+      <p class="fm-lead">${T(`The real ${n} opens KinShield and taps “Prove it’s me”. Tap what you hear, in order.`, `असली ${n} किनशील्ड खोलकर “साबित करें कि मैं हूँ” दबाएँगे। जो सुनें, उसी क्रम में दबाएँ।`)}</p>
+      <div class="fm-slots" aria-live="polite">${[0, 1, 2].map(k => `<div>${v.picks[k] == null ? k + 1 : pic(v.picks[k])}</div>`).join('')}</div>
+      <div class="fm-pad">${VO.PICS.map((_, i) => `<button type="button" data-pic="${i}">${pic(i)}</button>`).join('')}</div>
+      <div class="row gap wrap"><button class="btn ghost" id="fmBack" ${v.picks.length ? '' : 'disabled'}>${T('Undo', 'वापस')}</button><button class="btn ghost" id="fmWont">${T('They can’t tell me', 'वे नहीं बता पा रहे')}</button><button class="btn ghost" data-fm="home">${T('Close', 'बंद करें')}</button></div></div>`;
+  }
+  const voiceLog = {}; let ticking = 0;
+  async function prove(i) {
+    const me = await voiceKey(), key = await VO.secret(me, people()[i].kx); clearInterval(ticking); let win = -1;
+    const draw = async () => { const now = Date.now(), w = Math.floor(now / VO.STEP);
+      if (w !== win) { win = w; const mine = await VO.pictures(key, me.pub, now); if (win === w) show({ name: 'voice', i, mine }); }
+      const l = $('#fmLeft'); if (view.name !== 'voice' || !view.mine) clearInterval(ticking); else if (l) l.textContent = T(`New pictures in ${VO.left(now)} seconds`, `${VO.left(now)} सेकंड में नई तस्वीरें`); };
+    await draw(); await draw(); ticking = setInterval(draw, 1000);
+  }
+  async function heard(v, picks) {
+    const p = people()[v.i], r = await VO.check(await VO.secret(await voiceKey(), p.kx), p.kx, picks, voiceLog[p.kx] = voiceLog[p.kx] || {});
+    show({ name: 'voice', i: v.i, picks: [], r });
+    speak(r.ok ? T(`This is ${p.name}'s phone.`, `यह ${p.name} का ही फ़ोन है।`) : T(`This is not ${p.name}. Hang up.`, `यह ${p.name} नहीं है। फ़ोन काटें।`));
+  }
+
   /* ---------- APPROVE (checker decides) ---------- */
   function vApprove(v) {
     const r = v.request, who = v.who, risky = r.reasons.some(x => ['onCall', 'danger', 'lookalike', 'bankHold'].includes(x.k));
@@ -332,6 +374,16 @@
       rule('#fmRLimit', 'perPayment', 1); rule('#fmRNew', 'newPayee', 1); rule('#fmROnCall', 'onCall'); rule('#fmRLook', 'lookalike'); rule('#fmRDanger', 'danger');
       ['#fmMyName', '#fmMyPhone'].forEach(id => { const el = $(id); if (el) el.onchange = () => { st.me.name = $('#fmMyName').value.trim(); st.me.phone = digits($('#fmMyPhone').value); save(); }; });
     }
+    if (v.name === 'home') {
+      box().querySelectorAll('[data-voice]').forEach(b => b.onclick = () => show({ name: 'voice', i: +b.dataset.voice, picks: [] }));
+      box().querySelectorAll('[data-prove]').forEach(b => b.onclick = () => prove(+b.dataset.prove).catch(e => toast(String(e && e.message || e))));
+    }
+    if (v.name === 'voice' && v.picks && !v.r) {
+      const redo = picks => { view = { ...v, picks }; render(); };
+      box().querySelectorAll('[data-pic]').forEach(b => b.onclick = () => { const picks = [...v.picks, +b.dataset.pic]; if (picks.length < 3) { redo(picks); box().querySelector(`[data-pic="${b.dataset.pic}"]`).focus({ preventScroll: true }); } else heard(v, picks); });
+      on('#fmBack', () => redo(v.picks.slice(0, -1))); on('#fmWont', () => show({ ...v, r: { ok: false, left: 1 } }));
+    }
+    if (v.name === 'voice') on('#fmAgain', () => show({ name: 'voice', i: v.i, picks: [] }));
     if (v.name === 'pay') on('#fmRun', () => runCheck(v).catch(err => toast(String(err && err.message || err))));
     if (v.name === 'hold') {
       const it = st.elder.pending.find(p => p.request.id === v.id);
@@ -362,7 +414,7 @@
     st.me.name = name; st.me.phone = myPhone;
     const me = await identity();
     const nonce = M.randomId(9);
-    const token = await M.seal('inv', { name, phone: myPhone, alg: me.alg, pub: me.pub, checker: cName, n: nonce, at: Date.now(), ret: BASE }, me);
+    const token = await M.seal('inv', { name, phone: myPhone, alg: me.alg, pub: me.pub, checker: cName, n: nonce, at: Date.now(), ret: BASE, kx: (await voiceKey()).pub }, me);
     st.elder.invite = { name: cName, phone: cPhone, n: nonce, at: Date.now() }; save();
     const link = linkFor(token);
     const msg = T(`${name} would like you to be their family checker on KinShield. When a payment on their phone looks risky, you will be asked to approve it. Open this link to accept:`, `${name} चाहते हैं कि आप किनशील्ड पर उनके परिवार जाँचकर्ता बनें। जब उनके फ़ोन पर कोई भुगतान जोखिम वाला लगे, आपसे मंज़ूरी माँगी जाएगी। स्वीकार करने के लिए यह लिंक खोलें:`) + '\n' + link;
@@ -377,8 +429,8 @@
     const me = await identity();
     const fp = v.fp;
     st.protects = st.protects.filter(p => p.pub !== b.pub);
-    st.protects.unshift({ name: b.name, phone: b.phone || '', alg: b.alg, pub: b.pub, fp, at: Date.now(), ret: safeRet(b.ret) || '' }); save();
-    const token = await M.seal('acc', { name, alg: me.alg, pub: me.pub, n: b.n, to: b.pub, at: Date.now() }, me);
+    st.protects.unshift({ name: b.name, phone: b.phone || '', alg: b.alg, pub: b.pub, fp, at: Date.now(), ret: safeRet(b.ret) || '', kx: VO.good(b.kx) ? b.kx : null }); save();
+    const token = await M.seal('acc', { name, alg: me.alg, pub: me.pub, n: b.n, to: b.pub, at: Date.now(), kx: (await voiceKey()).pub }, me);
     const link = linkFor(token, b.ret);
     const msg = T(`I accept. I will check your risky payments on KinShield. Tap this link to finish:`, `मैं स्वीकार करता हूँ। किनशील्ड पर आपके जोखिम वाले भुगतान मैं जाँचूँगा। पूरा करने के लिए यह लिंक दबाएँ:`) + '\n' + link;
     whatsapp(b.phone, msg);
@@ -417,7 +469,7 @@
     if (env.type === 'acc') {
       const me = await identity(), inv = st.elder.invite;
       if (!(await M.checkSelf(env, env.body.alg, env.body.pub)) || env.body.to !== me.pub || !inv || env.body.n !== inv.n) return bad('signature');
-      st.elder.checker = { name: env.body.name || inv.name, phone: inv.phone, alg: env.body.alg, pub: env.body.pub, fp: await M.fingerprint(env.body.pub), at: Date.now() };
+      st.elder.checker = { name: env.body.name || inv.name, phone: inv.phone, alg: env.body.alg, pub: env.body.pub, fp: await M.fingerprint(env.body.pub), at: Date.now(), kx: VO.good(env.body.kx) ? env.body.kx : null };
       st.elder.invite = null; save();
       speak(T(`${st.elder.checker.name} is now your family checker.`, `${st.elder.checker.name} अब आपके परिवार जाँचकर्ता हैं।`));
       return show({ name: 'notice', kicker: '✓ ' + T('All set', 'सब तैयार'), title: T(`${st.elder.checker.name} is now your family checker`, `${st.elder.checker.name} अब आपके परिवार जाँचकर्ता हैं`), text: T('Risky payments you make through KinShield will wait for their OK.', 'किनशील्ड से किए गए जोखिम वाले भुगतान उनकी मंज़ूरी का इंतज़ार करेंगे।') });

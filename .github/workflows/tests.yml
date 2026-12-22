@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node --test shield/tests/mandate.test.cjs shield/tests/origin.test.cjs shield/tests/heard.test.cjs
+      - run: node --test shield/tests/mandate.test.cjs shield/tests/origin.test.cjs shield/tests/heard.test.cjs shield/tests/voice.test.cjs
   bank:
     runs-on: ubuntu-latest
     defaults:
