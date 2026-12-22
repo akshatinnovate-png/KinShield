@@ -20,6 +20,18 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 | Can a relative trap me? | They could refuse forever | They can slow you leaving to a week, never stop it |
 | Can I see and delete what it keeps? | Only the history | All of it, on one screen |
 
+### What a bank asks
+
+| Doubt | What we found | Now |
+|---|---|---|
+| Can one employee switch a customer's protection off? | Yes: swap the family key, then approve | New keys wait a day, the customer is told, the log names who did it |
+| "Add me as a beneficiary first" | It worked | A new saved payee is trusted after a day |
+| Can one leaked key do everything? | Yes | Keys have roles, can be replaced one at a time, and are stored only as hashes |
+| Can you erase a customer? | No, the log kept their details for ever | Yes, and every receipt still verifies |
+| Can the bank quietly rewrite its log? | Only someone holding an old receipt would notice | Other banks countersign it and keep proof if it changes |
+| What if KinShield is down? | Nobody had said | The bank's payment system falls back to a simple safe rule |
+| Is there a backup? | No | Encrypted, taken while running, checked entry by entry when restored |
+
 ## Still open
 
 - It misses about 1 scam text in 6.
@@ -28,6 +40,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 - Listening to a call may send sound to the phone's speech service.
 - It hasn't been tried on many real phones, or by elderly people.
 - No native reader has checked the words in the ten extra languages, and a Hindi reader should check the Hindi.
+- The bank service runs on one server. Many servers would need a shared database.
 - No outside expert has checked the security.
 - The site shares its web address (`github.io`) with the owner's other GitHub sites, which could read its data. A real launch needs its own address.
 - Anyone can copy the site and call it KinShield. A real launch needs its own address and an app-store listing.

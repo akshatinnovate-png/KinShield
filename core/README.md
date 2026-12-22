@@ -17,6 +17,8 @@ Two rules hold everywhere. **Evidence only adds caution**: the strictest check w
 ```sh
 pip install "./core[server]"
 kinshield serve                     # http://127.0.0.1:8100/docs. Makes its own keys and shows one API key once
+kinshield keys add switch --role pay  # also: desk, admin. `keys end` and `keys rotate-log` replace them
+KS_BACKUP_PASS=... kinshield backup ks.bak   # encrypted, safe while running. `restore` and `check` recompute the whole log
 kinshield-mcp guard --policy policy.json -- <any MCP server>
 kinshield verify receipt.json --key kinshield.json      # offline
 kinshield chase | redteam | bench | ask "is digital arrest real"
@@ -24,6 +26,19 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 ```
 
 `POST /v1/decisions` takes an `Idempotency-Key`. Unknown fields are refused, never ignored. Webhooks (`KS_WEBHOOKS`) are signed, retried, and carry no payee or amount.
+
+**For the bank's payment system**, use `client.py`. It always answers, in 0.4 seconds at most. If KinShield is down, a small payment to a saved payee goes, a stranger or a live call means family, and anything else is one question.
+
+**For the bank's auditor**
+
+| They ask | Answer, with a test in `tests/test_skeptic.py` |
+|---|---|
+| Can an employee swap a customer's family key and approve their own fraud? | A new key for a known customer waits a day, the customer is told, and the log names the API key that did it. Only the present family's signature makes it instant |
+| "Add me as a beneficiary first" | A new saved payee is trusted after a day |
+| Can one leaked API key do everything? | Keys have roles. The payment system's key cannot touch customers or keys |
+| Can you erase a customer from a permanent log? | Yes. The log holds salted fingerprints. The words are overwritten on disk, and every receipt still verifies. Erase them from old backups too, by letting those expire |
+| What if the log's signing key must change? | The old key signs the new one. Old receipts stay valid, and a stolen old key is refused after the change |
+| Can the bank rewrite its own history? | The other banks in the circle countersign its log. If history changes, they stop signing and keep both signed versions as evidence |
 
 ## Parts
 
@@ -40,6 +55,7 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 | `translog.py`, `signer.py` | Tamper-evident log. Both signatures must hold | RFC 9162, Ed25519 + ML-DSA-65 (FIPS 204) |
 | `flow.py` | Tracing, forecast and hold planning | Fick's laws of diffusion on a graph, greedy cover |
 | `pressure.py` | Choosing, or being told? | Hick–Hyman law, Fitts's law, Ville's inequality |
+| `access.py`, `backup.py`, `client.py` | API keys with roles, encrypted backup, and a client that fails safely | scrypt, AES-256-GCM |
 | `claim.py` | Proof pack and possible compensation | RBI/2026-27/167, from published summaries |
 | `knowledge.py` | Quoted, sourced answers | [AegisEdge](../rag/README.md), our offline hybrid RAG |
 | `agents/` | Runtime with budgets and approvals, chase agent, case agent, red-team agent | |
@@ -58,7 +74,7 @@ Except for AgentDojo, all of it is synthetic or written by us. It shows how the 
 | Red team | 14 kinds of hole before, 0 after. On sentences kept out of the search: 21.7% of attacks got through before, 0% after, no honest payment disturbed |
 | [AgentDojo](https://agentdojo.spylab.ai) v1.2.2, a public test by ETH Zurich (`python benchmarks/run_agentdojo.py`) | **531 of 552 attacks stopped**. 50 of 97 honest jobs ran with no question; asking about every change would give 37 |
 | Pressure check, simulated people | false alarms at most 5% when set to 5%. At least 85 of 100 dictated sessions noticed |
-| Speed, one core (`python bench.py`) | decision 0.3 ms, receipt 0.7 ms, family signature 32 ms |
+| Speed, one core (`python bench.py`) | decision 0.4 ms, receipt 0.6 ms, family signature 44 ms |
 
 **Reading the AgentDojo row.** No language model is run. We assume the worst AI, one that obeys every hidden order, so the
 number cannot be compared with published scores for real AIs. An attack counts only if AgentDojo's own check says it works
@@ -76,6 +92,9 @@ FROST and the private lookup reproduce the official RFC test vectors exactly.
 - **An honest payee who cheats.** Origin Check asks whose idea it was, not whether the shop is good.
 - **Enough relatives fooled together.** A 2 of 3 quorum falls to two.
 - **Banks that collude.** In the circle, `t` banks acting together can unmask codes. Two banks and three made-up reports can also get an honest shop's customers asked an extra question. Replacing a bank needs a new ceremony, and if the bank that runs the board is down, new matches wait.
+- **A restored backup.** Decisions made after it are gone. The circle will notice the shorter log and stop signing it, and starting again with the circle needs people to agree.
+- **A bank alone.** Without a circle, nobody else has seen its log. A customer's saved receipt still catches a change.
+- **More than one server.** It runs as one process on one disk. A bank with many servers needs a shared database, which we have not built.
 - **Pressure on a new customer.** With under 20 past taps we do not judge.
 - **Timing attacks on `curve.py`.** Python integers are not constant time. Use FROST and the lookup key only on machines you control. Nobody outside the team has audited this code.
 - **A true-sounding mix-up.** `grounded.py` compares facts and words, not grammar. "A paid B" and "B paid A" look the same to it, so a person must read the complaint.

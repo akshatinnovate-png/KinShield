@@ -114,6 +114,8 @@ To try a family approval through the bank:
 3. Tap **Link my bank**. From now on, payments Sutradhar would ask Asha to confirm wait for her family.
 4. Run a scenario from http://localhost:8000/demo (for example *no_mandate*), then **Approvals → Ask … on KinShield**.
 
+**Doubts?** We listed every hard question we could think of, what we found, and [what is still open](docs/DOUBTS.md).
+
 ## Tests
 
 ```powershell
@@ -123,6 +125,9 @@ node --test shield/tests/heard.test.cjs       # 5 tests: what the phone remember
 node --test shield/tests/voice.test.cjs       # 6 tests: real caller, stranger, old recording, repeated guesses
 node --test shield/tests/drill.test.cjs       # 5 tests: finds the weak spot, only ever tightens rules
 cd bank; py -m pytest -q                      # 66 tests, including tokens made by the app's JavaScript
+node --test shield/tests/coached.test.cjs     # 6 tests: a scammer coaching the owner to switch protection off
+node --test shield/tests/scam.test.cjs        # 6 tests: misspelled, look-alike and other-language scams
+node --test shield/tests/lock.test.cjs        # 4 tests: nothing can be sent out
 cd core; py -m pytest -q                      # the core: official RFC test vectors, attacks, properties, agents
 ```
 

@@ -2,11 +2,15 @@
 
 Every decision becomes a leaf. The bank gives each customer a receipt: the leaf, a short path and a
 signed root. Anyone can check it offline. If the bank later edits, removes or back-dates a decision,
-either the receipt or the consistency proof between two roots stops working."""
+either the receipt or the consistency proof between two roots stops working.
+
+The leaf holds only a salted fingerprint of the decision. The decision itself sits beside the tree, so one
+customer can be erased for good while every other receipt, and that customer's own, still verifies."""
 from __future__ import annotations
 
 import hashlib
 import json
+import secrets
 import sqlite3
 import threading
 import time
@@ -18,6 +22,11 @@ from .signer import HybridKey, verify_hybrid
 
 def leaf_hash(data: bytes) -> bytes:
     return hashlib.sha256(b"\0" + data).digest()
+
+
+def sealed_leaf(entry: dict, salt: bytes) -> bytes:
+    """What the tree stores. Without the salt nobody can guess-and-check who paid whom."""
+    return canon({"v": 2, "c": b64(hashlib.sha256(b"kinshield/entry\0" + salt + canon(entry)).digest())})
 
 
 def node_hash(a: bytes, b: bytes) -> bytes:
@@ -78,21 +87,25 @@ class Log:
         self.key, self.origin = key, origin
         self.db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA secure_delete=ON")  # erased means overwritten, not just unlinked
         self.db.executescript("""CREATE TABLE IF NOT EXISTS leaf(i INTEGER PRIMARY KEY, body BLOB NOT NULL);
-          CREATE TABLE IF NOT EXISTS node(level INTEGER, i INTEGER, h BLOB NOT NULL, PRIMARY KEY(level, i)) WITHOUT ROWID;""")
-        self.lock = threading.RLock()
+          CREATE TABLE IF NOT EXISTS node(level INTEGER, i INTEGER, h BLOB NOT NULL, PRIMARY KEY(level, i)) WITHOUT ROWID;
+          CREATE TABLE IF NOT EXISTS open(i INTEGER PRIMARY KEY, salt BLOB NOT NULL, body BLOB NOT NULL);""")
+        self.lock, self.witnessed = threading.RLock(), None
 
     @property
     def size(self) -> int:
         return self.db.execute("SELECT count(*) FROM leaf").fetchone()[0]
 
     def append(self, entry: dict) -> int:
-        body = canon(entry)
+        salt = secrets.token_bytes(32)
+        body = sealed_leaf(entry, salt)
         with self.lock:
             self.db.execute("BEGIN IMMEDIATE")
             try:
                 i = self.size
                 self.db.execute("INSERT INTO leaf VALUES(?,?)", (i, body))
+                self.db.execute("INSERT INTO open VALUES(?,?,?)", (i, salt, canon(entry)))
                 h, level, k = leaf_hash(body), 0, i
                 self.db.execute("INSERT INTO node VALUES(0,?,?)", (k, h))
                 while k & 1:
@@ -106,10 +119,49 @@ class Log:
         return i
 
     def entry(self, i: int) -> dict:
+        return self._open(i)[0]
+
+    def _open(self, i: int) -> tuple[dict, bytes | None]:
+        r = self.db.execute("SELECT leaf.body, open.salt, open.body FROM leaf LEFT JOIN open USING(i) WHERE i=?", (i,)).fetchone()
+        if not r:
+            raise IndexError(i)
+        if r[1] is not None:
+            return json.loads(r[2]), r[1]
+        old = json.loads(r[0])  # logs written before leaves were sealed hold the entry itself
+        return ({"t": "erased"} if old.get("v") == 2 and "c" in old else old), None
+
+    def leaf(self, i: int) -> bytes:
         r = self.db.execute("SELECT body FROM leaf WHERE i=?", (i,)).fetchone()
         if not r:
             raise IndexError(i)
-        return json.loads(r[0])
+        return r[0]
+
+    def forget(self, leaves: list[int]) -> int:
+        """Erase what these leaves say. The tree, its roots and everyone's receipts stay valid."""
+        with self.lock:
+            n = sum(self.db.execute("DELETE FROM open WHERE i=?", (i,)).rowcount for i in leaves)
+            self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return n
+
+    def check(self) -> list[str]:
+        """Recompute the whole tree from its leaves. An empty list means nothing was changed on disk."""
+        bad, level, n = [], [], 0
+        for i, body, salt, entry in self.db.execute("SELECT i, leaf.body, open.salt, open.body FROM leaf LEFT JOIN open USING(i) ORDER BY i"):
+            if i != n:
+                return [f"entry {n} is missing"]
+            n += 1
+            level.append(leaf_hash(body))
+            if salt is not None and sealed_leaf(json.loads(entry), salt) != body:
+                bad.append(f"entry {i} was changed")
+        depth = 0
+        while level:
+            stored = [r[0] for r in self.db.execute("SELECT h FROM node WHERE level=? ORDER BY i", (depth,))]
+            if stored != level:
+                bad.append(f"the tree does not match its entries at level {depth}")
+                break
+            level = [node_hash(a, b) for a, b in zip(level[::2], level[1::2])]
+            depth += 1
+        return bad
 
     def _node(self, level: int, i: int) -> bytes:
         return self.db.execute("SELECT h FROM node WHERE level=? AND i=?", (level, i)).fetchone()[0]
@@ -150,15 +202,20 @@ class Log:
             return go(m - k, lo + k, hi, False) + [self._hash(lo, lo + k)]
         return go(m, 0, n, True)
 
-    def head(self, now: float | None = None) -> dict:
+    def head(self, now: float | None = None, size: int | None = None) -> dict:
         with self.lock:
-            n = self.size
+            n = self.size if size is None else size
             h = {"origin": self.origin, "size": n, "root": b64(self.root(n)), "ts": int(now or time.time()), "key": self.key.id}
         return h | {"sig": b64(self.key.sign("tree-head", canon(h)))}
 
     def receipt(self, i: int) -> dict:
-        h = self.head()
-        return {"v": 1, "entry": self.entry(i), "index": i, "path": [b64(p) for p in self.inclusion(i, h["size"])], "head": h}
+        entry, salt = self._open(i)
+        if entry.get("t") == "erased" and "ts" not in entry:
+            raise IndexError(i)
+        w = self.witnessed  # prefer the newest head other banks also signed (ring.py)
+        h = w["head"] if w and i < w["head"]["size"] else self.head()
+        r = {"v": 2 if salt else 1, "entry": entry, "index": i, "path": [b64(p) for p in self.inclusion(i, h["size"])], "head": h}
+        return r | ({"salt": b64(salt)} if salt else {}) | ({"witness": w["by"]} if w and h is w["head"] else {})
 
 
 def verify_head(head: dict, public: bytes) -> bool:
@@ -170,7 +227,58 @@ def verify_receipt(r: dict, public: bytes) -> bool:
     """Needs only the receipt and the bank's published key: no network and no trust in the bank's server."""
     try:
         h = r["head"]
-        return verify_head(h, public) and verify_inclusion(leaf_hash(canon(r["entry"])), r["index"], h["size"],
+        body = sealed_leaf(r["entry"], unb64(r["salt"])) if r.get("v") == 2 else canon(r["entry"])
+        return verify_head(h, public) and verify_inclusion(leaf_hash(body), r["index"], h["size"],
                                                            [unb64(p) for p in r["path"]], unb64(h["root"]))
     except (KeyError, TypeError, ValueError):
         return False
+
+
+# ------------------------------------------------------------------ changing the signing key
+def hand_over(old: HybridKey, new: HybridKey, now: float | None = None) -> dict:
+    """The old key names the new one, and the new one accepts. Both signatures are needed."""
+    m = {"old": b64(old.public), "new": b64(new.public), "ts": int(now or time.time())}
+    return m | {"old_sig": b64(old.sign("key-change", canon(m))), "new_sig": b64(new.sign("key-change", canon(m)))}
+
+
+def follow(pinned: bytes, changes: list[dict]) -> dict[str, tuple[bytes, int | None]]:
+    """Every key to trust, starting from one you already do: {id: (key, last second it was in use)}.
+    A change that the key before it did not sign is ignored, so a stranger cannot insert their own."""
+    out, cur = {}, pinned
+    ident = lambda k: hashlib.sha256(k).hexdigest()[:16]  # noqa: E731
+    for c in changes:
+        try:
+            m = {k: c[k] for k in ("old", "new", "ts")}
+            new = unb64(c["new"])
+            if unb64(c["old"]) == cur and verify_hybrid(cur, "key-change", canon(m), unb64(c["old_sig"])) and verify_hybrid(new, "key-change", canon(m), unb64(c["new_sig"])):
+                out[ident(cur)] = (cur, m["ts"])
+                cur = new
+        except (KeyError, TypeError, ValueError):
+            continue
+    out[ident(cur)] = (cur, None)
+    return out
+
+
+def verify_with(r: dict, pinned: bytes, changes: list[dict] = ()) -> bool:
+    """verify_receipt for a bank that has changed its key since `pinned` was written down."""
+    try:
+        key, until = follow(pinned, list(changes))[r["head"]["key"]]
+        return (until is None or r["head"]["ts"] <= until) and verify_receipt(r, key)
+    except (KeyError, TypeError):
+        return False
+
+
+# ------------------------------------------------------------------ other banks sign it too
+def cosign_message(witness: str, of: str, head: dict) -> bytes:
+    return canon({"witness": witness, "of": of, "size": head["size"], "root": head["root"], "key": head["key"]})
+
+
+def verify_witness(r: dict, of: str, banks: dict[str, bytes], need: int = 1) -> list[str]:
+    """Which of these banks also saw this exact history. Empty unless at least `need` did."""
+    from .signer import verify
+    try:
+        ok = sorted({w["bank"] for w in r.get("witness", []) if w["bank"] != of and w["bank"] in banks
+                     and verify(banks[w["bank"]], "cosign", cosign_message(w["bank"], of, r["head"]), unb64(w["sig"]))})
+    except (KeyError, TypeError, ValueError):
+        return []
+    return ok if len(ok) >= need else []

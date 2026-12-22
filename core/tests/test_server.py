@@ -23,7 +23,7 @@ def c(tmp_path):
     s = app.state.ks
     with TestClient(app, headers={"Authorization": f"Bearer {s.fresh_key}"}) as c:
         c.s, c.dir = s, tmp_path
-        assert c.put("/v1/owners", json={"id": "asha"}).status_code == 204
+        assert c.put("/v1/owners", json={"id": "asha"}).status_code == 200
         yield c
 
 

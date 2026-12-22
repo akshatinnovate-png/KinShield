@@ -6,7 +6,6 @@ There are no default secrets: without a key file the server makes random ones, r
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import os
 import queue
@@ -26,6 +25,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__, claim, grounded, oprf, writer
+from .access import ROLES, Access
 from .agents.case import prepare
 from .circle import CircleError
 from .codec import b64, canon, unb64
@@ -35,6 +35,7 @@ from .flow import Chase, Rates, Transfer, trace
 from .knowledge import Knowledge
 from .ring import MAX_BYTES, Node
 from .signer import HybridKey, Key
+from .translog import hand_over
 
 
 # --------------------------------------------------------------------- request shapes
@@ -84,6 +85,12 @@ class Owner(Strict):
     family_key: str | None = None
     box_key: str | None = Field(None, description="With this, held payments also travel to the family encrypted, in webhooks too.")
     saved: list[Saved] = Field([], max_length=500)
+    proof: str | None = Field(None, max_length=100, description="The present family's signature on this change. Without it, new keys wait a day.")
+
+
+class NewKey(Strict):
+    name: str = Field(max_length=40)
+    role: Literal["pay", "desk", "admin"]
 
 
 class Answer(Strict):
@@ -140,7 +147,8 @@ class State:
         self.dir, self.fresh_key = directory, None
         k = self._keys()
         self.key, self.hook_key = HybridKey(unb64(k["log"])), Key(unb64(k["hook"]))
-        self.api_hash = k["api_sha256"]
+        self.key_changes = k.get("changes", [])
+        self.access = Access(directory, k["api_sha256"])
         self.scam = oprf.ScamList(scalar(unb64(k["lookup"])))
         self.scam_ids: set[str] = set()
         f = directory / "scam-ids.txt"
@@ -149,8 +157,11 @@ class State:
         self.hooks, self.outbox = hooks, queue.Queue(10_000)
         self.ring = Node(directory / "ring", every=float(os.environ.get("KS_RING_EVERY", 30))) if (directory / "ring" / "node.json").exists() else None
         self.engine = Engine(directory, self.key, scam=lambda pa: pa in self.scam_ids, on_event=self.event, circle=self.ring)
+        if self.ring:
+            self.ring.watch(self.engine.log, self.key_changes)
         self.kb: Knowledge | None = None
         self.idem = sqlite3.connect(str(directory / "idem.db"), check_same_thread=False, isolation_level=None)
+        self.idem.execute("PRAGMA secure_delete=ON")
         self.idem.execute("CREATE TABLE IF NOT EXISTS idem(k TEXT PRIMARY KEY, req TEXT, res TEXT, ts REAL)")
         self.lock, self.buckets = threading.Lock(), {}
         if hooks:
@@ -184,6 +195,8 @@ class State:
             slim = {k: body.get(k) for k in ("id", "act", "why", "state", "decision") if body.get(k) is not None}
             if (body.get("hold") or {}).get("sealed") and kind == "payment.held":
                 slim |= {"hold": body["hold"]["id"], "sealed": body["hold"]["sealed"]}  # only the family can read it
+            if kind == "owner.changed":
+                slim = body  # tell the customer: "your family key changes tomorrow. If this wasn't you, call us"
             for u in self.hooks:
                 try:
                     self.outbox.put_nowait((0, u, {"id": "e_" + secrets.token_hex(8), "type": kind, "ts": int(time.time()), "data": slim}))
@@ -211,6 +224,21 @@ class State:
                 self.buckets.clear()
             self.buckets[who] = (left - 1 if left >= 1 else left, now)
             return left >= 1
+
+
+def rotate_log(directory: str | Path) -> str:
+    """Give the log a new signing key. The old key signs the change, then is kept only as a public key."""
+    p = Path(directory) / "keys.json"
+    k = json.loads(p.read_text())
+    old, new = HybridKey(unb64(k["log"])), HybridKey.generate()
+    k["changes"] = k.get("changes", []) + [hand_over(old, new)]
+    k["log"] = b64(new.seed)
+    tmp = p.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(k, f); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, p)
+    return new.id
 
 
 def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = None, lab: bool = False) -> FastAPI:
@@ -248,21 +276,36 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
             except CircleError as e:
                 raise HTTPException(403, str(e)) from None
 
-    def caller(request: Request, authorization: str = Header("")) -> str:
-        got = hashlib.sha256(authorization.removeprefix("Bearer ").encode()).hexdigest()
-        if not hmac.compare_digest(got, s.api_hash):
-            raise HTTPException(401, "send Authorization: Bearer <your API key>")
-        if not s.allow("api"):
-            raise HTTPException(429, "slow down", headers={"Retry-After": "1"})
-        return "api"
+    def role(*roles: str):
+        def caller(request: Request, authorization: str = Header("")) -> str:
+            w = s.access.who(authorization.removeprefix("Bearer "))
+            if not w:
+                raise HTTPException(401, "send Authorization: Bearer <your API key>")
+            if not s.allow("api:" + w[0]):  # one busy system cannot use up another's share
+                raise HTTPException(429, "slow down", headers={"Retry-After": "1"})
+            if w[1] not in (*roles, "admin"):
+                raise HTTPException(403, f"this key is for {w[1]}, this needs {' or '.join(roles) or 'admin'}")
+            request.state.via = w[0]
+            return w[0]
+        return caller
 
     def public(request: Request) -> None:
         if not s.allow(request.client.host if request.client else "?", 5, 40):
             raise HTTPException(429, "slow down", headers={"Retry-After": "1"})
-    auth, anyone = [Depends(caller)], [Depends(public)]
+    auth, desk, admin, anyone = [Depends(role("pay"))], [Depends(role("desk"))], [Depends(role())], [Depends(public)]
+
+    @app.get("/healthz", include_in_schema=False)
+    def health() -> JSONResponse:
+        """Can it really decide? Reads and writes, rather than only being awake."""
+        try:
+            with s.engine.lock:
+                s.engine.db.execute("BEGIN IMMEDIATE"); s.engine.db.execute("ROLLBACK")
+            return JSONResponse({"ok": True, "entries": s.engine.log.size})
+        except sqlite3.Error:
+            return JSONResponse({"ok": False}, 503)
 
     # ---- payments
-    @app.get("/v1/circle", dependencies=[Depends(caller)])
+    @app.get("/v1/circle", dependencies=desk)
     def circle() -> dict:
         """Which banks this one compares codes with, and whether the shared key is ready."""
         return s.ring.status() if s.ring else {"bank": None, "ready": False}
@@ -284,21 +327,54 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
             s.idem.execute("DELETE FROM idem WHERE ts<?", (time.time() - 86400,))
             return out
 
-    @app.get("/v1/decisions/{did}/receipt", dependencies=auth, tags=["proof"], summary="A receipt that verifies offline")
+    @app.get("/v1/decisions/{did}/receipt", dependencies=[Depends(role("pay", "desk"))], tags=["proof"], summary="A receipt that verifies offline")
     def receipt(did: str) -> dict:
         return s.engine.receipt(did)
 
-    @app.put("/v1/owners", dependencies=auth, tags=["payments"], status_code=204)
-    def owner(o: Owner):
-        s.engine.enrol(o.id, sign_key=o.sign_key, family_key=o.family_key, box_key=o.box_key, saved=[x.model_dump() for x in o.saved])
-        return Response(status_code=204)
+    @app.put("/v1/owners", dependencies=admin, tags=["customers"], summary="Add or change a customer. New keys for someone known wait a day")
+    def owner(o: Owner, request: Request) -> dict:
+        return s.engine.enrol(o.id, sign_key=o.sign_key, family_key=o.family_key, box_key=o.box_key, saved=[x.model_dump() for x in o.saved], proof=o.proof, via=request.state.via)
+
+    @app.delete("/v1/owners/{oid}", dependencies=admin, tags=["customers"], summary="Erase a customer. Other receipts, and theirs, still verify")
+    def erase(oid: str, request: Request) -> dict:
+        r = s.engine.erase(oid, via=request.state.via)
+        with s.lock:
+            for d in r["decisions"]:
+                s.idem.execute("DELETE FROM idem WHERE json_extract(res,'$.id')=?", (d,))
+            s.idem.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return {"erased_entries": r["entries"], "leaf": r["leaf"]}
+
+    # ---- API keys
+    @app.get("/v1/keys", dependencies=admin, tags=["keys"], summary="Who can call this, and when each key was last used")
+    def api_keys() -> dict:
+        return {"keys": s.access.list(), "roles": list(ROLES)}
+
+    @app.post("/v1/keys", dependencies=admin, tags=["keys"], summary="Make a key. It is shown once")
+    def api_add(k: NewKey, request: Request) -> dict:
+        try:
+            out = {"name": k.name, "role": k.role, "key": s.access.add(k.name, k.role)}
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
+        s.engine.log.append({"t": "api-key", "added": k.name, "role": k.role, "via": request.state.via, "ts": int(time.time())})
+        return out
+
+    @app.delete("/v1/keys/{name}", dependencies=admin, tags=["keys"], summary="End a key, now or in some hours")
+    def api_end(name: str, request: Request, in_hours: float = 0) -> dict:
+        if not 0 <= in_hours <= 720:
+            raise BadRequest("in_hours is 0 to 720")
+        try:
+            s.access.end(name, in_hours)
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
+        s.engine.log.append({"t": "api-key", "ended": name, "via": request.state.via, "ts": int(time.time())})
+        return {"ended": name}
 
     @app.post("/v1/owners/{oid}/timing", dependencies=auth, tags=["payments"], summary="Teach the person's normal timing, after a payment that was fine")
     def timing(oid: str, taps: list[Tap]) -> dict:
         s.engine.owner(oid)
         return {"learned": s.engine.learn(oid, [t.model_dump() for t in taps])}
 
-    @app.get("/v1/holds/{hid}", dependencies=auth, tags=["family"])
+    @app.get("/v1/holds/{hid}", dependencies=[Depends(role("pay", "desk"))], tags=["family"])
     def hold(hid: str) -> dict:
         return s.engine.hold(hid)
 
@@ -313,7 +389,7 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
     # ---- proof
     @app.get("/.well-known/kinshield.json", tags=["proof"], summary="Public keys")
     def keys() -> dict:
-        return {"log_key": b64(s.key.public), "log_key_id": s.key.id, "webhook_key": b64(s.hook_key.public), "lookup_key": b64(s.scam.pk), "version": __version__}
+        return {"log_key": b64(s.key.public), "log_key_id": s.key.id, "webhook_key": b64(s.hook_key.public), "lookup_key": b64(s.scam.pk), "key_changes": s.key_changes, "version": __version__}
 
     @app.get("/v1/log/head", dependencies=anyone, tags=["proof"], summary="Signed size and root of the decision log")
     def head() -> dict:
@@ -326,18 +402,22 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
         except IndexError:
             raise BadRequest("no such log size") from None
 
-    @app.post("/v1/claims", dependencies=auth, tags=["proof"], summary="Proof pack for a coerced payment")
+    @app.get("/v1/log/witnessed", dependencies=anyone, tags=["proof"], summary="The newest log head other banks also signed")
+    def witnessed() -> dict:
+        return s.engine.log.witnessed or {"head": None, "by": []}
+
+    @app.post("/v1/claims", dependencies=desk, tags=["proof"], summary="Proof pack for a coerced payment")
     def claims(c: ClaimReq) -> dict:
         try:
             return claim.pack([s.engine.receipt(d) for d in c.decisions], s.key.public, reported_at=c.reported_at, recovered=c.recovered_paise, complaint=c.complaint)
         except ValueError as e:
             raise BadRequest(str(e)) from None
 
-    @app.post("/v1/cases", dependencies=auth, tags=["proof"], summary="A complaint where every sentence cites its evidence")
+    @app.post("/v1/cases", dependencies=desk, tags=["proof"], summary="A complaint where every sentence cites its evidence")
     def cases(c: CaseReq) -> dict:
         return prepare(s.engine, c.decisions, c.words, now=time.time(), knowledge=s.knowledge(), scam=lambda pa: pa in s.scam_ids, writer=writer.from_env())
 
-    @app.post("/v1/grounded", dependencies=auth, tags=["proof"], summary="May this sentence be said, given this evidence?")
+    @app.post("/v1/grounded", dependencies=desk, tags=["proof"], summary="May this sentence be said, given this evidence?")
     def is_grounded(x: Line) -> dict:
         return grounded.check(x.text, x.evidence)
 
@@ -360,7 +440,7 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
     def ask(q: Question) -> dict:
         return s.knowledge().ask(q.question)
 
-    @app.post("/v1/chase", dependencies=auth, tags=["chase"], summary="Where the stolen money is, and what to hold")
+    @app.post("/v1/chase", dependencies=desk, tags=["chase"], summary="Where the stolen money is, and what to hold")
     def chase(c: ChaseReq) -> dict:
         ts = [Transfer(**m.model_dump()) for m in c.transfers]
         if not {m.id for m in c.transfers} >= set(c.stolen):

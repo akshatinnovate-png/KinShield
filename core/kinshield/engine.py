@@ -7,12 +7,17 @@ Two rules shape it:
 Each decision becomes a leaf in the tamper-evident log and comes back with a receipt."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import secrets
 import sqlite3
 import threading
 import time
 from pathlib import Path
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from . import grant as G
 from . import origin
@@ -23,7 +28,8 @@ from .signer import HybridKey, verify
 from .translog import Log
 
 RANK = {"pay": 0, "ask": 1, "family": 2, "stop": 3}
-HOLD_S = 1800
+HOLD_S, DAY = 1800, 86400
+KEYS = ("sign_key", "family_key", "box_key")
 FAMILY_DOMAIN = b"kinshield/family\0"
 MAX_TEXT, MAX_SOURCES = 20_000, 50
 
@@ -35,6 +41,19 @@ class BadRequest(ValueError):
 def family_message(hold: dict) -> bytes:
     """The exact bytes the relatives' phones sign. It names the payee and amount, so approval cannot be moved."""
     return FAMILY_DOMAIN + canon({k: hold[k] for k in ("id", "owner", "pa", "paise", "expires", "verdict")})
+
+
+def change_message(owner: str, new: dict) -> bytes:
+    """What the current family signs to let new keys work at once."""
+    return b"kinshield/family-change\0" + canon({"owner": owner} | {k: new.get(k) for k in KEYS})
+
+
+def _signed(key: str, sig: str, msg: bytes) -> bool:
+    try:
+        Ed25519PublicKey.from_public_bytes(unb64(key)).verify(unb64(sig), msg)
+        return True
+    except (InvalidSignature, ValueError):
+        return False
 
 
 class SqlLedger:
@@ -70,6 +89,9 @@ CREATE TABLE IF NOT EXISTS spent(k TEXT PRIMARY KEY, paise INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS seen(g TEXT, n TEXT, PRIMARY KEY(g, n)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS revoked(g TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS decision(id TEXT PRIMARY KEY, leaf INTEGER NOT NULL, owner TEXT NOT NULL, act TEXT NOT NULL, ts REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS leafof(owner TEXT, leaf INTEGER, PRIMARY KEY(owner, leaf)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS gone(h TEXT PRIMARY KEY, ts REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS secret(k BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS baseline(owner TEXT PRIMARY KEY, body TEXT NOT NULL);
 """
 
@@ -82,27 +104,103 @@ class Engine:
         d.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(str(d / "engine.db"), check_same_thread=False, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA secure_delete=ON")
         self.db.executescript(SCHEMA)
+        if not self.db.execute("SELECT 1 FROM secret").fetchone():
+            self.db.execute("INSERT INTO secret VALUES(?)", (secrets.token_bytes(32),))
+        self.db.execute("DELETE FROM gone WHERE ts<?", (time.time() - 30 * DAY,))
         self.log, self.scam, self.emit, self.circle = Log(d / "log.db", key), scam, on_event, circle
         self.ledger, self.lock = SqlLedger(self.db), threading.RLock()
 
     # ------------------------------------------------------------- owners
-    def enrol(self, owner: str, *, sign_key: str | None = None, family_key: str | None = None, saved: list[dict] = (), box_key: str | None = None) -> None:
+    def enrol(self, owner: str, *, sign_key: str | None = None, family_key: str | None = None, saved: list[dict] = (), box_key: str | None = None,
+              proof: str | None = None, via: str = "", now: float | None = None) -> dict:
         """`sign_key` signs AI-agent grants. `family_key` is the quorum's public key (frost.py). `box_key` (seal.py)
-        lets a held payment travel to the family encrypted. All are public keys."""
+        lets a held payment travel to the family encrypted. All are public keys.
+
+        For a customer we already know, a new key waits a day, and so does a new saved payee. Otherwise one bank employee,
+        or a scammer saying "add me as a beneficiary first", could switch the protection off and use it in the same minute.
+        `proof` is the present family's signature on the change (change_message). With it, the keys work at once."""
         if box_key is not None and len(unb64(box_key)) != 1216:
             raise BadRequest("a box key is 1216 bytes")
         for k in (sign_key, family_key):
             if k is not None and len(unb64(k)) != 32:
                 raise BadRequest("a public key is 32 bytes")
+        now, new = time.time() if now is None else now, {"sign_key": sign_key, "family_key": family_key, "box_key": box_key}
         with self.lock:
-            self.db.execute("INSERT OR REPLACE INTO owner VALUES(?,?)", (owner, json.dumps({"sign_key": sign_key, "family_key": family_key, "saved": list(saved), "box_key": box_key})))
+            r = self.db.execute("SELECT body FROM owner WHERE id=?", (owner,)).fetchone()
+            was = self._now(json.loads(r[0]), now) if r else {k: None for k in KEYS} | {"saved": []}
+            slow = bool(r) or self._was_here(owner, now)
+            if proof is not None:
+                if not was["family_key"] or not _signed(was["family_key"], proof, change_message(owner, new)):
+                    raise BadRequest("the change is not signed by the present family")
+                slow = False
+            changed = [k for k in KEYS if new[k] != was[k]]
+            wait = [k for k in changed if new[k] is not None] if slow else []  # taking a key away only makes it stricter
+            at = {s["pa"].strip().lower(): s.get("at", 0) for s in was["saved"]}
+            body = {k: was[k] if k in wait else new[k] for k in KEYS}
+            body["saved"] = [{k: v for k, v in s.items() if k != "at"} | {"at": at.get(s["pa"].strip().lower(), now if slow else 0)} for s in saved]
+            if wait:
+                body["next"] = {k: new[k] for k in wait} | {"from": now + DAY}
+            self.db.execute("INSERT OR REPLACE INTO owner VALUES(?,?)", (owner, json.dumps(body)))
+            starts = int(now + DAY) if wait else int(now)
+            if changed and (r or slow):
+                self._note(owner, {"t": "owner", "owner": owner, "changed": changed, "from": starts, "signed": proof is not None, "via": via, "ts": int(now)})
+        if changed and (r or slow):
+            self.emit("owner.changed", {"owner": owner, "changed": changed, "from": starts})
+        return {"changed": changed, "from": starts}
 
-    def owner(self, owner: str) -> dict:
+    @staticmethod
+    def _now(body: dict, now: float) -> dict:
+        n = body.pop("next", None)
+        if n:
+            start = n.pop("from")
+            body = body | n if now >= start else body | {"next": n | {"from": start}}
+        return body
+
+    def _was_here(self, owner: str, now: float) -> bool:
+        r = self.db.execute("SELECT ts FROM gone WHERE h=?", (self._mark(owner),)).fetchone()
+        return bool(r) and now - r[0] < 30 * DAY
+
+    def _mark(self, owner: str) -> str:
+        return hmac.new(self.db.execute("SELECT k FROM secret").fetchone()[0], b"gone|" + owner.encode(), hashlib.sha256).hexdigest()
+
+    def _note(self, owner: str, entry: dict) -> int:
+        leaf = self.log.append(entry)
+        self.db.execute("INSERT INTO leafof VALUES(?,?)", (owner, leaf))
+        return leaf
+
+    def owner(self, owner: str, now: float | None = None) -> dict:
         r = self.db.execute("SELECT body FROM owner WHERE id=?", (owner,)).fetchone()
         if not r:
             raise BadRequest("unknown owner")
-        return json.loads(r[0])
+        return self._now(json.loads(r[0]), time.time() if now is None else now)
+
+    def erase(self, owner: str, via: str = "", now: float | None = None) -> dict:
+        """Forget a customer. The log keeps its shape and says that something was erased, when, and by which key.
+        For 30 days a keyed fingerprint stays, so erasing and re-adding someone is not a way round the one-day wait."""
+        now = time.time() if now is None else now
+        with self.lock:
+            self.owner(owner, now)
+            ids = [r[0] for r in self.db.execute("SELECT id FROM decision WHERE owner=?", (owner,))]
+            leaves = {r[0] for r in self.db.execute("SELECT leaf FROM decision WHERE owner=? UNION SELECT leaf FROM leafof WHERE owner=?", (owner, owner))}
+            n = self.log.forget(sorted(leaves))
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                for q in ("DELETE FROM hold WHERE json_extract(body,'$.owner')=?", "DELETE FROM decision WHERE owner=?", "DELETE FROM leafof WHERE owner=?",
+                          "DELETE FROM baseline WHERE owner=?", "DELETE FROM owner WHERE id=?"):
+                    self.db.execute(q, (owner,))
+                self.db.execute("DELETE FROM gone WHERE ts<?", (now - 30 * DAY,))
+                self.db.execute("INSERT OR REPLACE INTO gone VALUES(?,?)", (self._mark(owner), now))
+                self.db.execute("COMMIT")
+            except BaseException:
+                self.db.execute("ROLLBACK")
+                raise
+            self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            leaf = self.log.append({"t": "erased", "entries": n, "via": via, "ts": int(now)})
+        if hasattr(self.circle, "forget"):
+            self.circle.forget(owner)
+        return {"entries": n, "leaf": leaf, "decisions": ids}
 
     def learn(self, owner: str, timing: list[dict]) -> int:
         """Update the person's normal timing. Call it only after a payment that turned out fine."""
@@ -120,12 +218,13 @@ class Engine:
     # ------------------------------------------------------------- deciding
     def decide(self, req: dict, now: float | None = None) -> dict:
         t0, now = time.perf_counter(), time.time() if now is None else now
-        o, pay, by = self._parse(req)
+        o, pay, by = self._parse(req, now)
+        saved = [{k: v for k, v in s.items() if k != "at"} for s in o["saved"] if now - s.get("at", 0) >= DAY]
         found: list[dict] = []
         add = lambda check, act, why, **more: found.append({"check": check, "act": act, "why": why, **more})  # noqa: E731
 
         r = origin.check({"pa": pay["pa"], "am": pay["paise"] / 100, "item": pay["item"]}, by=by, said=req.get("said") or "",
-                         saved=o["saved"], sources=req.get("sources") or [], on_call=bool(req.get("on_call")))
+                         saved=saved, sources=req.get("sources") or [], on_call=bool(req.get("on_call")))
         for t in r["trace"]:
             add("origin." + t["field"], t["act"], t["why"], **({"src": t["src"]} if t["src"] else {}))
         if self.scam and self.scam(pay["pa"]):
@@ -155,7 +254,7 @@ class Engine:
                         body = {k: hold[k] for k in ("id", "owner", "pa", "paise", "item", "expires")} | {"why": next(f["why"] for f in found if f["act"] == act)}
                         hold["sealed"] = b64(seal(canon(body), unb64(o["box_key"]), "hold:" + hold["id"]))
                     self.db.execute("INSERT INTO hold VALUES(?,?,?,?)", (hold["id"], json.dumps(hold), "waiting", hold["expires"]))
-                leaf = self.log.append({"t": "decision", "id": did, "ts": int(now), "owner": req["owner"], "by": by, "pay": pay, "act": act,
+                leaf = self._note(req["owner"], {"t": "decision", "id": did, "ts": int(now), "owner": req["owner"], "by": by, "pay": pay, "act": act,
                                         "found": found, "hold": hold and hold["id"]})
                 self.db.execute("INSERT INTO decision VALUES(?,?,?,?,?)", (did, leaf, req["owner"], act, now))
                 self.db.execute("COMMIT")
@@ -169,10 +268,10 @@ class Engine:
         self.emit("payment." + {"pay": "clear", "ask": "question", "family": "held", "stop": "stopped"}[act], out)
         return out
 
-    def _parse(self, req: dict):
+    def _parse(self, req: dict, now: float):
         if not isinstance(req, dict) or not isinstance(req.get("pay"), dict):
             raise BadRequest("send owner and pay")
-        o, p, by = self.owner(str(req.get("owner"))), req["pay"], req.get("by", "person")
+        o, p, by = self.owner(str(req.get("owner")), now), req["pay"], req.get("by", "person")
         if by not in ("person", "ai"):
             raise BadRequest("by is person or ai")
         pa, paise = p.get("pa"), p.get("paise")
@@ -220,24 +319,20 @@ class Engine:
 
     def answer(self, hid: str, verdict: str, sig: bytes, now: float | None = None) -> dict:
         """The family's answer: one ordinary Ed25519 signature made by enough relatives together."""
-        from cryptography.exceptions import InvalidSignature
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
         if verdict not in ("approve", "refuse"):
             raise BadRequest("verdict is approve or refuse")
         with self.lock:
             h = self.hold(hid, now)
             if h["state"] != "waiting":
                 raise BadRequest(f"this payment is already {h['state']}")
-            key = self.owner(h["owner"])["family_key"]
+            key = self.owner(h["owner"], now)["family_key"]
             if not key:
                 raise BadRequest("no family is registered")
-            try:
-                Ed25519PublicKey.from_public_bytes(unb64(key)).verify(sig, family_message(h | {"verdict": verdict}))
-            except InvalidSignature:
-                raise BadRequest("not signed by the family") from None
+            if not _signed(key, b64(sig), family_message(h | {"verdict": verdict})):
+                raise BadRequest("not signed by the family")
             state = {"approve": "approved", "refuse": "refused"}[verdict]
             self.db.execute("UPDATE hold SET state=? WHERE id=?", (state, hid))
-            leaf = self.log.append({"t": "family", "hold": hid, "decision": h["decision"], "verdict": verdict, "ts": int(now or time.time()), "sig": b64(sig)})
+            leaf = self._note(h["owner"], {"t": "family", "hold": hid, "decision": h["decision"], "verdict": verdict, "ts": int(now or time.time()), "sig": b64(sig)})
         out = h | {"state": state, "leaf": leaf}
         self.emit("hold." + state, out)
         return out
@@ -252,4 +347,4 @@ class Engine:
         return [self.log.entry(r[0]) | {"leaf": r[0]} for r in self.db.execute("SELECT leaf FROM decision ORDER BY leaf DESC LIMIT ?", (n,))]
 
 
-__all__ = ["Engine", "BadRequest", "family_message", "verify"]
+__all__ = ["Engine", "BadRequest", "family_message", "change_message", "verify"]

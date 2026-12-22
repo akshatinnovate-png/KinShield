@@ -1,4 +1,4 @@
-"""kinshield serve | ring | verify | ask | chase | redteam | bench"""
+"""kinshield serve | keys | backup | restore | check | ring | verify | ask | chase | redteam | bench"""
 from __future__ import annotations
 
 import argparse
@@ -12,6 +12,14 @@ def main(argv=None) -> int:
     s = c.add_parser("serve", help="run the API"); s.add_argument("--dir", default="kinshield-data"); s.add_argument("--port", type=int, default=8100)
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--lab", action="store_true", help="add practice endpoints on synthetic data")
     s = c.add_parser("verify", help="check a receipt or proof pack without any network"); s.add_argument("file"); s.add_argument("--key", required=True, help="the bank's log_key, or a file holding its kinshield.json")
+    s = c.add_parser("keys", help="who may call this service, and the key that signs the log").add_subparsers(dest="keys", required=True)
+    x = s.add_parser("add", help="make an API key, shown once"); x.add_argument("name"); x.add_argument("--role", choices=("pay", "desk", "admin"), required=True)
+    y = s.add_parser("end", help="stop an API key"); y.add_argument("name"); y.add_argument("--in-hours", type=float, default=0)
+    for z in (x, y, s.add_parser("list"), s.add_parser("rotate-log", help="change the log's signing key. Old receipts stay valid. Restart the service after it")):
+        z.add_argument("--dir", default="kinshield-data")
+    for n, h in (("backup", "encrypted copy of a running service"), ("restore", "bring a backup back into an empty folder")):
+        s = c.add_parser(n, help=h + ". Passphrase from KS_BACKUP_PASS, or asked for"); s.add_argument("file"); s.add_argument("--dir", default="kinshield-data")
+    s = c.add_parser("check", help="recompute the whole log and look for changes"); s.add_argument("--dir", default="kinshield-data")
     s = c.add_parser("ask", help="a sourced safety answer"); s.add_argument("question", nargs="+")
     s = c.add_parser("chase", help="run the chase agent on a synthetic case"); s.add_argument("--seed", type=int, default=1003)
     s = c.add_parser("ring", help="compare suspicious accounts with other banks, in code").add_subparsers(dest="ring", required=True)
@@ -34,14 +42,46 @@ def main(argv=None) -> int:
     elif o.cmd == "verify":
         from pathlib import Path
         from .codec import unb64
-        from .translog import verify_receipt
-        key = json.loads(Path(o.key).read_text("utf-8"))["log_key"] if Path(o.key[:200]).is_file() else o.key
+        from .translog import verify_with
+        wk = json.loads(Path(o.key).read_text("utf-8")) if Path(o.key[:200]).is_file() else {"log_key": o.key}
+        changes = wk.get("key_changes") or []
+        key = changes[0]["old"] if changes else wk["log_key"]
         d = json.loads(Path(o.file).read_text("utf-8"))
         rs = d.get("receipts") or [d]
-        ok = [verify_receipt(r, unb64(key)) for r in rs]
+        ok = [verify_with(r, unb64(key), changes) for r in rs]
         for i, good in enumerate(ok, 1):
             print(f"receipt {i}: {'genuine and unchanged' if good else 'NOT VALID'}")
         return 0 if all(ok) else 1
+    elif o.cmd == "keys":
+        from .access import Access
+        from .server import rotate_log
+        try:
+            if o.keys == "rotate-log":
+                print(f"New log key {rotate_log(o.dir)}. Restart the service to use it. Old receipts stay valid."); return 0
+            acc = Access(o.dir)
+            if o.keys == "add":
+                print(f"{acc.add(o.name, o.role)}\nShown once. It can: {o.role}.")
+            elif o.keys == "end":
+                acc.end(o.name, o.in_hours); print(f"{o.name} stops {'now' if not o.in_hours else f'in {o.in_hours:g} hours'}.")
+            else:
+                show(acc.list())
+        except (ValueError, FileNotFoundError) as e:
+            print(f"Stopped: {e}"); return 1
+    elif o.cmd in ("backup", "restore", "check"):
+        import getpass
+        import os
+        from . import backup as B
+        try:
+            word = "" if o.cmd == "check" else os.environ.get("KS_BACKUP_PASS") or getpass.getpass("Passphrase: ")
+            if o.cmd == "backup":
+                print(f"Saved {B.backup(o.dir, o.file, word) / 1024:,.0f} KB, encrypted. Without the passphrase it cannot be opened, by you either."); return 0
+            r = B.check(o.dir) if o.cmd == "check" else B.restore(o.file, o.dir, word)
+            print(f"{r['entries']} log entries. " + ("Whole and unchanged." if not r["problems"] else "PROBLEMS: " + "; ".join(r["problems"])))
+            if o.cmd == "restore":
+                print("Decisions made after this backup are not in it. Banks in your circle that saw them will refuse to sign the shorter log, and will say so.")
+            return 1 if r["problems"] else 0
+        except (ValueError, FileNotFoundError) as e:
+            print(f"Stopped: {e}"); return 1
     elif o.cmd == "ring":
         from pathlib import Path
         from .circle import CircleError

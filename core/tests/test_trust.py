@@ -42,7 +42,7 @@ def test_every_inclusion_and_consistency_proof(log):
     roots = [None] + [log.root(n) for n in range(1, 71)]
     for n in range(1, 71):
         for i in range(n):
-            leaf = translog.leaf_hash(translog.canon(log.entry(i)))
+            leaf = translog.leaf_hash(log.leaf(i))
             p = log.inclusion(i, n)
             assert translog.verify_inclusion(leaf, i, n, p, roots[n])
             assert not translog.verify_inclusion(leaf, (i + 1) % n, n, p, roots[n]) or n == 1

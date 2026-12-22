@@ -33,6 +33,7 @@ from .curve import L, ZERO, decode, r_decode, r_encode
 from .frost import DkgRound1, FrostError, KeyShare, dkg_finish, dkg_shares, dkg_start, lagrange
 from .seal import BoxKey, seal, unseal
 from .signer import Key, verify
+from .translog import cosign_message, follow, verify_consistency, verify_head
 
 FRESH_S, MAX_BYTES, LIMIT = 120, 65_536, 500
 week_of = lambda t: time.strftime("%G-W%V", time.gmtime(t))  # noqa: E731
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS served(asker TEXT, week TEXT, n INTEGER, PRIMARY KEY(
 CREATE TABLE IF NOT EXISTS post(week TEXT, code TEXT, bank TEXT, people TEXT, PRIMARY KEY(week, code, bank));
 CREATE TABLE IF NOT EXISTS suspect(week TEXT, pa TEXT, person TEXT, PRIMARY KEY(week, pa, person));
 CREATE TABLE IF NOT EXISTS mine(week TEXT, pa TEXT, code TEXT, told TEXT, banks INTEGER DEFAULT 0, mule INTEGER DEFAULT 0, PRIMARY KEY(week, pa));
+CREATE TABLE IF NOT EXISTS watched(bank TEXT PRIMARY KEY, log_key TEXT NOT NULL, head TEXT NOT NULL, broken TEXT);
 """
 
 
@@ -69,6 +71,7 @@ class Node:
         self.http = client or httpx.Client(timeout=5, follow_redirects=False)
         self.db = sqlite3.connect(str(self.dir / "ring.db"), check_same_thread=False, isolation_level=None)
         self.db.executescript(SCHEMA)
+        self.log, self.changes, self.asked = None, [], {}
         self.bank: Bank | None = None
         self.board: Board | None = None
         if self.st.get("roster"):
@@ -144,7 +147,9 @@ class Node:
     def status(self) -> dict:
         r = self.st.get("roster")
         return {"bank": self.name, "ready": self.ready, "banks": self.names if r else [], "need": r and r["need"], "board": r and r["board"],
-                "fingerprint": r and fingerprint(r), "problem": self.st.get("problem")}
+                "fingerprint": r and fingerprint(r), "problem": self.st.get("problem"),
+                "witnesses": [w["bank"] for w in (self.log.witnessed or {"by": []})["by"]] if self.log else [], "not_witnessed": dict(self.asked),
+                "changed_history": [b for b, in self.db.execute("SELECT bank FROM watched WHERE broken IS NOT NULL")]}
 
     # ------------------------------------------------------------- talking
     def _wrap(self, to: str, kind: str, body: dict, re: str | None = None) -> bytes:
@@ -201,6 +206,11 @@ class Node:
         with self.lock:
             if m["kind"] in ("r1", "share", "done"):
                 return self._ceremony(who, m["kind"], b)
+            if m["kind"] == "seen-log":
+                r = self.db.execute("SELECT head, log_key FROM watched WHERE bank=?", (who,)).fetchone()
+                return {"size": json.loads(r[0])["size"] if r else 0, "key": hashlib.sha256(unb64(r[1])).hexdigest() if r else None}
+            if m["kind"] == "witness":
+                return self._witness(who, b)
             if not self.bank:
                 raise CircleError("the key is not ready")
             if m["kind"] == "help":
@@ -221,6 +231,58 @@ class Node:
                 self.db.execute("INSERT OR REPLACE INTO post VALUES(?,?,?,?)", (b["week"], b["code"], who, b["people"]))
                 return r
         raise CircleError("unknown request", who)
+
+    # ------------------------------------------------------------- watching each other's logs
+    def watch(self, log, changes: list[dict]) -> None:
+        """Let the other banks countersign this bank's decision log."""
+        self.log, self.changes = log, changes
+
+    def _witness(self, who: str, b: dict) -> dict:
+        """Sign another bank's log head, only if it still contains everything they showed us before."""
+        h = {k: b["head"][k] for k in ("origin", "size", "root", "ts", "key", "sig")}
+        r = self.db.execute("SELECT log_key, head, broken FROM watched WHERE bank=?", (who,)).fetchone()
+        if r and r[2]:
+            raise CircleError("this bank changed its history before, so its log is no longer signed", who)
+        # the first time, their ring signature vouches for the log key. After that, only the old key can name a new one
+        pinned = unb64(r[0]) if r else unb64(b["log_key"])
+        keys = follow(pinned, b.get("changes") or [])
+        key, until = keys.get(h["key"], (None, None))
+        if key is None or until is not None or type(h["size"]) is not int or h["size"] < 1 or not verify_head(h, key):
+            raise CircleError("that log head is not signed with this bank's log key", who)
+        if r:
+            old = json.loads(r[1])
+            if not (h["size"] >= old["size"] and verify_consistency(old["size"], h["size"], unb64(old["root"]), unb64(h["root"]), [unb64(p) for p in b["path"]])):
+                if h["size"] < old["size"] or b.get("since") == old["size"]:  # not merely a proof from the wrong starting point
+                    self.db.execute("UPDATE watched SET broken=? WHERE bank=?", (json.dumps({"before": old, "after": h}), who))
+                raise CircleError("this log no longer contains what it showed us before", who)
+        self.db.execute("INSERT OR REPLACE INTO watched VALUES(?,?,?,NULL)", (who, b64(key), json.dumps(h)))
+        return {"sig": b64(self.key.sign("cosign", cosign_message(self.name, who, h)))}
+
+    def _get_witnesses(self) -> None:
+        if not self.log or not self.log.size:
+            return
+        if self.log.witnessed and self.log.witnessed["head"]["size"] == self.log.size and len(self.log.witnessed["by"]) == len(self.names) - 1:
+            return
+        h, by = self.log.head(), []
+        for n in self.names:
+            if n == self.name:
+                continue
+            try:
+                a = self.ask(n, "seen-log", {})
+                since, start = a["size"], [i for i, c in enumerate(self.changes) if hashlib.sha256(unb64(c["old"])).hexdigest() == a["key"]]
+                path = self.log.consistency(since, h["size"]) if 0 < since <= h["size"] else []
+                a = self.ask(n, "witness", {"head": h, "since": since, "path": [b64(p) for p in path], "log_key": b64(self.log.key.public), "changes": self.changes[start[0]:] if start else []})
+                if verify(self.keys[n], "cosign", cosign_message(n, self.name, h), unb64(a["sig"])):
+                    by.append({"bank": n, "sig": a["sig"]})
+            except (CircleError, IndexError, KeyError, TypeError, ValueError) as e:
+                self.asked[n] = str(e)
+                continue
+            self.asked.pop(n, None)
+        if by:
+            self.log.witnessed = {"head": h, "by": by}
+
+    def forget(self, person: str) -> None:
+        self.db.execute("DELETE FROM suspect WHERE person=?", (person,))
 
     # ------------------------------------------------------------- the ceremony
     def _ceremony(self, who: str, kind: str, b: dict) -> dict:
@@ -338,6 +400,7 @@ class Node:
             self._push()
         if not self.ready:
             return
+        self._get_witnesses()
         now = self.clock()
         for w, pa, code, told in self.db.execute("SELECT week, pa, code, told FROM mine WHERE week IN (?,?)", (week_of(now), week_of(now - 7 * 86400))).fetchall():
             n = self.db.execute("SELECT count(*) FROM suspect WHERE week=? AND pa=?", (w, pa)).fetchone()[0]
