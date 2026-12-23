@@ -32,13 +32,26 @@ against messages and calls it has already heard and sends the bank **only the ve
 
 | Messages | How many | Nothing found | Careful | Danger |
 |---|---|---|---|---|
-| Scam texts reported in India | 982 | 15.6% (missed) | 16.0% | 68.4% |
-| Ordinary texts | 2,214 | 99.6% | 0.4% | 0% |
-| Real bank alerts | 234 | 95.3% | 4.3% | 0.4% |
+| Scam texts reported in India | 982 | 12.4% (missed) | 19.1% | 68.4% |
+| Ordinary texts | 2,214 | 99.5% | 0.5% | 0% |
+| Real bank alerts | 234 | 93.2% | 6.4% | 0.4% |
+| Scams written by other authors | 110 | 5.5% (missed) | 25.5% | 69.1% |
+| Honest messages by the same authors | 80 | 80.0% | 18.8% | 1.3% |
 
-So it still misses about 1 scam text in 6, and it says so on screen instead of saying "safe". Some of the reported texts are garbled or
-were ordinary messages reported by mistake; we left them in. The bank alerts are examples from another app's tests. Repeat it with
+So it still misses about 1 scam text in 8, and it says so on screen instead of saying "safe".
+
+**The harder truth.** Scammers reuse templates, so 693 of those 982 scams look a lot like ones we tuned on. On the 148 with truly new wording it misses 49.3%, about half.
+The hand-written rules alone missed 59.5% of them, which is why there is now a small learned model as well.
+
+**The learned model** ([`scam-learned.js`](shield/js/scam-learned.js), 42 KB) runs on the phone with no internet. It sees words only, and links, numbers and dates
+are left out. It can turn "nothing found" into "careful". It can't remove a warning, and it can't say "danger". Its cost: 5 more false alarms among 80 formal
+honest messages and 5 more among 234 bank alerts. Without it, 15.7% of the reported scams are missed instead of 12.4%. Train it again with `node shield/tools/train.mjs`. We looked at these results while deciding
+how cautious the model should be, so treat them as a check, not a sealed exam.
+
+Some of the reported texts are garbled or were ordinary messages reported by mistake; we left them in. The bank alerts are examples from another app's tests. Repeat it with
 `node shield/tools/measure.mjs`. Scam texts: Agarwal et al., *Fishing for Smishing*, IMC 2025 (CC BY 4.0). Ordinary texts: UCI SMS Spam Collection.
+Other authors' test messages: ScamSpotter and AI-Based-Phishing-Detection-Tool. The model learned from the scam texts, the ordinary texts, FraudLens-AI (MIT)
+and 140 honest messages we wrote ourselves. None of the other people's messages are copied here.
 
 It fully reads English, Hindi and Hinglish. In Tamil, Bengali, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and Urdu it only
 recognises common scam words, and says it couldn't read the rest. No native reader has checked those word lists yet.

@@ -1,7 +1,7 @@
 // The message checker: scams spelled any way, honest messages left alone, unread languages never called safe.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
-const w = { URL, URLSearchParams, Date }; w.window = w; vm.createContext(w);
-for (const f of ['scam-data', 'scam-meaning', 'script-core', 'scam-engine']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
+const w = { URL, URLSearchParams, Date, atob }; w.window = w; vm.createContext(w);
+for (const f of ['scam-data', 'scam-meaning', 'script-core', 'scam-learned', 'scam-model', 'scam-engine']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
 const RK = w.RK, level = t => RK.analyzeText(t).level;
 
 const SCAMS = [
@@ -37,3 +37,26 @@ test('a language it cannot read is never called safe', () => {
   assert.ok(!RK.analyzeText('আমি অফিস থেকে বলছি, কাল দেখা হবে').tactics.length); // "বলছি" (I say) sounds like "police"
 });
 test('stays fast on hostile input', () => { const t = Date.now(); RK.analyzeText('update kyc a/c '.repeat(2000)); RK.analyzeText('a'.repeat(50000)); RK.analyzeText(('x'.repeat(29) + ' ').repeat(1500)); assert.ok(Date.now() - t < 3000, Date.now() - t + 'ms'); });
+
+// Ways to abuse "it's only a code message" or "it's only a payslip"
+const TRICKS = ['Aapke phone par OTP 482910 aaya hoga, jaldi batao', 'आपके फोन पर ओटीपी 482910 आया है, तुरंत बताओ', 'I sent a code by mistake, please forward the 6 digit OTP 482910', 'Hi mum, new phone. Code 482910 sent to you, send it back please',
+  'OTP 482910. Do not share with anyone except our officer. Tell the officer the code', 'Do not tell your family. Use code 482910 and transfer Rs 20,000 now', 'कोड 4821 किसी को न बताएँ, सिर्फ़ हमारे अधिकारी को बताएँ',
+  'Your refund OTP 482910. Transfer Rs 10 to verify', 'Your salary of Rs 45,000 credited by mistake, return the money now', 'Aapke khate me galti se Rs 5000 jama ho gaya, wapas bhej do'];
+test('someone asking for a code or for money back is never "nothing found"', () => { for (const t of TRICKS) assert.notEqual(level(t), 'safe', t); });
+const FORMAL = ['Aapka SBI netbanking login OTP 482910 hai. Yeh 5 minute ke liye valid hai. Bank kabhi bhi aapse phone par OTP nahi mangta, kisi ko na bataye.', 'Bank of Baroda: 291048 is OTP for fund transfer of Rs 5,000.00 via M-Connect. Valid for 5 minutes. Never share this with callers claiming to be bank staff.',
+  'आपका नया एटीएम कार्ड डाक से भेज दिया गया है। अपना पिन किसी को न बताएँ।', 'HDFC Bank Alert: Salary of Rs 52,400.00 credited to A/C XX9012 by INFOSYS LIMITED under Corporate Payroll. Avl Bal: Rs 89,200.00.', 'Your cab is arriving. Driver Suresh, white Dzire. Share the PIN to start the ride.'];
+test('codes, payslips and "tell nobody your PIN" are left alone', () => { for (const t of FORMAL) assert.equal(level(t), 'safe', t); });
+test('the learned model only adds caution, and says why', () => {
+  const real = RK.learned; let changed = 0;
+  try {
+    for (const t of [...SCAMS, ...HONEST, ...TRICKS, ...FORMAL]) {
+      const base = RK.analyzeText(t, 'message', { rulesOnly: true });
+      RK.learned = () => 99; const up = RK.analyzeText(t); RK.learned = () => -99; const down = RK.analyzeText(t);
+      assert.equal(down.level, base.level, t); assert.equal(down.score, base.score);
+      if (base.level === 'safe') { assert.ok(['safe', 'careful'].includes(up.level)); if (up.level === 'careful') { changed++; assert.equal(up.top, 'wording'); assert.ok(RK.TACTICS[up.top].why.hi); } } else assert.equal(up.level, base.level);
+    }
+  } finally { RK.learned = real; }
+  assert.ok(changed > 5); assert.equal(RK.learned('ok bye'), null);
+});
+test('the model reads a message no rule names', () => { assert.ok(RK.learned('Dear customer your loan application is rejected due to low score, message us on whatsapp to get instant approval 9812345670') > RK.learned('Dear parent, school will be closed tomorrow because of fog. Online classes will be held.')); });
+test('new rules stay fast on hostile input', () => { const t = Date.now(); for (const x of ['otp 482910 send ', 'by mistake credited rs ', 'बताएँ किसी को न ', 'never share the ', 'www.a.a.a.a.a.a']) RK.analyzeText(x.repeat(3000)); assert.ok(Date.now() - t < 4000, Date.now() - t + ' ms'); });

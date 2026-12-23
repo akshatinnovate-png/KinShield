@@ -73,8 +73,18 @@
     return out;
   };
 
-  RK.isReceipt = t => /\b(?:debited|credited|spent|withdrawn|deducted|deposit(?:ed)?|paid|sent (?:rs|inr|₹)|transaction (?:number|id|of)|as requested|has been (?:sent|dispatched|delivered|granted|received|activated)|received (?:rs|inr|₹))\b/i.test(t)
+  RK.isReceipt = t => /\b(?:debited|credited|spent|withdrawn|deducted|deposit(?:ed)?|paid|sent (?:rs|inr|₹)|transaction (?:number|id|of)|as requested|has been (?:sent|dispatched|delivered|granted|received|activated)|received (?:rs|inr|₹)|received from|(?:transfer|payment)\b(?:[^.\n]|\.\d){0,90}\b(?:successful|completed)|(?:credit|debit|jama|transfer|received|complete) (?:ho|hua|hui|hue|kiya|kar diya))\b|(?:जमा|क्रेडिट|डेबिट|प्राप्त|सफल) (?:हु[आईए]|किया|की ग|हो ग|रहा)/i.test(t)
     && /\d/.test(t) && !/\bclick|kyc|suspend|can be|will be credited|register|download now|withdraw now|claim/i.test(t);
+
+  /* Is anyone asking for something here? Sentences that forbid it ("never share", "kisi ko na bataye", "किसी को न बताएँ") are taken out first.
+     No \b next to Hindi letters: JavaScript does not see them as letters. */
+  const FORBID = [/\b(?:never|not|don'?t|no one should|nobody should)\b[^.।!?\n]{0,14}\b(?:share|send|tell|forward|read|give|disclose|reveal|enter)\b[^.।!?,\n]*/gi, /\b(?:na|naa|nahi|nahin|mat)\s+(?:bata|bhej|share|de|dijiye|dein)\w*(?:\s+kar\w*)?/gi, /\bshare\s+(?:na|naa|nahi|nahin|mat)\s+\w+/gi, /(?:^|\s)(?:न|ना|नहीं|मत)\s+(?:बता|भेज|दे|दो|दीजि|शेयर|साझा)\S*(?:\s+कर\S*)?/g, /(?:शेयर|साझा)\s+(?:न|ना|नहीं|मत)\s+\S+/g, /\bshare\s+kar(?:ne|na)\b|शेयर\s+करने/gi];
+  const ASK = /\b(?:share|send|tell|forward|give|reply|read (?:it|me|out|the)|bata(?:o|na|ye|iye|iyega| do| de| dijiye)|bhej(?:o|na|iye| do| de| dijiye)|share kar(?:o|e|ein|iye| do| dijiye))\b|(?:बता|भेज)(?:ओ|ो|इए|िए|एं|एँ|ें|\s+(?:दो|दें|दीजिए))|शेयर\s+कर(?:ो|ें|\s+दो)/i;
+  const asking = t => ASK.test(FORBID.reduce((x, r) => x.replace(r, ' '), t)) || /\b(?:except|only (?:to|with)|other than)\b[^.\n]{0,20}\b(?:our|us|me|officer|agent|executive)\b/i.test(t);
+  /** True for a message that only tells you something: nobody to call, no link, no request, no threat, no "keep it from your family". */
+  RK.justInfo = t => !/(?:https?:\/\/|www\.)/i.test(t) && !MOBILE.test(t) && !asking(t)
+    && !/(?:^|[.!,।;:]\s*|\b(?:and|then|now|please|kindly|must)\s+)(?:transfer|pay|deposit|send)\b/i.test(t.replace(/^[^.:]{0,40}:\s*/, ' '))
+    && !/\b(?:family|wife|husband|son|daughter|parents?|children|police|arrest\w*|block\w*|suspend\w*|closed?|frozen|warna|band ho)\b|परिवार|पुलिस|बंद|वरना|नहीं तो/i.test(t);
 
   /** Extra signs, as [tactic, weight, words]. urls: what analyzeUrl said about each link. */
   RK.meaning = function (text, urls) {
@@ -108,6 +118,12 @@
     if (/\b(?:amount|money|payment|rs\.?|₹|inr|a\/?c|account|paytm|wallet)\b[^\n]{0,60}\b(?:can be|will be|is ready to be|to be) (?:successfully )?(?:credited|received|transferred|processed)\b|\bselected for\s*(?:rs|₹|inr)|(?:rs\.?|₹|inr)\s?[\d,]+[^\n]{0,40}\b(?:is|are) (?:transferred|credited)[^\n]{0,60}\b(?:register|download)|\b(?:received?|credited)\b[^\n]{0,60}\busing this link/i.test(t) && (strange || has('click') || /check now|register|download|withdraw/i.test(t))) add('bait', 3.4, 'money waiting for you');
     if (/\btower\b/i.test(t) && /\b(?:plot|land|jam[ie]+n|zameen|khet|chh?at|roof|rent|kiraya|advance|adv)\b/i.test(t) && /\b(?:lakh|lac|rent|kiraya|advance|adv|fees?)\b/i.test(t)) add('bait', 4, 'mobile tower on your land');
     if (/(?:deliver|parcel|package|shipment|courier|consignment)/i.test(t) && strange && /(?:address|re-?schedule|fee|charge|pay|confirm|update|failed|unable|could not|incomplete)/i.test(t)) add('account', 3, 'delivery problem', urls.find(u => !u.official).host);
+    // "a code came to your phone, tell me": nobody honest needs a code that was sent to you, except a driver or delivery person at your door
+    if (/\b(?:otp|code|password)\b|ओटीपी|कोड/i.test(t) && /(?:^|\D)\d{4,8}(?!\d)|\b(?:sent|received|came|aaya|aya|aayi)\b|आया/i.test(t) && asking(text) && !/parcel|deliver|order|pick-?up|ride|driver|cab\b|coupon|promo|discount|\boff\b|courier|पार्सल|डिलीवर|ऑर्डर|कूरियर|कुरियर/i.test(t)
+      && /(?:\b(?:share|send|tell|forward|give|reply|read|bata|bhej)\w*\b[^.।\n]{0,50}\b(?:otp|code|it|back)\b|\b(?:otp|code)\b[^\n]{0,70}\b(?:bata|bhej|send|tell|share|read|forward|reply)\w*|(?:ओटीपी|कोड)[^\n]{0,70}(?:बता|भेज))/i.test(FORBID.reduce((x, r) => x.replace(r, ' '), text))) add('credentials', 4.2, 'asks for a code sent to you');
+    // "I sent you money by mistake, return it": the credit is often fake, or stolen from someone else
+    if (/(?:credited|transfer\w*|sent|deposited|paid|received|jama|bhej\w*|aa gaya|जमा|भेज|ट्रांसफर)[^\n]{0,80}(?:mistake|by error|wrong|galti|ग़लती|गलती)|(?:mistake|galti|ग़लती|गलती)[^\n]{0,80}(?:credited|transfer\w*|sent|deposited|jama|bhej\w*|जमा|भेज|चल[ेा] ग)/i.test(t)
+      && /\b(?:return|send (?:it|the money|me)? ?back|refund|wapas|vapas|lauta\w*)\b|वापस|लौटा/i.test(t) && /\b(?:rs|inr|rupees|money|amount|paise|paisa|upi|account)\b|₹|रुपये|पैसे/i.test(t)) add('money', 3, 'sent by mistake, return it');
     // an unknown website that asks you to do something is a question mark, whatever the rest says
     if (strange && !out.length && /\b(?:click|tap|register|download|withdraw|confirm|apply|log ?in|verify|update|pay|claim|activate|check (?:now|your)|install)\b|क्लिक|डाउनलोड/i.test(t)) add('link', 2.1, urls.find(u => !u.official).host);
     return out;

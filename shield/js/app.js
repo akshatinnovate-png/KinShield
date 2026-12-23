@@ -73,7 +73,7 @@
     if (!el) return Promise.resolve();
     if (sessionStorage.getItem('rk.booted') || QP.has('noboot')) { el.remove(); return Promise.resolve(); }
     sessionStorage.setItem('rk.booted', '1');
-    const logs = ['loading scam-pattern engine · 11 tactics', 'loading link X-ray · 45 brands', 'loading UPI trap detector', 'loading label engine · 45 medicines', 'shield online ✓'];
+    const logs = ['loading scam-pattern engine · 11 tactics + learned wording', 'loading link X-ray · 45 brands', 'loading UPI trap detector', 'loading label engine · 45 medicines', 'shield online ✓'];
     logs.forEach((l, i) => setTimeout(() => { $('#bootLog').textContent = '> ' + l; }, 250 + i * 330));
     setTimeout(() => FX.scramble($('#bootTitle'), 'RAKSHAK', 900), 200);
     const done = () => { el.classList.add('out'); setTimeout(() => el.remove(), 900); };
@@ -258,6 +258,7 @@
     const lvw = S(r.level === 'safe' ? 'clear' : r.level);
     if (r.unread && !r.tactics.length) return resultTitle(r) + '. ' + S('unreadSub');
     if (r.level === 'safe') return lvw + '. ' + (r.otpInfo ? S('otpSub') : r.kind === 'upi' ? S('upiSafeSub') : S('safeSub'));
+    if (r.top === 'wording') return lvw + '. ' + tl(RK.TACTICS.wording.why);
     const head = tl(RK.TACTICS[r.top].head);
     const names = r.tactics.slice(0, 3).map(t => tacName(t.id)).join(', ');
     return hi ? `${lvw}! यह ${head} लगता है। संकेत: ${names}। ${S('todoDanger')[0]} ${r.level === 'danger' ? 'पैसे कट गए हों तो 1930 पर कॉल करें।' : ''}`
@@ -610,7 +611,7 @@
     if (clean.length < 18) { hud.className = 'live-hud'; hud.querySelector('.lh-title').textContent = hi() ? 'पढ़ रहे हैं… कैमरा पास और स्थिर रखें' : 'Reading… hold steady and closer'; return; }
     const sr = RK.analyzeText(text, 'message'), lr = LL.analyze(text, 'auto');
     const labelish = lr && lr.useful && ((lr.meds && lr.meds.length) || lr.expiry || (lr.food && lr.food.score != null));
-    const r = sr.score >= 28 || !labelish ? sr : labelResult(lr);
+    const r = (sr.score >= 28 && !sr.learned) || !labelish ? sr : labelResult(lr);
     liveRes = r;
     const lv = r.level, score = r.kind === 'label' ? r.gaugeValue : r.score;
     const title = r.kind === 'label' ? r.title : r.level === 'safe' ? (hi() ? 'ठगी के संकेत नहीं' : 'No scam signs') : resultTitle(r);
@@ -668,8 +669,8 @@
       const sr = RK.analyzeText(text, 'message');
       pipeStep(3, 0.9); await sleep(350);
       const labelish = lr && lr.useful && ((lr.meds && lr.meds.length) || lr.expiry || (lr.food && lr.food.score != null));
-      $('#hudMode').textContent = labelish && sr.score < 28 ? (lr.mode === 'medicine' ? 'MEDICINE' : 'FOOD') : 'TEXT';
-      if (sr.score >= 28 || (!labelish && text.trim().length > 25)) finishScan(sr);
+      $('#hudMode').textContent = labelish && (sr.score < 28 || sr.learned) ? (lr.mode === 'medicine' ? 'MEDICINE' : 'FOOD') : 'TEXT';
+      if ((sr.score >= 28 && !(sr.learned && labelish)) || (!labelish && text.trim().length > 25)) finishScan(sr);
       else if (labelish) finishScan(labelResult(lr));
       else finishScan(noRead());
     } finally {

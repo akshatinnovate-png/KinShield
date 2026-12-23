@@ -6,8 +6,11 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 
 | Doubt | What we found | Now |
 |---|---|---|
-| Does it catch real scams? | On scam texts reported in India it called 31% safe | 15.6%, on messages it was never tuned on. `shield/tools/measure.mjs` |
-| Does it cry wolf? | It called a real HDFC link dangerous and flagged cab PINs | 4.7% of real bank alerts and 0.4% of ordinary texts get a warning |
+| Does it catch real scams? | On scam texts reported in India it called 31% safe | 12.4%, on messages it was never tuned on. `shield/tools/measure.mjs` |
+| Are those messages really new to it? | Mostly not: 693 of 982 look like ones we tuned on. On truly new wording the rules missed 59.5% | A learned model brings that to 49.3%. Still the weakest spot |
+| What if someone asks for the code I just got? | "OTP aaya hoga, batao" came back as "nothing found" | Caught in English, Hindi and Hinglish. So is "I sent you money by mistake" |
+| Can one nasty message freeze it? | A long run of dots took 2 seconds | 0.05 seconds |
+| Does it cry wolf? | It called a real HDFC link dangerous and flagged cab PINs | 6.8% of real bank alerts and 0.5% of ordinary texts get a warning |
 | What if the scam is in Tamil? | It said "safe" because it couldn't read it | It says it can't read it, and catches common scam words in ten more languages |
 | Does "safe" mean safe? | It overclaimed | It says "nothing found", and that it can miss some |
 | Does it work without internet? | Photo reading, QR reading and fonts came from other websites | All in our own folder. Tested with the network off |

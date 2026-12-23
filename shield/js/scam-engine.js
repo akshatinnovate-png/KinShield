@@ -33,7 +33,7 @@
     Object.values(RK.BRANDS).forEach(list => list.forEach(d => { const b = d.split('.')[0]; if (b.length >= 5) set.add(b); }));
     return [...set];
   })();
-  const URL_RE = new RegExp("(?:https?:\\/\\/[^\\s<>\"'`]+|\\b(?:www\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:" + RK.TLDS + ")\\b(?:[\\/?#][^\\s<>\"'`]*)?)", 'gi');
+  const URL_RE = new RegExp("(?:https?:\\/\\/[^\\s<>\"'`]+|\\b(?:www\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.){1,12}(?:" + RK.TLDS + ")\\b(?:[\\/?#][^\\s<>\"'`]*)?)", 'gi');
 
   RK.extractUrls = function (text) {
     const out = []; let m; URL_RE.lastIndex = 0;
@@ -127,7 +127,7 @@
     return Object.assign({ kind, text, score: v, level: levelOf(v), tactics, top: tactics[0] ? tactics[0].id : null, spans, urls, at: Date.now() }, extra || {});
   }
 
-  RK.analyzeText = function (text, kind = 'message') {
+  RK.analyzeText = function (text, kind = 'message', opt = {}) {
     text = String(text || '');
     const tac = {}; const spans = [];
     const hit = (id, w, s, e, phrase) => {
@@ -152,6 +152,15 @@
 
     // "Share PIN 2214 to start the ride": the code is in the message, so it is meant for the driver, not taken from you
     if (kind !== 'call' && tac.credentials && /\b(?:otp|pin|code)\b\D{0,12}\b\d{4,6}\b/i.test(text) && /parcel|deliver|order|pick-?up|ride|driver|cab\b/i.test(text) && !/bank|upi|refund|cancel|kyc/i.test(text)) delete tac.credentials;
+    if (kind !== 'call' && tac.credentials && /\bshare (?:the |your )?(?:otp|pin|code) (?:to|when)[^.\n]{0,24}\b(?:start|board|ride|trip)\b/i.test(text) && !/bank|upi|refund|cancel|kyc/i.test(text)) delete tac.credentials;
+    // the bank sending you a code and saying "tell nobody" is the opposite of a scammer asking for it. Any sign of someone asking ends that benefit
+    const mistake = /mistake|by error|wrong(?:ly)?\b|galti|return|wapas|refund|ग़लती|गलती|वापस/i.test(text);
+    if (kind === 'message' && RK.justInfo && RK.justInfo(text) && !['authority', 'remote', 'qrtrap', 'family'].some(k => tac[k])) {
+      const only = Object.keys(tac).length === 1;
+      if (RK.CODE_MESSAGE.test(text) || (only && tac.secrecy && /(?:\b(?:otp|pin|cvv|password|code)\b|ओटीपी|पिन|पासवर्ड|कोड)[^.।\n]{0,24}(?:kisi|किसी)/i.test(text))) for (const k of ['credentials', 'secrecy', 'money', 'account']) delete tac[k];
+      // "salary of Rs 45,000 credited" is a payslip, "salary up to Rs 45,000" is an advert
+      if (only && tac.bait && !mistake && RK.isReceipt(text) && /\b(?:salary|payroll|payslip)\b|वेतन|सैलरी/i.test(text)) delete tac.bait;
+    }
     // a receipt ("Rs 500 debited", "Deposit Rs 12,500 to A/c") reports money, it does not ask for it
     if (RK.isReceipt && RK.isReceipt(text) && tac.money && Object.keys(tac).length === 1) delete tac.money;
 
@@ -186,6 +195,11 @@
     spans.sort((a, b) => a.s - b.s);
     const res = pack(kind, text, tac, spans, urls, { otpInfo });
     if (unread) { res.unread = { name: unread.name, hi: unread.hi }; if (res.level === 'safe') res.level = 'careful'; }
+    // last, the learned model. It can only turn "nothing found" into "careful"
+    if (kind === 'message' && res.level === 'safe' && !opt.rulesOnly && RK.learned && !otpInfo && RK.learned(text, urls) > 0) {
+      res.level = 'careful'; res.score = 30; res.learned = true; res.top = 'wording';
+      res.tactics.unshift({ id: 'wording', w: 2.2, hits: [] });
+    }
     return res;
   };
 

@@ -56,6 +56,11 @@ RK.TACTICS = {
     head: { en: 'Fake family-emergency scam', hi: 'नकली पारिवारिक इमरजेंसी ठगी' },
     why: { en: "Scammers pretend a loved one is arrested, hurt or in trouble. Hang up and call that person yourself on the number you already know.",
            hi: "ठग कहते हैं कि आपका कोई अपना गिरफ़्तार है या मुसीबत में है। फ़ोन काटें और उसी व्यक्ति को उसके पुराने नंबर पर ख़ुद फ़ोन करें।" } },
+  wording: { icon: '🔎', color: '#ffb03b',
+    en: 'Reads like a scam', hi: 'ठगी जैसी भाषा',
+    head: { en: 'It reads like scams people reported', hi: 'यह रिपोर्ट हुई ठगी जैसा लिखा है' },
+    why: { en: "No single trick stood out, but the wording is close to scam messages people have reported. It may still be honest. Check with the sender on a number you already have.",
+           hi: "कोई एक चाल साफ़ नहीं दिखी, पर भाषा उन ठगी मैसेज जैसी है जो लोगों ने रिपोर्ट किए हैं। यह सही भी हो सकता है। भेजने वाले से उस नंबर पर पूछें जो आपके पास पहले से है।" } },
   link: { icon: '🔗', color: '#ff2e63',
     en: 'Dangerous link', hi: 'ख़तरनाक लिंक',
     head: { en: 'Phishing link', hi: 'फ़िशिंग लिंक' },
@@ -135,6 +140,9 @@ RK.PATTERNS = [
 /* Real OTP / alert messages look like this: they are information, not an attack */
 RK.OTP_DELIVERY = /\b\d{4,8}\b[^.\n]{0,40}\b(?:is (?:your|the) )?(?:otp|one[ -]time password|verification code|login code)\b|\b(?:otp|verification code)\b[^.\n]{0,30}\b(?:is|:)\s*\d{4,8}\b/i;
 
+/* A message that carries a code to you: the word and the digits side by side, in English, Hinglish or Hindi. */
+RK.CODE_MESSAGE = /(?:\b(?:otp|code|password)\b|ओटीपी|कोड)[^.।\n\d]{0,24}(?<!\d)\d{4,8}(?!\d)|(?<!\d)\d{4,8}(?!\d)[^.।\n\d]{0,24}(?:\b(?:otp|code)\b|ओटीपी|कोड)/i;
+
 RK.NEGATION = /(?:\bnever|\bnot|\bdon'?t|\bdo not|\bno one should|\bkabhi(?: bhi)?(?: na)?|\bmat|नहीं|कभी\s*न|मत)\s*(?:ever\s*)?$/i;
 
 /* Brands that scammers copy, with their real domains */
@@ -152,7 +160,7 @@ RK.BRANDS = {
   airtel: ['airtel.in', 'airtel.com'], jio: ['jio.com'], vodafone: ['myvi.in'],
   fedex: ['fedex.com'], dhl: ['dhl.com'], bluedart: ['bluedart.com'],
   netflix: ['netflix.com'], trai: ['trai.gov.in'], rbi: ['rbi.org.in'], kbc: [],
-  bescom: ['bescom.co.in'], tatapower: ['tatapower.com'], adani: ['adanielectricity.com', 'adani.com'],
+  bescom: ['bescom.co.in'], tatapower: ['tatapower.com', 'tatapower-ddl.com'], igl: ['iglonline.net'], adani: ['adanielectricity.com', 'adani.com'],
   microsoft: ['microsoft.com'], apple: ['apple.com'], instagram: ['instagram.com'], facebook: ['facebook.com']
 };
 RK.SHORTENERS = ['bit.ly', 'tinyurl.com', 't.ly', 'cutt.ly', 'rb.gy', 'is.gd', 'shorturl.at', 'tiny.cc', 'ow.ly', 'goo.gl', 's.id', 'v.gd', 'shorte.st', 'rebrand.ly', 'bitly.ws', 'tny.im', 'u.to'];
