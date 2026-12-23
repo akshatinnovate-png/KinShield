@@ -78,6 +78,12 @@
   async function copy(text) { try { await navigator.clipboard.writeText(text); toast(T('Link copied', 'लिंक कॉपी हुआ')); } catch (e) { toast(T('Could not copy. Select the text and copy it.', 'कॉपी नहीं हुआ। टेक्स्ट चुनकर कॉपी करें।')); } }
 
   /* ---------- words ---------- */
+  function autoText(a) {
+    const often = { ONETIME: ['once, on a later day', 'एक बार, बाद में'], DAILY: ['every day', 'हर दिन'], WEEKLY: ['every week', 'हर हफ़्ते'], FORTNIGHTLY: ['every two weeks', 'हर दो हफ़्ते'], MONTHLY: ['every month', 'हर महीने'], BIMONTHLY: ['every two months', 'हर दो महीने'], QUARTERLY: ['every three months', 'हर तीन महीने'], HALFYEARLY: ['every six months', 'हर छह महीने'], YEARLY: ['every year', 'हर साल'] }[a.recur] || ['whenever they like', 'जब चाहें'];
+    const d = a.end && !isNaN(new Date(a.end)) ? new Date(a.end).toLocaleDateString(H() ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const am = +a.am > 0 ? rs(a.am) : '';
+    return [`Autopay: they can take ${am ? (a.max ? 'up to ' : '') + am : 'any amount'} ${often[0]}${d ? ', until ' + d : ', with no end date'}`, `ऑटोपे: वे ${often[1]} ${am ? am + (a.max ? ' तक' : '') : 'कोई भी रक़म'} ले सकते हैं${d ? ', ' + d + ' तक' : ', कोई आख़िरी तारीख़ नहीं'}`];
+  }
   function reasonText(k, v) {
     const R = {
       overLimit: [`More than your ${rs(v)} limit for one payment`, `एक भुगतान की ${rs(v)} सीमा से ज़्यादा`],
@@ -85,7 +91,8 @@
       splitUp: [`This makes ${rs(v)} in one day, in smaller payments`, `छोटे-छोटे भुगतान मिलाकर एक दिन में ${rs(v)}`],
       onCall: ['Someone on the phone is asking for this payment', 'फ़ोन पर कोई यह भुगतान करवा रहा है'],
       lookalike: [`The name or UPI ID looks like "${v}", but it is different`, `नाम या UPI ID "${v}" जैसा दिखता है, पर अलग है`],
-      danger: ['KinShield found scam signs in this QR code', 'किनशील्ड को इस QR कोड में ठगी के संकेत मिले'],
+      danger: ['KinShield found scam signs in this payment request', 'किनशील्ड को इस भुगतान में ठगी के संकेत मिले'],
+      autopay: v && v.recur ? autoText(v) : ['', ''],
       bankHold: ["The bank's fraud check (Sutradhar) held this payment", 'बैंक की धोखाधड़ी जाँच (सूत्रधार) ने यह भुगतान रोका'],
       badVpa: ['This UPI ID does not look right', 'यह UPI ID सही नहीं लगती'],
       noAmount: ['Enter the amount first', 'पहले रक़म लिखें']
@@ -197,7 +204,8 @@
       <div class="panel-title"><span>${T('Before you pay', 'भुगतान से पहले')}</span></div>
       <div class="upi-dir"><span class="upi-ico">${ic('wallet')}</span><span class="arrow">${ic('arrow')}</span><div><div class="upi-big">${esc(p.pn || '—')}</div><div class="mono hint" style="margin:0">${esc(p.pa)}</div></div></div>
       ${v.bank ? `<p class="fm-lead" style="margin-top:14px">${T('Your bank held this payment. Your money has not moved. Ask your family checker before it goes anywhere.', 'आपके बैंक ने यह भुगतान रोका है। पैसा नहीं गया है। आगे बढ़ने से पहले परिवार जाँचकर्ता से पूछें।')}</p>` : ''}
-      <div class="field"><label for="fmAm2">${T('Amount (₹)', 'रक़म (₹)')}</label><input id="fmAm2" class="input mono fm-amt" inputmode="decimal" value="${esc(p.am || '')}" placeholder="0" ${v.bank ? 'readonly' : ''}></div>
+      <div class="field"><label for="fmAm2">${T('Amount (₹)', 'रक़म (₹)')}</label><input id="fmAm2" class="input mono fm-amt" inputmode="decimal" value="${esc(p.am || '')}" placeholder="0" ${v.bank || p.auto ? 'readonly' : ''}></div>
+      ${p.auto ? `<div class="fm-verdict careful"><b>${T('This is not one payment', 'यह एक बार का भुगतान नहीं है')}</b><p>${esc(T(...autoText(p.auto)))}</p></div>` : ''}
       ${native ? '' : `<fieldset class="fm-q"><legend>${T('Is anyone on the phone with you right now, telling you to make this payment?', 'क्या अभी फ़ोन पर कोई आपसे यह भुगतान करवा रहा है?')}</legend>
         <label class="chip"><input type="radio" name="fmCall" value="yes"> ${T('Yes', 'हाँ')}</label><label class="chip"><input type="radio" name="fmCall" value="no"> ${T('No', 'नहीं')}</label></fieldset>`}
       <div class="row gap wrap"><button class="btn primary xl" id="fmRun">${T('Check this payment', 'यह भुगतान जाँचें')}</button><button class="btn ghost" data-fm="home">${T('Cancel', 'रद्द करें')}</button></div>
@@ -212,8 +220,8 @@
       if (!a) { toast(T('Please answer the question about the phone call first.', 'पहले फ़ोन कॉल वाले सवाल का जवाब दें।')); return; }
       onCall = a.value === 'yes';
     }
-    const e = st.elder;
-    const res = M.evaluate(p, { rules: e.rules, known: e.known, paid: e.paid, onCall, shieldLevel: v.shield });
+    const e = st.elder, now = await time();
+    const res = M.evaluate(p, { rules: e.rules, known: e.known, paid: e.paid, onCall, shieldLevel: v.shield, now });
     if (v.bank && !res.blocked) { res.hold = true; res.reasons = [{ k: 'bankHold' }].concat(res.reasons.filter(r => r.k === 'onCall' || r.k === 'lookalike')); }
     const out = $('#fmOut');
     if (res.blocked) { out.innerHTML = `<div class="fm-verdict careful">${res.reasons.filter(r => r.k === 'badVpa' || r.k === 'noAmount').map(r => `<p>${esc(reasonText(r.k, r.v))}</p>`).join('')}</div>`; return; }
@@ -246,15 +254,16 @@
       `किनशील्ड: ${r.from} ${r.pn || r.pa} को ${rs(r.am)} भेजना चाहते हैं। रोकने का कारण: ${item.reasons.map(x => reasonText(x.k, x.v)).join('; ')}। कृपया उन्हें फ़ोन करें, फिर यह लिंक खोलकर हाँ या ना कहें:`) + '\n' + linkFor(item.token);
     whatsapp(c.phone, msg);
   }
-  function release(p, seen) { // seen: the checker looked at this one, so it does not count towards splitting
+  async function release(p, seen) { // seen: the checker looked at this one, so it does not count towards splitting
+    const link = M.handOver(p), now = await time();
+    if (!link) { show({ name: 'notice', kicker: T('Not opened', 'नहीं खोला'), title: T('This payment link is not honest', 'यह भुगतान लिंक सही नहीं है'), text: T('It says one thing and does another. Nothing was paid.', 'यह दिखाता कुछ है और करता कुछ और। कोई भुगतान नहीं हुआ।') }); return; }
     const e = st.elder, k = (p.pa || '').toLowerCase();
-    e.paid.unshift({ pa: p.pa, am: +p.am || 0, at: Date.now(), seen: !!seen }); e.paid = e.paid.filter(x => Date.now() - x.at < M.DAY).slice(0, 200);
+    e.paid.unshift({ pa: p.pa, am: +p.am || 0, at: now, seen: !!seen }); e.paid = e.paid.filter(x => now - x.at < M.DAY).slice(0, 200);
     const old = e.known.find(x => x.pa.toLowerCase() === k);
-    if (old) old.n = (old.n || 1) + 1; else e.known.unshift({ pa: p.pa, pn: p.pn || '', n: 1, at: Date.now() });
+    if (old) old.n = (old.n || 1) + 1; else e.known.unshift({ pa: p.pa, pn: p.pn || '', n: 1, at: now });
     e.known = e.known.slice(0, 60); save();
-    const link = M.upiLink(p);
     toast(T('Opening your UPI app…', 'आपका UPI ऐप खुल रहा है…'));
-    setTimeout(() => { location.href = link; }, 300);
+    setTimeout(() => { if (NATIVE && NATIVE.pay) NATIVE.pay(link); else location.href = link; }, 300); // the app asks Android for a UPI app other than itself
     setTimeout(() => { if (document.visibilityState === 'visible' && !NATIVE) toast(T('No UPI app opened? Do this on your phone, where Google Pay, PhonePe or BHIM is installed.', 'UPI ऐप नहीं खुला? यह फ़ोन पर करें जहाँ Google Pay, PhonePe या BHIM हो।'), 5000); }, 2500);
   }
 
@@ -472,8 +481,9 @@
 
   /* ---------- nobody to ask: one honest question, then a pause if it looks like a scam ---------- */
   const PAUSE = 15 * 60000;
-  function alone(p, why) {
-    const bad = why.some(r => /onCall|danger|lookalike/.test(r.k)), key = (p.pa + '|' + p.am).toLowerCase(), e = st.elder, now = Date.now();
+  async function alone(p, why) {
+    const now = await time();
+    const bad = why.some(r => /onCall|danger|lookalike/.test(r.k)), key = (p.pa + '|' + p.am).toLowerCase(), e = st.elder;
     e.cool = (e.cool || []).filter(x => now - x.at < M.DAY);
     const seen = e.cool.find(x => x.key === key), left = seen ? Math.ceil((seen.at + PAUSE - now) / 60000) : 0;
     const out = $('#fmOut');
@@ -502,7 +512,7 @@
       <button class="tlink fm-small" data-fm="home">${T('Go back without changing', 'बिना बदले वापस जाएँ')}</button></div>`;
   }
   async function askChange(v) {
-    const e = st.elder, c = e.checker, made = await M.makeChange(await identity(), v.what, v.val, { from: st.me.name || T('Family member', 'परिवार सदस्य'), ret: BASE, wait: waitFor(v) });
+    const now = await clock(), e = st.elder, c = e.checker, made = await M.makeChange(await identity(), v.what, v.val, { from: st.me.name || T('Family member', 'परिवार सदस्य'), ret: BASE, wait: waitFor(v), now: now || undefined }); if (now) made.t0 = now;
     e.changes = e.changes.filter(x => !(x.what === v.what && JSON.stringify((x.val || {}).key || (x.val || {}).id) === JSON.stringify((v.val || {}).key || (v.val || {}).id))); e.changes.unshift(made); save();
     const text = changeText(made), link = linkFor(made.token);
     const msg = T(`KinShield: ${made.request.from} wants to change their protection. ${text}. If a scammer is behind this, you have until ${when(made.due)} to stop it. Please call them, then open:`, `किनशील्ड: ${made.request.from} अपनी सुरक्षा बदलना चाहते हैं। ${text}। अगर इसके पीछे कोई ठग है, तो रोकने के लिए आपके पास ${when(made.due)} तक का समय है। उन्हें फ़ोन करें, फिर यह खोलें:`) + '\n' + link;
@@ -518,12 +528,17 @@
   }
   // "Set your phone's clock to tomorrow" must not work, so the time comes from the website, not the phone.
   async function clock() {
+    if (NATIVE && NATIVE.now) return +NATIVE.now() || null; // Android's own counter, which changing the date does not move
     if (NATIVE || window.RakshakDesktop || !/^https?:$/.test(location.protocol)) return Date.now();
-    try { const d = Date.parse((await fetch('data/alerts.json', { method: 'HEAD', cache: 'no-store' })).headers.get('date')); return d || null; } catch (e) { return null; }
+    try { const d = Date.parse((await fetch('data/alerts.json', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(2500) })).headers.get('date')); return d || null; } catch (e) { return null; }
   }
+  const time = async () => (await clock()) || Date.now(); // with no internet no UPI payment goes through anyway
   async function settle() {
-    if (!M.due(st.elder.changes, Date.now()).length) { late = false; return; }
-    const now = await clock(), ready = now ? M.due(st.elder.changes, now) : []; late = !now;
+    const over = M.due(st.elder.changes, Date.now()).length > 0, fresh = st.elder.changes.some(c => !c.t0);
+    if (!over && !fresh) { late = false; return; }
+    const now = await clock(); late = !now && over;
+    if (now && fresh) { M.stamp(st.elder.changes, now); save(); }
+    const ready = now ? M.due(st.elder.changes, now) : [];
     ready.forEach(apply); if (view.name === 'home') render();
   }
   function vVet(v) {
@@ -656,7 +671,7 @@
   /* ---------- entry points ---------- */
   function startPay(pay, shield) {
     RKApp.go('family');
-    show({ name: 'pay', pay: { pa: pay.pa, pn: pay.pn || '', am: pay.am || '' }, shield: shield || '' });
+    show({ name: 'pay', pay: { pa: pay.pa, pn: pay.pn || '', am: pay.am || '', auto: pay.auto || undefined, raw: pay.raw || undefined }, shield: shield || '' });
   }
   // Add a "Pay safely" panel to every UPI QR result.
   new MutationObserver(() => {
@@ -668,7 +683,7 @@
       <p class="hint">${has ? T(`If this payment is risky, ${esc(st.elder.checker.name)} will be asked first.`, `अगर यह भुगतान जोखिम वाला है, पहले ${esc(st.elder.checker.name)} से पूछा जाएगा।`) : T('Set up a family checker so risky payments wait for someone you trust.', 'परिवार जाँचकर्ता चुनें, ताकि जोखिम वाले भुगतान किसी भरोसेमंद का इंतज़ार करें।')}</p>
       <button class="btn primary" id="fmFromQR"><svg><use href="#i-lock"/></svg><span>${T('Pay safely', 'सुरक्षित भुगतान')}</span></button>`;
     grid.prepend(div);
-    div.querySelector('#fmFromQR').onclick = () => startPay(r.upi, r.level);
+    div.querySelector('#fmFromQR').onclick = () => startPay({ ...r.upi, raw: r.text }, r.level);
   }).observe(document.getElementById('result'), { childList: true });
 
   // re-draw in the other language

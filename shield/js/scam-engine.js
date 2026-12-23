@@ -215,7 +215,9 @@
     if (/refund|cash ?back|prize|reward|lottery|kbc|receive|credit|bonus|won|winning|gift|इनाम|रिफ़ंड/i.test(words)) add('qrtrap', 5, upi.tn || upi.pn);
     const personal = /@(ybl|ibl|axl|paytm|ptyes|ptaxis|okaxis|oksbi|okhdfcbank|okicici|upi|apl|yapl|fbl|jupiteraxis|slc|kotak|icici|sbi|hdfcbank)$/i.test(upi.pa) || /^\d{10}@/.test(upi.pa);
     if (/bank|rbi|sbi|police|govt|government|income ?tax|customer ?care|support|helpdesk|cyber|court|customs|electricity|bijli/i.test(upi.pn) && personal) add('authority', 3.2, upi.pn);
-    if (upi.am && +upi.am > 0) add('qrtrap', +upi.am >= 2000 ? 1.6 : 0.8, '₹' + upi.am);
+    const auto = RK.autopay && RK.autopay(payload);
+    if (auto) { upi.auto = auto; add('autopay', 3.2, '₹' + (upi.am || '?')); }
+    else if (upi.am && +upi.am > 0) add('qrtrap', +upi.am >= 2000 ? 1.6 : 0.8, '₹' + upi.am);
     const res = pack('upi', payload, tac, [], [], { upi });
     return res;
   };

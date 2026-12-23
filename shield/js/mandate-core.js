@@ -74,9 +74,14 @@
   }
   /** Changes whose wait is over. now must come from a clock the caller cannot be talked into moving. */
   const due = (changes, now) => (changes || []).filter(c => now >= c.due);
+  /** The wait starts when a trusted clock first sees the change. Otherwise turning the phone's date back before asking would skip it. */
+  function stamp(changes, now) {
+    for (const c of changes || []) if (!c.t0) { c.t0 = now; c.due = now + (c.refused ? 7 * DAY : Math.max(SOON, c.request.due - c.request.at || DAY)); }
+    return changes;
+  }
   /** The checker said no. Everything stops, except leaving: that can be slowed to a week but never blocked. */
   function refuse(changes, c) {
-    if (c.what === 'unpair' && !c.refused) { c.refused = true; c.due = c.request.at + 7 * DAY; return changes; }
+    if (c.what === 'unpair' && !c.refused) { c.refused = true; c.due = (c.t0 || c.request.at) + 7 * DAY; return changes; }
     return c.what === 'unpair' ? changes : changes.filter(x => x !== c);
   }
 
@@ -103,6 +108,7 @@
     if (rules.onCall && ctx.onCall) reasons.push({ k: 'onCall' });
     if (rules.lookalike) { const l = lookalikeOf(pay, known); if (l) reasons.push({ k: 'lookalike', v: l.pn || l.pa }); }
     if (rules.danger && ctx.shieldLevel === 'danger') reasons.push({ k: 'danger' });
+    if (pay.auto) reasons.push({ k: 'autopay', v: pay.auto }); // not one payment but permission for many: always worth a second person
     // a malformed ID or missing amount is not something family can approve: fix it first
     const blocked = reasons.some(r => r.k === 'badVpa' || r.k === 'noAmount');
     return { hold: !blocked && reasons.length > 0, blocked, reasons };
@@ -117,9 +123,25 @@
   }
   function parseUpi(payload) {
     const s = String(payload || '').trim();
-    if (!/^upi:\/\/pay\?/i.test(s)) return null;
-    const P = new URLSearchParams(s.slice(s.indexOf('?') + 1));
-    return { pa: (P.get('pa') || '').trim(), pn: (P.get('pn') || '').trim(), am: P.get('am') || '', tn: P.get('tn') || '' };
+    if (!/^upi:\/\/(?:pay|mandate)\/?\?/i.test(s)) return null;
+    const P = new URLSearchParams(s.slice(s.indexOf('?') + 1)), out = { pa: (P.get('pa') || '').trim(), pn: (P.get('pn') || '').trim(), am: P.get('am') || '', tn: P.get('tn') || '' };
+    if (/^upi:\/\/mandate/i.test(s) || P.get('recur')) {
+      const d = /^(\d\d)(\d\d)(\d{4})$/.exec(P.get('validityend') || '');
+      out.auto = { am: +out.am || 0, recur: (P.get('recur') || 'ASPRESENTED').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12), max: (P.get('amrule') || 'MAX').toUpperCase() !== 'EXACT', end: d ? `${d[3]}-${d[2]}-${d[1]}` : '' };
+    }
+    return out;
+  }
+  /* What the real UPI app is given. A shop's link carries its own order number and signature, so it is passed on untouched, but only
+     if it says exactly what was shown here. A link that names a field twice can show one payee and pay another: that is rebuilt from
+     what was shown, or refused (null) when it asks for automatic payments. */
+  function handOver(pay) {
+    const raw = String(pay.raw || '').trim(), shown = parseUpi(raw);
+    if (shown) {
+      const keys = raw.slice(raw.indexOf('?') + 1).split('&').map(x => { try { return decodeURIComponent(x.split('=')[0].replace(/\+/g, ' ')).trim().toLowerCase(); } catch (e) { return '#'; } }).filter(Boolean);
+      const clean = !/[#;\s]/.test(raw) && keys.every(k => /^[a-z_]{1,24}$/.test(k)) && new Set(keys).size === keys.length;
+      if (clean && shown.pa === pay.pa && (!shown.am || +shown.am === +pay.am)) return shown.am || !(+pay.am > 0) ? raw : raw + '&am=' + (+pay.am).toFixed(2);
+    }
+    return pay.auto ? null : upiLink(pay);
   }
 
   /* ---------- keys ---------- */
@@ -219,11 +241,11 @@
     return { ok: true, approve: !!env.body.ok, pending: p };
   }
 
-  const M = { VERSION, REQ_TTL, DEFAULT_RULES, DAY, SOON, loosens, due, refuse, makeChange, evaluate, lookalikeOf, upiLink, parseUpi, generateIdentity, sign, verify, fingerprint,
+  const M = { VERSION, REQ_TTL, DEFAULT_RULES, DAY, SOON, loosens, due, stamp, refuse, makeChange, evaluate, lookalikeOf, upiLink, parseUpi, handOver, generateIdentity, sign, verify, fingerprint,
     seal, open, extract, checkSelf, openBank, bankToken, makeRequest, readRequest, makeDecision, readDecision, randomId, sha256, b64u, unb64u, fold, lev };
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = M; return; }
-  const RK = root.RK = root.RK || {}; RK.Mandate = M;
+  const RK = root.RK = root.RK || {}; RK.Mandate = M; RK.autopay = p => (parseUpi(p) || {}).auto || null;
 
   // Catch "#fm=…" before app.js reads the hash: keep the token, show the Family screen instead.
   function catchHash() {
