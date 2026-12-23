@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>KinShield: demo sheet</title>
+<link href="../../shield/vendor/fonts/anek.css" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
+:root{--g:#0b5a44;--r:#d6331d;--k:#111315;--m:#5a6066;--l:#d8dbd6}
+body{font:400 10.4pt/1.34 'Anek Latin',sans-serif;color:var(--k);-webkit-print-color-adjust:exact}
+.p{width:210mm;height:297mm;padding:11mm 14mm 12mm;position:relative;overflow:hidden}
+.p>footer{position:absolute;left:14mm;right:14mm;bottom:6mm;display:flex;justify-content:space-between;font-size:7.8pt;color:var(--m)}
+h1{font-size:25pt;line-height:1;font-weight:800;letter-spacing:-.03em;margin-bottom:1.5mm}
+h2{font-size:12.5pt;line-height:1.1;font-weight:800;letter-spacing:-.01em;margin:4.5mm 0 1.6mm}
+.sub{color:var(--m)}b{font-weight:700}.two{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+ol,ul{padding-left:4.5mm}li{margin-bottom:.9mm}code{font:600 9.8pt/1.2 'Anek Latin',sans-serif;color:var(--g);overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:600;color:var(--m);padding:0 3mm 1mm 0;border-bottom:.5mm solid var(--k)}
+td{padding:1.5mm 3mm 1.5mm 0;border-bottom:.2mm solid var(--l);vertical-align:top}td:first-child{font-weight:800;font-size:13pt;line-height:1;width:7mm;color:var(--g)}
+.say{font-weight:600}.copy{border:.35mm dashed var(--k);padding:2mm 3mm;margin:0 0 2.5mm;font-weight:600}
+</style></head><body><section class="p">
+<h1>KinShield demo sheet</h1><p class="sub">You need one laptop, one phone, WhatsApp on both, and internet. Practise it twice before the day.</p>
+<div class="two"><div><h2>At home, once</h2><ol>
+<li>Install Python 3.11 to 3.14 (python.org). On Windows, tick <b>Add python.exe to PATH</b>.</li>
+<li>Download the KinShield repository from GitHub.</li>
+<li>Double-click <b>start.bat</b> (Windows) or run <b>sh start.sh</b> (Mac, Linux). The first start takes a few minutes.</li>
+<li>Keep that window open. Closing it stops the bank.</li></ol></div>
+<div><h2>Before the judges come</h2><ol>
+<li>Sign in at <code>localhost:8000/login</code> with <b>asha</b> / <b>demo1234</b>.</li>
+<li>Open <code>localhost:8000/shield/app.html#family</code>. Enter your teammate as the checker and send the invitation.</li>
+<li>Your teammate accepts on their phone. Open their reply on the <b>laptop</b>, in WhatsApp Web.</li>
+<li>Tap <b>Link my bank</b>.</li></ol></div></div>
+<h2>The demo</h2>
+<p class="copy"><span style="font-weight:400">Paste this message in step 1:</span><br>This is CBI officer. You are under arrest. Transfer to safe account rbi-safevault@examplebank and do not tell anyone</p>
+<table><tr><th></th><th style="width:73mm">Do</th><th style="width:45mm">The judge sees</th><th>Say</th></tr>
+<tr><td>1</td><td>Open <code>localhost:8000</code>. Paste the message and check it.</td><td>Danger, 90</td><td class="say">"This is how a digital arrest begins."</td></tr>
+<tr><td>2</td><td>Open <code>localhost:8000/transfer</code>. Choose <b>New</b>, enter <b>rbi-safevault@examplebank</b> and ₹900, then <b>Pay</b>.</td><td>Held. "A stranger supplied this UPI ID"</td><td class="say">"She obeyed. Her password is right. The bank still asks whose idea it was."</td></tr>
+<tr><td>3</td><td>Open <b>Approvals</b>, then <b>Ask … on KinShield</b>. Send it on WhatsApp.</td><td>The request arrives on the phone</td><td class="say">"Now the scammer has to fool two people."</td></tr>
+<tr><td>4</td><td>Your teammate taps <b>Don't pay</b>. Open their reply on the laptop.</td><td>"Your bank has cancelled the payment. No money moved."</td><td class="say">"The bank checked the signature from that phone. A fake one is refused."</td></tr>
+<tr><td>5</td><td>Open <code>localhost:8000/sutradhar/panel</code>.</td><td>Every reason for the decision</td><td class="say">"The bank can explain each decision."</td></tr>
+<tr><td>6</td><td>Open <code>localhost:8000/demo</code>, then <b>AI agents</b>. Press <b>Honest</b>, then <b>Injected</b>.</td><td>The first is paid. The second is blocked</td><td class="say">"Hidden text fooled the AI. It is the same attack, on a machine."</td></tr></table>
+<div class="two"><div><h2>Let the judge try to break it</h2><p>Open <code>localhost:8000/shield/origin.html</code> and press <b>Digital arrest</b>. Turn Origin Check off: the money goes. Turn it on: it is held. Then let the judge change anything and try to get the money out. If they manage it, say so and write it down.</p>
+<h2>Before the next judge</h2><p>Press <b>Reset demo</b> at <code>localhost:8000/pitch</code>. Sign in again, open the Family page and tap <b>Link my bank</b>. You don't need to pair the phones again.</p></div>
+<div><h2>If something goes wrong</h2><ul>
+<li><b>The reply won't open:</b> it opens only on the laptop. Or copy it into the box for pasting a link on the Family page.</li>
+<li><b>The request has expired:</b> it lasts 30 minutes. Send a new one.</li>
+<li><b>No internet:</b> steps 1, 2, 5 and 6 still work.</li></ul>
+<h2>Answer honestly</h2><ul>
+<li>The bank and its money are fictional. The demo's AI agents follow a script.</li>
+<li>The checks and the signatures are real code. A real bank would have to adopt it.</li></ul></div></div>
+<footer><span>KinShield · Team GoingAgain · Gulmohur High School</span><span>github.com/akshatinnovate-png/KinShield</span></footer></section></body></html>

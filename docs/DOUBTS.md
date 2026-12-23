@@ -49,6 +49,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 - Listening to a call may send sound to the phone's speech service.
 - It hasn't been tried on many real phones, or by elderly people.
 - No native reader has checked the words in the ten extra languages, and a Hindi reader should check the Hindi.
+- The bank may take a real person for a robot. It called all six of our typing-and-mouse imitations robots, so an honest customer could be asked to confirm. It needs testing with real people.
 - The bank service runs on one server. Many servers would need a shared database.
 - No outside expert has checked the security.
 - The site shares its web address (`github.io`) with the owner's other GitHub sites, which could read its data. A real launch needs its own address.

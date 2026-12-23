@@ -8,7 +8,7 @@ Team **GoingAgain**, Gulmohur High School: Saharsh Kumar, Akshat Sarkar, Aarush.
 
 [![Tests](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml/badge.svg)](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml)
 **Open KinShield:** https://akshatinnovate-png.github.io/KinShield/
-**Our YIP submission:** [abstract](docs/ABSTRACT.md) · [10-page report (PDF)](docs/KinShield-YIP-Round1-Report.pdf)
+**Our YIP submission:** [abstract](docs/ABSTRACT.md) · [10-page report (PDF)](docs/KinShield-YIP-Round1-Report.pdf) · [demo sheet (PDF)](docs/KinShield-Demo-Sheet.pdf)
 
 One home page leads to the phone app, family approvals, Origin Check, the bank dashboard and the animated story.
 
