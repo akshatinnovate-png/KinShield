@@ -1,0 +1,11 @@
+{
+  "tests": {
+    "app": 99,
+    "bank": 66,
+    "core": 194
+  },
+  "text": {
+    "androidPlan": "Try our Android app on real phones. It checks a UPI payment link before the UPI app opens, and has passed its tests on an Android 14 emulator.",
+    "androidLimit": "The website can only hold payments that start inside it. Our Android app can also check UPI links tapped in other apps, but it has run only on an emulator so far, and it cannot see a payment typed into another app."
+  }
+}

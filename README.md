@@ -8,6 +8,7 @@ Team **GoingAgain**, Gulmohur High School: Saharsh Kumar, Akshat Sarkar, Aarush.
 
 [![Tests](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml/badge.svg)](https://github.com/akshatinnovate-png/KinShield/actions/workflows/tests.yml)
 **Open KinShield:** https://akshatinnovate-png.github.io/KinShield/
+**Our YIP submission:** [abstract](docs/ABSTRACT.md) · [10-page report (PDF)](docs/KinShield-YIP-Round1-Report.pdf)
 
 One home page leads to the phone app, family approvals, Origin Check, the bank dashboard and the animated story.
 
@@ -61,6 +62,14 @@ recognises common scam words, and says it couldn't read the rest. No native read
 On Android, install the app from the browser. Then press **Share** on any message or photo and choose KinShield: the verdict opens at once,
 with no copying or pasting. The message is answered on the phone ([`sw.js`](shield/sw.js)), works with no internet, and is deleted as it is read.
 iPhones don't let web apps join the Share menu. Not yet tried on a real phone.
+
+## New: the Android app checks a payment before your UPI app opens
+
+Tap a UPI link anywhere and choose KinShield. It checks the payee, explains autopay, asks family if needed, then hands the untouched link to your
+UPI app and tells the shop the result. It also holds the payment if AnyDesk or a similar app is switched on or was installed in the last day.
+It has **no internet permission**, so Android itself stops it from sending anything. Every push builds it and uses it on an
+[Android 14 emulator](https://github.com/akshatinnovate-png/KinShield/actions/workflows/android.yml). Not yet tried on a real phone.
+Build it: [`build-apk.sh`](shield/packaging/build-apk.sh).
 
 ## New: is it really them, or a copied voice?
 

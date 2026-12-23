@@ -43,7 +43,8 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 ## Still open
 
 - It misses about 1 scam text in 8, and about half of those with truly new wording.
-- It can't stop a payment made in another app. Only a bank that uses KinShield can.
+- The website can't stop a payment made in another app. The Android app can check a UPI link tapped anywhere, if the person picks KinShield when Android asks. It can't see a payment typed or scanned inside another UPI app. Only a bank that uses KinShield can.
+- The Android app has passed its tests on an Android 14 emulator, not yet on a real phone, and it isn't on the Play Store. Until it is, installing it means trusting a file, which is just what we tell people not to do.
 - Clearing the browser's data removes the family protection on that phone.
 - Listening to a call may send sound to the phone's speech service.
 - It hasn't been tried on many real phones, or by elderly people.

@@ -1,0 +1,15 @@
+# KinShield: abstract
+
+<!-- Made by docs/report/build.cjs from the report's first page. Edit report.html, not this file. -->
+
+**Team GoingAgain**, Gulmohur High School · Class IX, Junior Division · Theme 6: Cyber Fraud Defense & Safe Digital Payments
+
+In a "digital arrest", a criminal's words become a frightened person's payment. When a web page hides instructions for an AI shopping agent, a criminal's words become the agent's payment. We treat these as one problem: hijacked intent. The PIN is correct, the signature is genuine, and the idea belongs to someone else. Existing checks ask who is paying and whether they are allowed, so both attacks can pass.
+
+KinShield adds the missing question. Its Origin Check traces the payee, amount and item of a payment back to the owner's own words. A payee that came from a stranger is never paid silently. Under pressure, the payment waits until a relative approves it with a digital signature on their own phone. Switching that protection off takes a day unless the relative agrees, so a scammer cannot talk it away in one call.
+
+We tested it by assuming the trick had already worked. On 40 payments we wrote ourselves, it stopped 21 of 25 attacks and left 10 of 15 honest payments untouched. On AgentDojo, a public test from ETH Zurich, the same idea stopped 531 of 552 replayed attacks on AI agents. We also measure what it misses: its message checker finds nothing wrong in about 1 of every 8 scam texts reported in India. KinShield is free, runs on phones families already own, and works today as a prototype.
+
+---
+
+230 words. Full report: [KinShield-YIP-Round1-Report.pdf](KinShield-YIP-Round1-Report.pdf)

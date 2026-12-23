@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>KinShield: YIP Round 1 report</title>
-<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&display=swap" rel="stylesheet">
+<link href="../../shield/vendor/fonts/anek.css" rel="stylesheet">
 <style>
 @page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
 :root{--g:#0b5a44;--r:#d6331d;--k:#111315;--m:#5a6066;--l:#d8dbd6;--s:#f2f3f0}
@@ -27,7 +27,8 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <div><dt>Members (Class IX, Junior Division)</dt><dd>Saharsh Kumar, Akshat Sarkar, Aarush</dd></div><div><dt>Mentor and coordinating teacher</dt><dd>Vipul Kumar</dd></div><div><dt>Theme</dt><dd>6. Cyber Fraud Defense &amp; Safe Digital Payments</dd></div></dl>
 <h2 style="margin:0 0 2mm">Abstract</h2>
 <p style="max-width:none">In a "digital arrest", a criminal's words become a frightened person's payment. When a web page hides instructions for an AI shopping agent, a criminal's words become the agent's payment. We treat these as <b>one problem: hijacked intent</b>. The PIN is correct, the signature is genuine, and the idea belongs to someone else. Existing checks ask who is paying and whether they are allowed, so both attacks can pass.</p>
-<p style="max-width:none">KinShield adds the missing question. Its <b>Origin Check</b> traces the payee, amount and item of a payment back to the words of the owner. A payee that came from a stranger is never paid silently. If there is pressure, or an AI agent was misled, the payment is held until a relative approves it with a digital signature on their own phone. On 40 payments we wrote ourselves, assuming the attacker had already fooled the person or the AI, it stopped 21 of 25 attacks and let 10 of 15 honest payments through untouched. A saved-payees-only rule stopped 20 but let only 6 through. It is free software that runs on phones families already own, and it works today as a prototype.</p></div></section>
+<p style="max-width:none">KinShield adds the missing question. Its <b>Origin Check</b> traces the payee, amount and item of a payment back to the owner's own words. A payee that came from a stranger is never paid silently. Under pressure, the payment waits until a relative approves it with a digital signature on their own phone. Switching that protection off takes a day unless the relative agrees, so a scammer cannot talk it away in one call.</p>
+<p style="max-width:none">We tested it by assuming the trick had already worked. On 40 payments we wrote ourselves, it stopped 21 of 25 attacks and left 10 of 15 honest payments untouched. On AgentDojo, a public test from ETH Zurich, the same idea stopped {{dojoStopped}} of {{dojoAttacks}} replayed attacks on AI agents. We also measure what it misses: its message checker finds nothing wrong in about 1 of every {{missOneIn}} scam texts reported in India. KinShield is free, runs on phones families already own, and works today as a prototype.</p></div></section>
 
 <section class="p"><div class="sec">Motivation</div><h1>We had each solved half of it</h1>
 <p class="big">Saharsh had built Rakshak, an app that recognises a scam call or message and warns the person out loud. Akshat had built Sutradhar, a bank-side engine that checks payments made by people, bots and AI agents, and it won an Agentic AI award.</p>
@@ -92,7 +93,9 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <div class="two"><div><h2>The family's signature</h2><p>Each phone holds a private key that never leaves it (Ed25519, or ECDSA P-256 on older phones) [9]. The relative signs the SHA-256 fingerprint of one exact request. A "yes" for ₹500 cannot be used for ₹50,000. It expires in 30 minutes and works once.</p></div>
 <div><h2>The bank's decision</h2><p>Sutradhar estimates the chance of fraud, <i>p</i>, for amount <i>A</i>. Each action has a cost if the payment is honest, <i>L</i>, and a share of the loss it fails to prevent, <i>f</i>. It picks the lowest:</p><p style="font-size:13pt;font-weight:700">E[cost] = (1 − p)·L + p·f·A</p></div></div>
 <h2>What is connected today</h2>
-<p>Rakshak, Family Mandate and Sutradhar already work together: the bank verifies the family's signature before it releases a payment. Origin Check runs as a tested module with its own live demo. Connecting it to the app's payment screen and to Sutradhar is our next step before Round 2.</p>
+<p style="max-width:none">All four parts work together in our demo, where the app and the bank share one browser. The phone checks a payee against messages and calls it has already heard, and sends the bank only the verdict, which can make the bank more careful, never less. The bank verifies the family's signature before it releases a held payment.</p>
+<div class="two"><div><h2 style="margin-top:2mm">If the scammer coaches the owner</h2><p>Protection is quick to add and slow to remove. Removing the relative or raising a limit waits a day, and the relative is told. Changing the phone's date does not shorten the wait.</p></div>
+<div><h2 style="margin-top:2mm">If the bank itself is doubted</h2><p>Every decision goes into a log that cannot be quietly rewritten. Other banks countersign it, and a customer can check their receipt offline.</p></div></div>
 <footer><span>KinShield · Team GoingAgain</span><span>5</span></footer></section>
 
 <section class="p"><div class="sec">Working model</div><h1 class="w">One tricked AI, stopped by a grandson</h1>
@@ -103,22 +106,26 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 
 <section class="p"><div class="sec">Testing</div><h1 class="w">We assumed the scammer had already won</h1>
 <p class="big">In every attack below, the person or AI does exactly what the attacker says. The only question is whether the money leaves.</p>
-<svg viewBox="0 0 178 60" width="178mm" height="60mm" font-size="3.7"><g fill="#5a6066"><text x="62" y="5">Attacks stopped, of 25</text><text x="124" y="5">Honest payments untouched, of 15</text></g>
+<svg viewBox="0 0 178 60" width="178mm" height="50mm" font-size="3.7"><g fill="#5a6066"><text x="62" y="5">Attacks stopped, of 25</text><text x="124" y="5">Honest payments untouched, of 15</text></g>
 <text x="0" y="13.6" font-weight="400">PIN or signature only</text><rect x="62" y="9" width="0.0" height="6.4" fill="#b9beb8"/><text x="63.5" y="13.7" font-weight="700">0</text><rect x="124" y="9" width="43.5" height="6.4" fill="#b9beb8"/><text x="169.0" y="13.7" font-weight="700">15</text><text x="0" y="23.6" font-weight="400">₹5,000 spending cap</text><rect x="62" y="19" width="11.4" height="6.4" fill="#b9beb8"/><text x="74.9" y="23.7" font-weight="700">6</text><rect x="124" y="19" width="34.8" height="6.4" fill="#b9beb8"/><text x="160.3" y="23.7" font-weight="700">12</text><text x="0" y="33.6" font-weight="400">Saved payees only, with cap</text><rect x="62" y="29" width="38.0" height="6.4" fill="#b9beb8"/><text x="101.5" y="33.7" font-weight="700">20</text><rect x="124" y="29" width="17.4" height="6.4" fill="#b9beb8"/><text x="142.9" y="33.7" font-weight="700">6</text><text x="0" y="43.6" font-weight="700">Origin Check</text><rect x="62" y="39" width="39.9" height="6.4" fill="#0b5a44"/><text x="103.4" y="43.7" font-weight="700">21</text><rect x="124" y="39" width="29.0" height="6.4" fill="#0b5a44"/><text x="154.5" y="43.7" font-weight="700">10</text><text x="0" y="53.6" font-weight="700">Origin Check + Family rules</text><rect x="62" y="49" width="41.8" height="6.4" fill="#0b5a44"/><text x="105.3" y="53.7" font-weight="700">22</text><rect x="124" y="49" width="23.2" height="6.4" fill="#0b5a44"/><text x="148.7" y="53.7" font-weight="700">8</text></svg>
 <div class="two"><div><h2 style="margin-top:1mm">Four attacks it missed</h2><ul><li>A shop charges too much, but inside the owner's limit.</li><li>A worthless item carries the right name.</li><li>A scam UPI ID arrives in a photo the app cannot read, for under ₹2,000.</li><li>The victim is made to save the payee first. Family Mandate's amount limit catches this one.</li></ul></div>
 <div><h2 style="margin-top:1mm">Five honest payments it interrupted</h2><ul><li>A Hindi request matched to an English shop page.</li><li>"Pay the rent", with no amount stated.</li><li>A new shop the owner named without a UPI ID. This one went to family.</li><li>A new plumber who sent his UPI ID.</li><li>A larger purchase from a new shop.</li></ul></div></div>
 <h2>How far to trust these numbers</h2>
-<p>We wrote the 40 payments and the program, so this is a development test, not independent proof. In 4 of the 21 stopped attacks the owner is asked, not the family, and a coached owner might still say yes. Before Round 2, classmates who have not seen the code will write new attacks, and we will publish that result whatever it is.</p>
-<h2>Attacks on the family approval</h2>
-<p>Each of these was refused in our tests: an approval signed with another key, a "no" edited to "yes", a changed amount, an approval used twice, an approval after 30 minutes, and an approval for another customer's payment.</p>
-<p><b>104 automated tests pass:</b> 49 for the app, including 29 for Origin Check, and 55 for the bank engine. The four misses are written into the tests, so we cannot quietly claim they are solved.</p>
+<p style="max-width:none">We wrote the 40 payments and the program, so this is a development test, not independent proof. In 4 of the 21 stopped attacks the owner is asked, not the family, and a coached owner might still say yes. Before Round 2, classmates who have not seen the code will write new attacks, and we will publish the result.</p>
+<h2>Tests on other people's data</h2>
+<table style="font-size:9.6pt"><tr><th style="width:62mm">Test</th><th>Result</th></tr>
+<tr><td><b>{{scamN}} scam texts reported in India</b> [11]</td><td>{{scamDanger}}% danger, {{scamCareful}}% careful, <b class="r">{{scamMissed}}% missed</b>. With truly new wording it misses about half</td></tr>
+<tr><td><b>{{bankN}} honest bank alerts</b> from another app's tests [11]</td><td>{{bankWarned}}% wrongly got a warning</td></tr>
+<tr><td><b>AgentDojo</b>, attacks on AI agents [10]</td><td>{{dojoStopped}} of {{dojoAttacks}} stopped; {{dojoQuiet}} of {{dojoTasks}} honest jobs ran with no question. We replayed the attacks without a real AI, and improved the guard after early results</td></tr></table>
+<p style="margin-top:2.4mm;max-width:none"><b>Forged family approvals</b> were refused: a wrong key, a "no" edited to "yes", a changed amount, and one used twice, late or for another payment. <b>{{tests}} automated tests pass</b>, and the four misses above are written into them.</p>
 <footer><span>KinShield · Team GoingAgain</span><span>7</span></footer></section>
 
 <section class="p"><div class="sec">Materials required and detailed cost analysis</div><h1 class="w">₹0 for a family. Under ₹1,000 to exhibit.</h1>
 <h2>Materials</h2><table><tr><th>Part</th><th>What we use</th><th class="n">Cost</th></tr>
 <tr><td><b>Phone app</b></td><td>HTML, CSS and JavaScript. Opens in a browser and installs on Android or Windows</td><td class="n">₹0</td></tr>
-<tr><td><b>Origin Check</b></td><td>One JavaScript file with no other libraries. Runs on the phone</td><td class="n">₹0</td></tr>
+<tr><td><b>Origin Check</b></td><td>One JavaScript file with no other libraries. Runs on the phone and at the bank</td><td class="n">₹0</td></tr>
 <tr><td><b>Speech and photo reading</b></td><td>Web Speech API; Tesseract OCR</td><td class="n">₹0</td></tr>
+<tr><td><b>Learned scam model</b></td><td>42 KB, trained by us on openly licensed messages. Runs on the phone</td><td class="n">₹0</td></tr>
 <tr><td><b>Signatures</b></td><td>Web Crypto on the phone; Python cryptography at the bank</td><td class="n">₹0</td></tr>
 <tr><td><b>Bank engine</b></td><td>Python, FastAPI, SQLite, LightGBM</td><td class="n">₹0</td></tr>
 <tr><td><b>Hosting and testing</b></td><td>GitHub Pages and GitHub Actions, free for public projects</td><td class="n">₹0</td></tr></table>
@@ -134,14 +141,14 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 
 <section class="p"><div class="sec">Follow-up plan</div><h1 class="w">From prototype to proof</h1>
 <table><tr><td style="width:35mm"><b>By 8 January 2027</b></td><td>Submit this report. The prototype and its tests are complete.</td></tr>
-<tr><td><b>By 25 January</b></td><td>Connect Origin Check to the app's payment screen and to Sutradhar. Test with a real AI model reading our fake shop.</td></tr>
+<tr><td><b>By 25 January</b></td><td>{{androidPlan}} Test with a real AI model reading our fake shop. Ask Hindi readers to check every screen.</td></tr>
 <tr><td><b>By 6 February</b></td><td>Classmates write new attacks in English, Hindi and Hinglish. We publish how many get through. Round 2 demo.</td></tr>
 <tr><td><b>February to April</b></td><td>Trial with volunteer families, with consent and play money. Measure how often honest payments are interrupted, and whether elders understand the screen.</td></tr>
 <tr><td><b>After that</b></td><td>Publish the attack set for other students and researchers. Share our results with a bank or NPCI.</td></tr></table>
 <h2>Applications in real life</h2>
 <p><b>Families</b> can protect parents who live in another city. <b>People using AI shoppers</b> can set a request and know a web page cannot change the payee unseen. <b>Banks</b> can see which part of a payment came from outside. <b>Schools</b> can use the live demo to teach how hidden instructions work.</p>
 <h2>Limits we know about</h2>
-<ul><li>The app can only hold payments that start inside it. Protecting every UPI app would need a bank or NPCI to adopt the check.</li><li>It sees only what is shared with it or read by a connected AI agent. It cannot listen inside other apps.</li><li>Our bank is fictional, and Sutradhar's models are trained on synthetic data.</li><li>If no relative answers, the payment waits. That protects the money but can delay an honest payment.</li></ul>
+<ul><li>{{androidLimit}} Protecting every UPI app would need a bank or NPCI to adopt the check.</li><li>It sees only what is shared with it or read by a connected AI agent. It cannot listen inside other apps.</li><li>Our bank is fictional, and Sutradhar's models are trained on synthetic data. No outside expert has checked our security.</li><li>If no relative answers, the payment waits. That protects the money but can delay an honest payment.</li></ul>
 <h2>References</h2>
 <ol style="font-size:8.6pt;line-height:1.3"><li>Ministry of Home Affairs reply, Lok Sabha, July 2025, reported by Scroll and YourStory.</li><li>Government figures on digital arrest scams in 2024, reported by Inc42.</li>
 <li>Zscaler ThreatLabz, "Indirect Prompt Injection in Web Content Targets AI Agents", July 2026. zscaler.com/blogs/security-research</li>
@@ -151,6 +158,8 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <li>Reserve Bank of India, discussion paper on safeguards in digital payments, April 2026. rbi.org.in, publication 23810</li>
 <li>M. Costa et al., "Securing AI Agents with Information-Flow Control" (FIDES), arXiv:2505.23643, 2025.</li>
 <li>D. J. Bernstein et al., "High-speed high-security signatures", Journal of Cryptographic Engineering, 2012.</li>
+<li>E. Debenedetti et al., "AgentDojo", NeurIPS Datasets and Benchmarks, 2024. arXiv:2406.13352</li>
+<li>S. Agarwal et al., "Fishing for Smishing", ACM Internet Measurement Conference, 2025. Bank alerts: PennyWise AI tracker, open source.</li>
 <li>KinShield code: github.com/akshatinnovate-png/KinShield. Interactive demo: akshatinnovate-png.github.io/KinShield/show/</li></ol>
 <footer><span>KinShield · Team GoingAgain</span><span>9</span></footer></section>
 
