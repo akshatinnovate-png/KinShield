@@ -90,6 +90,7 @@
       newPayee: [`First payment to this person, and more than ${rs(v)}`, `इस व्यक्ति को पहला भुगतान, और ${rs(v)} से ज़्यादा`],
       splitUp: [`This makes ${rs(v)} in one day, in smaller payments`, `छोटे-छोटे भुगतान मिलाकर एक दिन में ${rs(v)}`],
       onCall: ['Someone on the phone is asking for this payment', 'फ़ोन पर कोई यह भुगतान करवा रहा है'],
+      remote: [`Another app can see or control this screen: ${v}`, `दूसरा ऐप यह स्क्रीन देख या चला सकता है: ${v}`],
       lookalike: [`The name or UPI ID looks like "${v}", but it is different`, `नाम या UPI ID "${v}" जैसा दिखता है, पर अलग है`],
       danger: ['KinShield found scam signs in this payment request', 'किनशील्ड को इस भुगतान में ठगी के संकेत मिले'],
       autopay: v && v.recur ? autoText(v) : ['', ''],
@@ -211,6 +212,8 @@
       <div class="row gap wrap"><button class="btn primary xl" id="fmRun">${T('Check this payment', 'यह भुगतान जाँचें')}</button><button class="btn ghost" data-fm="home">${T('Cancel', 'रद्द करें')}</button></div>
       <div id="fmOut"></div></div>`;
   }
+  // Android app only: remote-control apps that are switched on, or that arrived in the last day
+  const watchers = () => { try { return NATIVE && NATIVE.remote ? JSON.parse(NATIVE.remote()) : []; } catch (e) { return []; } };
   async function runCheck(v) {
     const p = Object.assign({}, v.pay, { am: ($('#fmAm2').value || '').replace(/[,₹\s]/g, '') });
     let onCall = false;
@@ -221,8 +224,8 @@
       onCall = a.value === 'yes';
     }
     const e = st.elder, now = await time();
-    const res = M.evaluate(p, { rules: e.rules, known: e.known, paid: e.paid, onCall, shieldLevel: v.shield, now });
-    if (v.bank && !res.blocked) { res.hold = true; res.reasons = [{ k: 'bankHold' }].concat(res.reasons.filter(r => r.k === 'onCall' || r.k === 'lookalike')); }
+    const res = M.evaluate(p, { rules: e.rules, known: e.known, paid: e.paid, onCall, remote: watchers()[0], shieldLevel: v.shield, now });
+    if (v.bank && !res.blocked) { res.hold = true; res.reasons = [{ k: 'bankHold' }].concat(res.reasons.filter(r => r.k === 'onCall' || r.k === 'lookalike' || r.k === 'remote')); }
     const out = $('#fmOut');
     if (res.blocked) { out.innerHTML = `<div class="fm-verdict careful">${res.reasons.filter(r => r.k === 'badVpa' || r.k === 'noAmount').map(r => `<p>${esc(reasonText(r.k, r.v))}</p>`).join('')}</div>`; return; }
     if (!res.hold) {
@@ -483,7 +486,7 @@
   const PAUSE = 15 * 60000;
   async function alone(p, why) {
     const now = await time();
-    const bad = why.some(r => /onCall|danger|lookalike/.test(r.k)), key = (p.pa + '|' + p.am).toLowerCase(), e = st.elder;
+    const bad = why.some(r => /onCall|danger|lookalike|remote/.test(r.k)), key = (p.pa + '|' + p.am).toLowerCase(), e = st.elder;
     e.cool = (e.cool || []).filter(x => now - x.at < M.DAY);
     const seen = e.cool.find(x => x.key === key), left = seen ? Math.ceil((seen.at + PAUSE - now) / 60000) : 0;
     const out = $('#fmOut');
@@ -503,7 +506,7 @@
     const n = { perPayment: ['Limit for one payment', 'एक भुगतान की सीमा'], newPayee: ['Limit for someone new', 'नए व्यक्ति की सीमा'], onCall: ['Stop asking during phone calls', 'फ़ोन कॉल के दौरान न पूछना'], lookalike: ['Stop checking copied names', 'नक़ली नाम न जाँचना'], danger: ['Ignore scam signs', 'ठगी के संकेत अनदेखे करना'] }[v.key] || [v.key, v.key];
     return T(n[0], n[1]) + (typeof v.to === 'number' ? `: ${rs(v.from)} → ${v.to || v.key !== 'perPayment' ? rs(v.to) : T('no limit', 'कोई सीमा नहीं')}` : '');
   }
-  const waitFor = v => v.what === 'pay' && !(st.elder.pending.find(p => p.request.id === v.val.id) || { reasons: [] }).reasons.some(r => /onCall|danger|lookalike/.test(r.k)) ? M.SOON : M.DAY;
+  const waitFor = v => v.what === 'pay' && !(st.elder.pending.find(p => p.request.id === v.val.id) || { reasons: [] }).reasons.some(r => /onCall|danger|lookalike|remote/.test(r.k)) ? M.SOON : M.DAY;
   function vLoosen(v) {
     const h = waitFor(v) / 36e5, c = st.elder.checker;
     return `<div class="card pad fm-focus"><p class="fm-kicker">${esc(changeText(v))}</p><h3 class="fm-big">${T('Did someone on the phone ask you to do this?', 'क्या फ़ोन पर किसी ने आपसे यह करने को कहा?')}</h3>
@@ -669,9 +672,10 @@
   addEventListener('hashchange', () => { if (location.hash === '#family') bankProbe(); });
 
   /* ---------- entry points ---------- */
-  function startPay(pay, shield) {
+  function startPay(pay, shield, now) { // now: check at once if everything needed is already known
     RKApp.go('family');
     show({ name: 'pay', pay: { pa: pay.pa, pn: pay.pn || '', am: pay.am || '', auto: pay.auto || undefined, raw: pay.raw || undefined }, shield: shield || '' });
+    if (now && NATIVE && +pay.am > 0) $('#fmRun').click();
   }
   // Add a "Pay safely" panel to every UPI QR result.
   new MutationObserver(() => {

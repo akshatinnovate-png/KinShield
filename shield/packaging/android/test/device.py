@@ -1,0 +1,54 @@
+"""Runs the Android app on a real Android system (emulator or phone) and checks what a person would see.
+   python3 shield/packaging/android/test/device.py      after build-apk.sh and apps.sh, with one device attached"""
+import base64, os, re, subprocess, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(HERE, '../build')
+ADB = os.environ.get('ADB', 'adb'); fails = []; SHOP = 'upi://pay?pa=shop@okaxis&pn=Sharma%20Store&am=250.00&cu=INR&tr=ORD991&mc=5411'
+def adb(*a, t=120): return subprocess.run([ADB, *a], capture_output=True, text=True, timeout=t, errors='replace').stdout
+def sh(c, t=120): return adb('shell', c, t=t)
+def nodes():
+    sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
+    out = []
+    for n in re.findall(r'<node [^>]*>', x):
+        t = re.search(r' text="([^"]*)"', n).group(1) or re.search(r'content-desc="([^"]*)"', n).group(1)
+        b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', n).group(1)))); out.append((t.replace('&amp;', '&').replace('&#8217;', '’'), b))
+    return out
+def see(want, secs=90):
+    end = time.time() + secs; seen = ''
+    while time.time() < end:
+        n = nodes(); seen = ' | '.join(t for t, _ in n if t)
+        for t, b in n:
+            if re.search(want, t, re.I): return b
+        time.sleep(1)
+    print('   on screen instead:', seen[:700]); return None
+def tap(b): sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
+def log(want, secs=40):
+    end = time.time() + secs
+    while time.time() < end:
+        m = re.search(want, adb('logcat', '-d', '-s', 'TESTUPI:I'))
+        if m: return m.group(0)
+        time.sleep(1)
+    return None
+def check(name, ok): print(('ok    ' if ok else 'FAIL  ') + name, flush=True); ok or fails.append(name)
+def fresh(): sh('am force-stop in.kinshield.app'); sh('am force-stop t.upi'); adb('logcat', '-c')
+def link(u): fresh(); sh(f"am start -a android.intent.action.VIEW -d '{u}' in.kinshield.app")
+def shot(n): 
+    d = subprocess.run([ADB, 'exec-out', 'screencap', '-p'], capture_output=True).stdout; open(os.path.join(B, n + '.png'), 'wb').write(d)
+
+sh('uninstall com.anydesk.anydeskandroid'); adb('uninstall', 'com.anydesk.anydeskandroid')
+for f in ('KinShield.apk', 'test/upi.apk'): print(adb('install', '-r', '-g', os.path.join(B, f), t=300).strip()[-60:])
+check('Android gives it no internet', 'android.permission.INTERNET' not in sh('dumpsys package in.kinshield.app'))
+who = sh(f"cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '{SHOP}'"); check('Android offers it for UPI links', 'in.kinshield.app/.PayActivity' in who and 't.upi' in who)
+
+fresh(); sh(f"am start -n t.upi/t.Shop --es u '{SHOP}'"); b = see(r'^Pay ₹250 in my UPI app'); shot('1-shop'); check('a shop payment is checked first', b)
+if b:
+    tap(b); time.sleep(3); shot('2-choose')
+    if not log('opened', 6):
+        c = see('TestUPI|Just once', 30); c and tap(c); time.sleep(1); c = not log('opened', 4) and see('Just once', 5); c and tap(c)
+    check('the UPI app gets the same link, order number included', SHOP in (log(r'opened \S+') or ''))
+    check('the shop hears that it worked', log('shop got -1 Status=SUCCESS&txnRef=ORD991'))
+link('upi://pay?pa=9876500000@ybl&pn=SBI%20Refund%20Desk&am=4999&tn=Cashback%20refund'); ok = see('^DANGER$|matches known scam'); shot('3-refund'); check('a refund trap is stopped', ok)
+link('upi://mandate?pa=movies@okaxis&pn=Movie%20Club&am=99&amrule=MAX&recur=MONTHLY&validityend=31122036'); ok = see('up to ₹99 every month'); shot('4-autopay'); check('autopay is explained', ok)
+adb('install', '-r', os.path.join(B, 'test/anydesk.apk')); link(SHOP); ok = see('can see or control this screen.*AnyDesk'); shot('5-remote'); check('a remote-control app installed today is noticed', ok); adb('uninstall', 'com.anydesk.anydeskandroid')
+fresh(); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' in.kinshield.app/.MainActivity"); ok = see('^DANGER$|matches known scam'); shot('6-share'); check('a shared message is checked', ok)
+crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
+print(f'{len(fails)} failed'); sys.exit(bool(fails))

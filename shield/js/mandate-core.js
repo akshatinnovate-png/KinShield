@@ -85,7 +85,7 @@
     return c.what === 'unpair' ? changes : changes.filter(x => x !== c);
   }
 
-  /* pay:  { pa, pn, am }   ctx: { rules, known: [{pa,pn,n,at}], paid: [{pa,am,at}], onCall, shieldLevel }
+  /* pay:  { pa, pn, am }   ctx: { rules, known: [{pa,pn,n,at}], paid: [{pa,am,at}], onCall, remote, shieldLevel }
      → { hold, reasons: [{k, v}] }. Any one reason holds the payment for a family OK. */
   function evaluate(pay, ctx = {}) {
     const rules = Object.assign({}, DEFAULT_RULES, ctx.rules || {});
@@ -106,6 +106,7 @@
     if (!isKnown && rules.newPayee >= 0 && am > rules.newPayee) reasons.push({ k: 'newPayee', v: rules.newPayee });
     else if (!isKnown && rules.newPayee >= 0 && toNew > rules.newPayee && !reasons.length) reasons.push({ k: 'splitUp', v: toNew });
     if (rules.onCall && ctx.onCall) reasons.push({ k: 'onCall' });
+    if (ctx.remote) reasons.push({ k: 'remote', v: ctx.remote }); // never optional: someone else may be holding the phone
     if (rules.lookalike) { const l = lookalikeOf(pay, known); if (l) reasons.push({ k: 'lookalike', v: l.pn || l.pa }); }
     if (rules.danger && ctx.shieldLevel === 'danger') reasons.push({ k: 'danger' });
     if (pay.auto) reasons.push({ k: 'autopay', v: pay.auto }); // not one payment but permission for many: always worth a second person

@@ -630,8 +630,21 @@
   }
   $('#camBtn').onclick = startCam;
   $('#snapBtn').onclick = () => { if (stream) runScan(LL.snapshot(video)); };
-  const readPhoto = f => { const img = new Image(), end = () => URL.revokeObjectURL(img.src); img.onload = () => { runScan(LL.snapshot(img)); end(); }; img.onerror = () => { end(); finishScan(noRead()); }; img.src = URL.createObjectURL(f); };
+  const readPhoto = f => { const img = new Image(), end = () => { if (typeof f !== 'string') URL.revokeObjectURL(img.src); }; img.onload = () => { runScan(LL.snapshot(img)); end(); }; img.onerror = () => { end(); finishScan(noRead()); }; img.src = typeof f === 'string' ? f : URL.createObjectURL(f); };
   const onFile = e => { const f = e.target.files[0]; if (!f) return; readPhoto(f); e.target.value = ''; };
+  // In the Android app: a UPI link someone tapped, or something shared to us. Android hands it over once
+  function takeNative() {
+    let j = null; try { j = JSON.parse(window.RakshakNative.take()); } catch (e) { }
+    if (!j || !j.data) return false;
+    const run = () => {
+      if (j.kind === 'photo') { go('scan'); readPhoto(j.data); }
+      else if (j.kind === 'pay') { const r = RK.analyzeQR(j.data); if (r.level === 'danger' || r.kind !== 'upi') showResult(r); else RKFamily.startPay({ ...r.upi, raw: j.data }, r.level, true); }
+      else { go('check'); msgIn.value = j.data; showResult(RK.analyzeText(j.data, 'message')); }
+    };
+    if (document.readyState === 'complete') setTimeout(run, 0); else addEventListener('load', () => setTimeout(run, 0));
+    return true;
+  }
+  window.RKNative = { arrived: takeNative, noUpi: () => toast(L() === 'hi' ? 'इस फ़ोन पर कोई UPI ऐप नहीं मिला।' : 'No UPI app found on this phone.', 5000) };
   // something sent here with the phone's Share button: read it once, delete it, check it
   async function takeShared() {
     history.replaceState(null, '', location.pathname + '#check');
@@ -913,6 +926,7 @@
     const paste = sessionStorage.getItem('rk.paste') || ''; sessionStorage.setItem('rk.paste', '');
     if (paste) { $('#askIn').value = paste; const run = () => setTimeout(() => $('#askForm').requestSubmit(), 0); document.readyState === 'complete' ? run() : addEventListener('load', run); return; } // features.js owns the form
     if (QP.has('shared')) { takeShared(); return; }
+    if (takeNative()) return;
     const d = QP.get('demo');
     if (d && RK.CALLS[d]) setTimeout(() => playCall(d), 600);
     else if (d && RK.MESSAGES[d]) { go('check'); typeInto(RK.MESSAGES[d].text); }

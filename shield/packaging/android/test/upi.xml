@@ -1,0 +1,3 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="t.upi"><queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent></queries>
+<application android:label="TestUPI"><activity android:name="t.Upi" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="upi"/></intent-filter></activity>
+<activity android:name="t.Shop" android:exported="true"/></application></manifest>

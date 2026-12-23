@@ -1,26 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="in.rakshak.app" android:versionCode="5" android:versionName="3.0.0">
-    <uses-permission android:name="android.permission.INTERNET" />
+<!-- No INTERNET permission, on purpose: Android itself stops this app from sending anything. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.kinshield.app">
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- lets the app hide windows other apps draw on top of it -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="upi" /></intent>
+        <!-- remote-control apps that scammers ask people to install. Keep in step with REMOTE in MainActivity -->
+        <package android:name="com.anydesk.anydeskandroid" />
+        <package android:name="com.anydesk.adcontrol.ad1" />
+        <package android:name="com.teamviewer.quicksupport.market" />
+        <package android:name="com.teamviewer.host.market" />
+        <package android:name="com.teamviewer.teamviewer.market.mobile" />
+        <package android:name="com.carriez.flutter_hbb" />
+        <package android:name="com.sand.airdroid" />
+        <package android:name="com.sand.airmirror" />
+        <package android:name="com.sand.aircasttv" />
+        <package android:name="net.christianbeier.droidvnc_ng" />
+        <package android:name="com.logmein.rescuemobile" />
+        <package android:name="com.zoho.assist.agent" />
+        <package android:name="com.islonline.isllight.mobile.android" />
     </queries>
-    <application android:label="Rakshak" android:icon="@mipmap/ic_launcher"
+    <application android:label="KinShield" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:theme="@style/AppTheme" android:hardwareAccelerated="true" android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:label="Is this a scam?">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <!-- Opened in place of the UPI app when someone taps a payment link, then hands over to it -->
+        <activity android:name=".PayActivity" android:exported="true" android:label="Check with KinShield first"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="upi" android:host="pay" />
+                <data android:scheme="upi" android:host="mandate" />
             </intent-filter>
         </activity>
     </application>
