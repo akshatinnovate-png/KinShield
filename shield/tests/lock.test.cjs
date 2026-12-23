@@ -31,3 +31,17 @@ test('everything the offline list names exists', () => {
   for (const f of list) assert.ok(fs.existsSync(path.join(root, f)), f);
   for (const s of read('app.html').matchAll(/<script src="([^"?]+)/g)) assert.ok(list.includes(s[1]), `${s[1]} is missing from sw.js`);
 });
+
+test('a shared message is answered on the phone and never fetched', async () => {
+  const vm = require('vm'), on = {}, store = new Map(), scope = 'https://x.test/KinShield/', asked = [];
+  const box = { keys: async () => [...store.keys()], delete: async k => store.delete(k), put: async (k, v) => store.set(k, v), match: async k => store.get(k) };
+  const self = { addEventListener: (k, f) => { on[k] = f; }, registration: { scope }, skipWaiting() { }, clients: { claim() { } } };
+  const Resp = class extends Response { static redirect(u, s) { return { to: u, status: s }; } };
+  vm.runInNewContext(read('sw.js'), { self, location: new URL(scope + 'sw.js'), URL, Response: Resp, caches: { open: async () => box, match: async () => null, keys: async () => [] }, fetch: async r => { asked.push(r.url); return new Response(''); } });
+  const send = async (path, set) => { const f = new FormData(); for (const [k, v] of Object.entries(set)) f.set(k, v); let out; on.fetch({ request: new Request(scope + path, { method: 'POST', body: f }), respondWith: p => { out = p; } }); return out && await out; };
+  assert.equal((await send('share', { text: 'Your KYC is pending', url: 'http://a.xyz' })).to, 'app.html?shared#check');
+  assert.equal(await store.get('shared-text').text(), 'Your KYC is pending\nhttp://a.xyz');
+  await send('share', { photo: new Blob(['x'], { type: 'image/png' }) }); assert.deepEqual([...store.keys()], ['shared-photo'], 'the last message is gone');
+  await send('share', { photo: new Blob(['<script>'], { type: 'text/html' }) }); assert.equal(store.size, 0, 'only pictures are kept');
+  assert.equal(await send('elsewhere', { text: 'x' }), undefined); assert.deepEqual(asked, []);
+});

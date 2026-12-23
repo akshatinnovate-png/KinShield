@@ -56,6 +56,12 @@ and 140 honest messages we wrote ourselves. None of the other people's messages 
 It fully reads English, Hindi and Hinglish. In Tamil, Bengali, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and Urdu it only
 recognises common scam words, and says it couldn't read the rest. No native reader has checked those word lists yet.
 
+## New: Share straight to KinShield
+
+On Android, install the app from the browser. Then press **Share** on any message or photo and choose KinShield: the verdict opens at once,
+with no copying or pasting. The message is answered on the phone ([`sw.js`](shield/sw.js)), works with no internet, and is deleted as it is read.
+iPhones don't let web apps join the Share menu. Not yet tried on a real phone.
+
 ## New: is it really them, or a copied voice?
 
 AI can now copy a grandson's voice. It can't copy his phone. Two paired phones turn a shared secret into three pictures that

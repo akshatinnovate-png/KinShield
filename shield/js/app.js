@@ -630,10 +630,17 @@
   }
   $('#camBtn').onclick = startCam;
   $('#snapBtn').onclick = () => { if (stream) runScan(LL.snapshot(video)); };
-  const onFile = e => {
-    const f = e.target.files[0]; if (!f) return;
-    const img = new Image(); img.onload = () => { runScan(LL.snapshot(img)); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(f); e.target.value = '';
-  };
+  const readPhoto = f => { const img = new Image(), end = () => URL.revokeObjectURL(img.src); img.onload = () => { runScan(LL.snapshot(img)); end(); }; img.onerror = () => { end(); finishScan(noRead()); }; img.src = URL.createObjectURL(f); };
+  const onFile = e => { const f = e.target.files[0]; if (!f) return; readPhoto(f); e.target.value = ''; };
+  // something sent here with the phone's Share button: read it once, delete it, check it
+  async function takeShared() {
+    history.replaceState(null, '', location.pathname + '#check');
+    let text = '', photo = null;
+    try { const box = await caches.open('kinshield-shared'), a = await box.match('shared-text'), b = await box.match('shared-photo'); text = a ? await a.text() : ''; photo = b ? await b.blob() : null; await caches.delete('kinshield-shared'); } catch (e) { }
+    if (photo) { go('scan'); readPhoto(photo); }
+    else if (text) { msgIn.value = text; showResult(RK.analyzeText(text, 'message')); }
+    else { go('check'); toast(L() === 'hi' ? 'शेयर किया हुआ कुछ नहीं मिला। यहाँ पेस्ट करें।' : 'Nothing arrived. Please paste it here.', 4000); }
+  }
   $('#fileIn').onchange = onFile; $('#fileIn2').onchange = onFile;
 
   const loadJsQR = () => LL.script('vendor/jsqr.min.js').then(() => window.jsQR);
@@ -897,6 +904,7 @@
   /* ================= start ================= */
   FX.start(); muteIcon(); applyLang();
   if (window.RakshakNative || window.RakshakDesktop || location.protocol === 'file:') $$('.web-only').forEach(e => { e.hidden = true; });
+  else if (/Android/i.test(navigator.userAgent)) $('#shareTip').hidden = false; // iPhones don't let web apps join the Share menu
   addEventListener('pointerdown', () => FX.audioCtx(), { once: true });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
   const start = (location.hash || '#home').slice(1);
@@ -904,6 +912,7 @@
     go(start, { force: true });
     const paste = sessionStorage.getItem('rk.paste') || ''; sessionStorage.setItem('rk.paste', '');
     if (paste) { $('#askIn').value = paste; const run = () => setTimeout(() => $('#askForm').requestSubmit(), 0); document.readyState === 'complete' ? run() : addEventListener('load', run); return; } // features.js owns the form
+    if (QP.has('shared')) { takeShared(); return; }
     const d = QP.get('demo');
     if (d && RK.CALLS[d]) setTimeout(() => playCall(d), 600);
     else if (d && RK.MESSAGES[d]) { go('check'); typeInto(RK.MESSAGES[d].text); }

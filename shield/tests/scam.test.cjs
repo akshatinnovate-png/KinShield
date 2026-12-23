@@ -25,6 +25,7 @@ const HONEST = [
   'Bijli chali gayi hai yaar, light aane par bhejta hoon.', 'Your SBI debit card will expire in 01/2027. A new card has been sent to your registered address.',
   'Do you know how to send files between 2 computers?', 'पापा, मैं घर पहुँच गया हूँ। शाम को फ़ोन करता हूँ।',
 ];
+test('a power-cut threat is named as one', () => { const r = RK.analyzeText('Your electricity will be cut tonight, call officer 9812345670'); assert.equal(r.level, 'danger'); assert.equal(r.top, 'account'); assert.equal(level('Power cut in your area tomorrow 10 to 2 for maintenance. For complaints call 19123.'), 'safe'); });
 test('honest messages are left alone', () => { for (const t of HONEST) assert.equal(level(t), 'safe', t); });
 test('a real bank address is trusted, a copy of one is not', () => {
   assert.ok(RK.analyzeUrl('https://1.hdfc.bank.in/x').official);

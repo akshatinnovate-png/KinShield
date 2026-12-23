@@ -9,7 +9,7 @@
   const w = s => s.trim().split(/\s+/);
   const IDEAS = {
     service: w('electricity electric power bijli bijlee light connection account accounts acc ac khata khaata netbanking internetbanking banking card cards debit credit sim simcard number kyc ekyc pan pancard aadhaar aadhar adhar yono wallet paytm phonepe gpay whatsapp document documents service services bank sbi hdfc icici axis kotak pnb बिजली खाता कार्ड सिम केवाईसी दस्तावेज कनेक्शन'),
-    loss: w('disconnect disconnected disconnection block blocked blocking suspend suspended suspension suspend deactivate deactivated deactivation close closed expire expired expiring terminate terminated freeze frozen barred hold stopped inactive cancelled discontinue discontinued restricted band kat katega kaat बंद काट ब्लॉक निलंबित'),
+    loss: w('cut disconnect disconnected disconnection block blocked blocking suspend suspended suspension suspend deactivate deactivated deactivation close closed expire expired expiring terminate terminated freeze frozen barred hold stopped inactive cancelled discontinue discontinued restricted band kat katega kaat बंद काट ब्लॉक निलंबित'),
     lack: w('update updated updation upgrade verify verification pending incomplete submit reactivate link unverified अपडेट सत्यापन'),
     click: w('click clik tap open visit login register apply download install link website form apk क्लिक लिंक डाउनलोड'),
     call: w('call contact cal phone whatsapp message helpline customercare sampark कॉल संपर्क फोन फ़ोन'),
@@ -22,7 +22,7 @@
     fund: w('fund funds donation charity invest investor investment beneficiary inheritance'),
     job: w('job jobs hiring vacancy salary part-time parttime earn earning income recruitment naukri नौकरी'),
   };
-  const EXACT = new Set(w('ac acc pan sim sbi hdfc icici axis pnb kat light hold band number link open form call phone won now today within hours lucky draw gift job jobs earn power card cards cal tap care office million crore bank close closed fund funds loan loans award draw points visit night abhi jeet inam kyc yono gpay paytm credit debit claim update avail service connection'));
+  const EXACT = new Set(w('cut ac acc pan sim sbi hdfc icici axis pnb kat light hold band number link open form call phone won now today within hours lucky draw gift job jobs earn power card cards cal tap care office million crore bank close closed fund funds loan loans award draw points visit night abhi jeet inam kyc yono gpay paytm credit debit claim update avail service connection'));
   const LOOK = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'х': 'x', 'у': 'y', 'і': 'i', 'ѕ': 's', 'ј': 'j', 'ԁ': 'd', 'ո': 'n', 'α': 'a', 'ο': 'o', 'ν': 'v', 'ρ': 'p', 'ı': 'i', 'ɡ': 'g', 'ḳ': 'k' };
   // letters that only look like English ones, bold/fancy alphabets, invisible characters
   const plain = t => t.normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '').replace(/[а-яіѕјԁոανορıɡḳ]/g, c => LOOK[c] || c);

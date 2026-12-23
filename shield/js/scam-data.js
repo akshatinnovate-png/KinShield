@@ -120,7 +120,7 @@ RK.PATTERNS = [
   // ---------- account / KYC ----------
   ['account', 3.0, "\\b(?:e-?kyc|kyc|k\\.y\\.c)\\b[^.?!\\n]{0,30}(?:expire|expired|pending|update|suspend|block|incomplete|verify|not updated)|update (?:your )?(?:kyc|pan|aadhaa?r)|(?:pan|aadhaa?r)(?: card)? (?:not )?(?:linked|link) (?:immediately|now|else|otherwise)"],
   ['account', 2.6, "(?:your|ur) (?:bank |sbi |hdfc |icici |axis |a\\/c |account|card|debit card|credit card|sim|number|mobile number|electricity|connection|whatsapp|paytm|wallet)\\b[^.?!\\n]{0,30}(?:blocked|block|suspended|deactivated|disconnected|closed|frozen|expire|expired|barred)"],
-  ['account', 2.6, "electricity (?:bill|connection)\\b[^.?!\\n]{0,40}(?:disconnect|cut|not (?:been )?updated|pending)|power (?:will be )?(?:cut|disconnected)\\b|bijli (?:kat|connection|ka bill)"],
+  ['account', 2.6, "electricity (?:bill|connection)\\b[^.?!\\n]{0,40}(?:disconnect|cut|not (?:been )?updated|pending)|(?:your|ur) power (?:will be )?(?:cut|disconnected)\\b|power will be (?:cut|disconnected)\\b|bijli (?:kat|connection|ka bill)"],
   ['account', 1.2, "(?:tax|income ?tax|gst) refund|refund (?:of|for) (?:rs\\.?|₹)"],
   ['account', 3.0, "केवाईसी|kyc (?:update|apdet) kar|खाता\\s*(?:बंद|ब्लॉक)|khata band|बिजली\\s*(?:कनेक्शन|का\\s*बिल)|(?:बंद|ब्लॉक)\\s*(?:हो|कर)\\s*(?:जाएगा|जायेगा|दिया\\s*जाएगा)|band ho (?:jayega|jaega|jaayega)|block ho (?:jayega|jaega)|kat jayega"],
 
