@@ -42,7 +42,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 
 ## Still open
 
-- It misses about 1 scam text in 6.
+- It misses about 1 scam text in 8, and about half of those with truly new wording.
 - It can't stop a payment made in another app. Only a bank that uses KinShield can.
 - Clearing the browser's data removes the family protection on that phone.
 - Listening to a call may send sound to the phone's speech service.

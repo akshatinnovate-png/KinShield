@@ -18,11 +18,12 @@ jobs:
         with: { name: KinShield-apk, path: shield/packaging/android/build/KinShield.apk }
       - name: Start Android 14
         run: |
-          sudo chmod 666 /dev/kvm
+          sudo chmod 666 /dev/kvm; export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emu.log 2>&1 &
-          timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; settings put global window_animation_scale 0; settings put global transition_animation_scale 0'
+          sleep 5; $ANDROID_HOME/emulator/emulator-check accel || true
+          timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; settings put global window_animation_scale 0; settings put global transition_animation_scale 0' || { tail -60 emu.log; $ANDROID_HOME/platform-tools/adb devices; exit 1; }
       - name: Use it like a person would
         run: ADB=$ANDROID_HOME/platform-tools/adb python3 shield/packaging/android/test/device.py
       - uses: actions/upload-artifact@v4
