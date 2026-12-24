@@ -4,6 +4,8 @@
   'use strict';
   const RK = root.RK, esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /** v: from the brain. on(action): home | no | yes | wait | ask | call. o: { hi, now } . Returns a function that redraws the clock. */
+  /** Everything on the screen that a person could notice. The same twice: leave the screen alone, or a screen reader loses its place. */
+  RK.guardSame = v => JSON.stringify([v.act, v.app, v.until, v.checker, v.asked, v.refused, (v.reasons || []).slice(0, 1).map(r => [r.id, r.act, r.k, r.who, r.app, r.live, r.video, r.told, r.why, r.at, Math.max(1, Math.round((r.talk || 0) / 6e4))])]);
   RK.guardScreen = function (el, v, on, o = {}) {
     const T = (en, hi) => (o.hi ? hi : en), now = o.now || Date.now, r = v.reasons[0] || {}, c = v.checker, stop = v.act === 'stop', t0 = now();
     const mins = ms => Math.max(1, Math.round(ms / 6e4)), who = esc(r.who), app = esc(v.app || T('the payment app', 'भुगतान ऐप')), tac = r.why && RK.TACTICS[r.why];

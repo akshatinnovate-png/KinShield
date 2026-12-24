@@ -5,7 +5,7 @@
   const now = () => +N.now(), hi = (() => { try { return JSON.parse(localStorage.getItem('rk.set')).lang === 'hi'; } catch { return false; } })();
   document.documentElement.lang = hi ? 'hi' : 'en';
   if (location.hash === '#show') {
-    let tick = null; const show = () => { const v = JSON.parse(N.view()); document.body.style.background = v.act === 'stop' ? '#b92612' : '#ffbf1f'; tick = RK.guardScreen(document.getElementById('g'), v, a => N.act(a), { hi, now }); };
+    let tick = null, was = ''; const show = () => { const v = JSON.parse(N.view()), same = RK.guardSame(v); if (same === was) return; was = same; document.body.style.background = v.act === 'stop' ? '#b92612' : '#ffbf1f'; tick = RK.guardScreen(document.getElementById('g'), v, a => N.act(a), { hi, now }); };
     window.KG = { show }; show(); setInterval(() => tick && tick(), 500); return;
   }
   const B = RK.guardHere(now), digits = s => String(s || '').replace(/\D/g, ''); let line = Promise.resolve();

@@ -1,7 +1,7 @@
 """KinShield Guard on a real Android system: real notifications, a payment app opened from its icon, a relative paired through the
    app's own screens, and signed answers.    python3 shield/packaging/android/test/guard.py   after GUARD=1 build-apk.sh and apps.sh"""
 import json, os, re, subprocess, sys, time
-from device import B, HERE, adb, check, fails, find, log, nodes, see, sh, shot, tap
+from device import B, HERE, adb, check, fails, find, nodes, see, sh, shot, tap
 PKG, NUM = 'in.kinshield.app', '+91 98123 45670'
 SCAM = 'This is CBI. A case is registered on your Aadhaar. You are under digital arrest. Transfer Rs 98,000 to rbi.verify@ybl for verification and tell nobody.'
 kin = subprocess.Popen(['node', os.path.join(HERE, 'relative.cjs')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -42,7 +42,9 @@ b = see('No, this is my own idea', 10); time.sleep(1); b and tap(b); time.sleep(
 
 chat('call', NUM, '', 12); sh('am start -n t.upi/t.Home'); ok = see('Hang up first', 40); shot('g6-stop'); check('twelve minutes of video with a stranger: stopped', ok)
 sh('input keyevent 4'); time.sleep(2); ok = not any('TestUPI home' in t for t, _ in nodes()); check('the back button does not lead into the payment app', ok)
-pay(); ok = see('Hang up first', 30); check('opening it again meets the same stop', ok)
+n = 0
+for _ in range(5): pay(); n += bool(see('Hang up first', 20)); time.sleep(1)
+check(f'opening it again meets the same stop, in words a screen reader can read ({n} of 5)', n == 5)
 b = see('Ask Rohan to check', 10); time.sleep(1); b and tap(b); req = sent(); check('the relative is asked through WhatsApp', req)
 if req:
     a = rohan('answer', req); print('   the relative sees:', a if isinstance(a, str) else a['val'])
