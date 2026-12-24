@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: cd /tmp && npm init -y > /dev/null && npm i playwright@1.56 > /dev/null && npx playwright install --with-deps chromium > /dev/null
+      - run: cd /tmp && npm init -y > /dev/null && npm i playwright@1.63 > /dev/null && npx playwright install --with-deps chromium > /dev/null
       - run: NODE_PATH=/tmp/node_modules node shield/tests/photos.cjs
   bank:
     runs-on: ubuntu-latest
