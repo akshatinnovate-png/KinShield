@@ -1,7 +1,7 @@
 """KinShield Guard on a real Android system: real notifications, a payment app opened from its icon, a relative paired through the
    app's own screens, and signed answers.    python3 shield/packaging/android/test/guard.py   after GUARD=1 build-apk.sh and apps.sh"""
 import json, os, re, subprocess, sys, time
-from device import B, HERE, adb, check, fails, log, nodes, see, sh, shot, tap
+from device import B, HERE, adb, check, fails, find, log, nodes, see, sh, shot, tap
 PKG, NUM = 'in.kinshield.app', '+91 98123 45670'
 SCAM = 'This is CBI. A case is registered on your Aadhaar. You are under digital arrest. Transfer Rs 98,000 to rbi.verify@ybl for verification and tell nobody.'
 kin = subprocess.Popen(['node', os.path.join(HERE, 'relative.cjs')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)

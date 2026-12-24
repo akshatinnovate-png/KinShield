@@ -83,6 +83,6 @@ if __name__ == '__main__':
         if not no: break
         asked += 1; print('   asks:', q[0] if q else ''); tap(no[0])
     check(f'the case asks what it needs ({asked} questions), then says to call 1930', asked == 3 and see('^Call 1930$', 20)); shot('7-case')
-    b = [b for t, b in nodes() if t == 'Call 1930'][-1:]; b and tap(b[0]); time.sleep(4); check('and the dialler opens with 1930 in it', '1930' in adb('shell', "dumpsys activity activities | grep -iE 'tel:|dial'") or see('^1930$|1930', 10))
+    b = [b for t, b in nodes() if t == 'Call 1930'][-1:]; b and tap(b[0]); time.sleep(4); check('and the dialler opens with 1930 in it', see('^1930$', 20) and 'kinshield' not in sh("dumpsys activity activities | grep -m1 -i ResumedActivity"))
     crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
     print(f'{len(fails)} failed'); sys.exit(bool(fails))
