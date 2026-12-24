@@ -22,11 +22,11 @@
         const when = Math.min(at || now(), now()), text = String(t || '').slice(0, 6000);
         if ((n || when) <= (seen[e.key] || 0)) continue; seen[e.key] = n || when; // Android shows the same message again whenever the chat changes
         if (await answer(text)) continue;
-        const r = d.analyze(text), hot = r.level === 'danger';
+        const w = d.alarm && d.alarm.phone(who), r = plainly(d.analyze(text), kind), hot = r.level === 'danger' || !!w, why = w ? 'family_warning' : word(r);
         if (hot || kind === 'number') d.heard && d.heard.add(text, 'msg', hot);
-        if (hot || (r.level === 'careful' && kind === 'number')) { const had = st.S.msgs.length; move({ k: 'msg', kind, who, app: e.app, at: when, n, lvl: r.level, why: word(r) }); if (st.S.msgs.length > had || had === 30) note('msg', { who, app: e.app, lvl: r.level, why: word(r) }); }
+        if (hot || (r.level === 'careful' && kind === 'number')) { const had = st.S.msgs.length; move({ k: 'msg', kind, who, app: e.app, at: when, n, lvl: hot ? 'danger' : r.level, why }); if (st.S.msgs.length > had || had === 30) note('msg', { who, app: e.app, lvl: hot ? 'danger' : r.level, why }); }
       }
-      else if (e.k === 'call') { const had = st.S.calls.length; move({ ...e, who, kind }); if (st.S.calls.length > had) note('call', { who, app: e.app, video: !!e.video }); }
+      else if (e.k === 'call') { const had = st.S.calls.length; const w = d.alarm && d.alarm.phone(who); move({ ...e, who, kind, ...(w ? { warned: { by: w.by, hop: w.hop } } : {}) }); if (st.S.calls.length > had) note('call', { who, app: e.app, video: !!e.video, ...(w ? { warned: w.by || true } : {}) }); }
       else if (e.k === 'remote') { const had = st.S.remote.length; move(e); if (st.S.remote.length > had) note('remote', { app: e.app }); }
       else if (e.k === 'end' || e.k === 'sync') move(e);
       save(); return watch();
@@ -52,14 +52,23 @@
     /** Ask the family checker. Returns the signed request to send them. */
     async function ask(app) {
       const f = d.family(), v = G.verdict(st.S, now()); if (!f.checker || v.act === 'quiet') return null;
-      const r = v.reasons[0], val = { app, k: r.k, who: r.who || r.app, mins: Math.round((r.talk || 0) / 6e4), video: !!r.video };
+      const r = v.reasons[0], val = { app, k: r.k, who: r.who || r.app, mins: Math.round((r.talk || 0) / 6e4), video: !!r.video, ...(r.warned || r.why === 'family_warning' ? { warned: true } : {}) };
       const made = await M.makeChange(await d.sign(), 'guard', val, { from: f.me, now: now(), wait: G.T.wait, ret: d.ret });
       st.asks.unshift({ request: { ...made.request, exp: now() + M.REQ_TTL }, hash: made.hash, ids: v.reasons.map(x => x.id) }); note('asked', { who: f.checker.name }); save();
       return { token: made.token, val, checker: f.checker };
     }
+    // a son who writes "don't pay scam@ybl" is not the scammer
+    const plainly = (r, kind) => (r.warned && kind === 'saved' ? { ...r, level: r.unwarned, tactics: r.tactics.filter(t => t.id !== 'family_warning') } : r);
+    /** A signed warning from someone in the family. Taken in at once, even in the middle of a call with that very scammer. */
+    async function warning(token) {
+      if (!d.alarm) return false; const f = d.family ? d.family() : {}, r = await d.alarm.accept(token, f.people || (f.checker ? [f.checker] : []), f.phones || []); if (!r.ok) return false;
+      if (r.off) { note('calm', { who: r.by }); save(); return true; }
+      const whos = {}; for (const x of [...st.S.calls, ...st.S.msgs]) { const w = d.alarm.phone(x.who); if (w) whos[x.who] = { by: w.by, hop: w.hop }; }
+      move({ k: 'warn', whos }); if (r.n) note('alarm', { who: r.by, n: r.n }); save(); return true;
+    }
     /** Is this message the checker's signed answer to something this phone asked? */
     async function answer(text) {
-      const token = M.extract(text); if (!token || !token.startsWith('dec.')) return false;
+      const token = M.extract(text); if (token && token.startsWith('alm.')) return warning(token); if (!token || !token.startsWith('dec.')) return false;
       const c = (d.family ? d.family() : {}).checker; if (!c || !st.asks.length) return false;
       const r = await M.readDecision(token, c.alg, c.pub, st.asks, now()); if (!r.ok) return false;
       r.pending.used = true;
@@ -73,13 +82,14 @@
 
   /** What the relative reads, both in the message and on KinShield's own screen. */
   RK.guardWhy = (v, hi) => { const T = (en, h) => (hi ? h : en), call = v.video ? T('video call', 'वीडियो कॉल') : T('call', 'कॉल');
+    if (v.warned && v.k !== 'remote') return T(`${v.who} got in touch, a scammer the family already warned about`, `${v.who} ने संपर्क किया, इस ठग से परिवार पहले ही सावधान कर चुका है`);
     return v.k === 'remote' ? T(`${v.who} is running and can share the screen`, `${v.who} चल रहा है और स्क्रीन दिखा सकता है`) : v.k === 'msg' ? T(`${v.who} sent a message that looks like a scam`, `${v.who} ने ठगी जैसा मैसेज भेजा`) : T(`${v.mins} min ${call} with ${v.who}, a number not saved`, `${v.who} से ${v.mins} मिनट की ${call}, नंबर सेव नहीं है`); };
   RK.guardAsk = (m, hi) => (hi ? `किनशील्ड: मैं ${m.val.app} खोलना चाहता/चाहती हूँ और मेरे फ़ोन ने मुझे रोका है। ${RK.guardWhy(m.val, true)}। कृपया मुझे फ़ोन करें, फिर यह खोलें:` : `KinShield stopped me before I opened ${m.val.app}. ${RK.guardWhy(m.val, false)}. Please call me, then open this:`);
 
   /** On a real phone: this phone's own key and family, straight from Family Mandate's storage. */
-  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, analyze: t => RK.analyzeText(t, 'message'), heard: RK.Heard, store, now,
+  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, analyze: t => RK.analyzeText(t, 'message'), heard: RK.Heard, alarm: RK.Alarm && RK.Alarm({ store, now }), store, now,
     ret: (document.querySelector('meta[name="rk-public"]') || {}).content || 'https://akshatinnovate-png.github.io/KinShield/app.html',
-    family() { try { const f = JSON.parse(store.getItem('rk.fm')); return { me: f.me.name || 'Family member', checker: f.elder.checker }; } catch { return {}; } },
+    family() { try { const f = JSON.parse(store.getItem('rk.fm')); return { me: f.me.name || 'Family member', checker: f.elder.checker, people: [f.elder.checker, ...(f.protects || [])].filter(Boolean), phones: [f.me.phone] }; } catch { return {}; } },
     sign: () => new Promise((ok, bad) => { const r = indexedDB.open('rk-fm', 1); r.onerror = () => bad(r.error); r.onupgradeneeded = () => r.result.createObjectStore('keys');
       r.onsuccess = () => { const q = r.result.transaction('keys').objectStore('keys').get('me'); q.onsuccess = () => (q.result ? ok(q.result) : bad(new Error('no key'))); q.onerror = () => bad(q.error); }; }) });
 })(typeof window !== 'undefined' ? window : globalThis);

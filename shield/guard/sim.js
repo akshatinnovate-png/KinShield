@@ -5,7 +5,7 @@
   const STRANGER = '+91 98123 45670', MIN = 6e4; let shift = 0, B, keys, call = null, tick = null, front = false, asked = null, run = 0;
   const now = () => Date.now() + shift, mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } }; };
   const wait = ms => new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? ms / 3 : ms));
-  const LOG = { msg: l => `Message from ${l.who} looked ${l.lvl === 'danger' ? 'like a scam' : 'odd'}${l.why && RK.TACTICS[l.why] ? ': ' + RK.TACTICS[l.why].en.toLowerCase() : ''}`, call: l => `${l.video ? 'Video call' : 'Call'} with ${l.who}, not in contacts`, remote: l => `${l.app} started`, ask: l => `Asked one question before ${l.app}`, stop: l => `Stopped ${l.app}`, asked: l => `Asked ${l.who} to check`,
+  const LOG = { alarm: l => `${l.who} warned this phone about a scammer`, msg: l => `Message from ${l.who} looked ${l.lvl === 'danger' ? 'like a scam' : 'odd'}${l.why && RK.TACTICS[l.why] ? ': ' + RK.TACTICS[l.why].en.toLowerCase() : ''}`, call: l => `${l.video ? 'Video call' : 'Call'} with ${l.who}, not in contacts`, remote: l => `${l.app} started`, ask: l => `Asked one question before ${l.app}`, stop: l => `Stopped ${l.app}`, asked: l => `Asked ${l.who} to check`,
     said: l => ({ no: 'Asha said it was her own idea', yes: 'Asha said they asked her to pay', wait: 'Asha waited, then went on' }[l.a]), 'family-yes': l => `${l.who} signed a yes`, 'family-no': l => `${l.who} signed a no` };
   const time = t => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   function draw() {
@@ -37,10 +37,13 @@
   function later(m) { shift += m * MIN; front ? show(B.opened('PayApp')) : draw(); }
   async function fresh() {
     run++; shift = 0; call = null; front = false; kinOff(); $('#notes').innerHTML = ''; keys = keys || { asha: await M.generateIdentity(), rohan: await M.generateIdentity() };
-    B = RK.guardBrain({ G: RK.GuardCore, M, analyze: t => RK.analyzeText(t, 'message'), heard: null, store: mem(), now, sign: async () => keys.asha, family: () => ({ me: 'Asha', checker: { name: 'Rohan', phone: '919800000000', alg: keys.rohan.alg, pub: keys.rohan.pub } }) });
+    const box = mem(); B = RK.guardBrain({ G: RK.GuardCore, M, analyze: t => RK.analyzeText(t, 'message'), heard: null, alarm: RK.Alarm({ store: box, now }), store: box, now, sign: async () => keys.asha, family: () => ({ me: 'Asha', checker: { name: 'Rohan', phone: '919800000000', alg: keys.rohan.alg, pub: keys.rohan.pub } }) });
     show({ act: 'quiet' }); return run;
   }
+  // Rohan was cheated last week. His phone signs a warning about the number; Asha's phone reads it by itself
+  const warnAsha = async () => { const t = await RK.Alarm({ store: mem(), now }).sound(keys.rohan, { ids: ['rbi.verify@ybl'], phones: [STRANGER] }); await msg('Rohan', 'This man cheated me. KinShield warning: https://kinshield/app.html#fm=' + t); };
   const STORY = {
+    alarm: [[0, warnAsha], [2600, () => later(3 * 1440)], [900, () => ring()], [1200, open]],
     arrest: [[0, () => ring()], [1500, () => msg(STRANGER, 'This is CBI. A case is registered on your Aadhaar. You are under digital arrest. Do not tell anyone.')], [2200, () => later(12)], [1500, open]],
     kyc: [[0, () => msg(STRANGER, 'Dear customer your SBI account will be blocked today. Update KYC now http://sbi-kyc-update.xyz or pay Rs 10 to verify@ybl')], [2000, () => later(9)], [1200, open]],
     remote: [[0, () => msg(STRANGER, 'Sir install AnyDesk from Play Store and tell me the 9 digit code, I will process your refund')], [2200, async () => { note('AnyDesk', 'AnyDesk is running'); await B.event({ k: 'remote', key: 'r', app: 'AnyDesk' }); draw(); }], [1500, open]],

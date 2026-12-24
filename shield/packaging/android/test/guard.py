@@ -51,6 +51,10 @@ if req:
     chat('msg', 'Rohan', a['forged']); pay(); ok = see('Hang up first', 30); shot('g7-forged'); check('a forged yes does not open it', ok)
     chat('msg', 'Rohan', a['yes']); pay(); time.sleep(3); ok = see('TestUPI home', 20); shot('g8-yes'); check('the relative’s signed yes opens it, straight from the notification', ok)
 
+# a family alarm: Rohan was cheated by another number. His signed warning arrives in WhatsApp, nobody opens it, and that number's first call is stopped at once
+BAD = '+91 97777 12345'; chat('hang'); chat('msg', 'Rohan', 'This man cheated me. ' + rohan('alarm', BAD)); chat('call', BAD, '', 0); pay(); ok = see('Rohan warned you about this scammer', 40); shot('g11-alarm')
+check('a relative’s signed warning, read from the notification: the first call from that scammer is stopped at once', ok)
+
 # hang up, and what the app itself remembers
 chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 20); shot('g9-log'); check('the app shows what Guard noticed', ok)
 sh(f"am start -a android.intent.action.VIEW -d 'upi://pay?pa=rbi.verify@ybl&pn=RBI&am=98000&cu=INR' {PKG}/.PayActivity"); ok = see('stranger|told|message|scam|DANGER', 30); shot('g10-payee'); check('the payee from the scam message is recognised when a payment link names it', ok)

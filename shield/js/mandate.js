@@ -90,6 +90,7 @@
       newPayee: [`First payment to this person, and more than ${rs(v)}`, `इस व्यक्ति को पहला भुगतान, और ${rs(v)} से ज़्यादा`],
       splitUp: [`This makes ${rs(v)} in one day, in smaller payments`, `छोटे-छोटे भुगतान मिलाकर एक दिन में ${rs(v)}`],
       onCall: ['Someone on the phone is asking for this payment', 'फ़ोन पर कोई यह भुगतान करवा रहा है'],
+      warned: [`Your family has warned you about this payee`, `आपके परिवार ने इस भुगतान पाने वाले से सावधान किया है`],
       remote: [`Another app can see or control this screen: ${v}`, `दूसरा ऐप यह स्क्रीन देख या चला सकता है: ${v}`],
       lookalike: [`The name or UPI ID looks like "${v}", but it is different`, `नाम या UPI ID "${v}" जैसा दिखता है, पर अलग है`],
       danger: ['KinShield found scam signs in this payment request', 'किनशील्ड को इस भुगतान में ठगी के संकेत मिले'],
@@ -231,8 +232,8 @@
       onCall = a.value === 'yes';
     }
     const e = st.elder, now = await time();
-    const res = M.evaluate(p, { rules: e.rules, known: e.known, paid: e.paid, onCall, remote: watchers()[0], shieldLevel: v.shield, now });
-    if (v.bank && !res.blocked) { res.hold = true; res.reasons = [{ k: 'bankHold' }].concat(res.reasons.filter(r => r.k === 'onCall' || r.k === 'lookalike' || r.k === 'remote')); }
+    const res = M.evaluate(p, { rules: e.rules, known: e.known, paid: e.paid, onCall, remote: watchers()[0], warned: RK.alarm && RK.alarm.payee(p.pa) ? 1 : 0, shieldLevel: v.shield, now });
+    if (v.bank && !res.blocked) { res.hold = true; res.reasons = [{ k: 'bankHold' }].concat(res.reasons.filter(r => r.k === 'onCall' || r.k === 'warned' || r.k === 'lookalike' || r.k === 'remote')); }
     const out = $('#fmOut');
     if (res.blocked) { out.innerHTML = `<div class="fm-verdict careful">${res.reasons.filter(r => r.k === 'badVpa' || r.k === 'noAmount').map(r => `<p>${esc(reasonText(r.k, r.v))}</p>`).join('')}</div>`; return; }
     if (!res.hold) {
@@ -494,7 +495,7 @@
   const PAUSE = 15 * 60000;
   async function alone(p, why) {
     const now = await time();
-    const bad = why.some(r => /onCall|danger|lookalike|remote/.test(r.k)), key = (p.pa + '|' + p.am).toLowerCase(), e = st.elder;
+    const bad = why.some(r => /onCall|danger|lookalike|remote|warned/.test(r.k)), key = (p.pa + '|' + p.am).toLowerCase(), e = st.elder;
     e.cool = (e.cool || []).filter(x => now - x.at < M.DAY);
     const seen = e.cool.find(x => x.key === key), left = seen ? Math.ceil((seen.at + PAUSE - now) / 60000) : 0;
     const out = $('#fmOut');
@@ -515,7 +516,7 @@
     const n = { perPayment: ['Limit for one payment', 'एक भुगतान की सीमा'], newPayee: ['Limit for someone new', 'नए व्यक्ति की सीमा'], onCall: ['Stop asking during phone calls', 'फ़ोन कॉल के दौरान न पूछना'], lookalike: ['Stop checking copied names', 'नक़ली नाम न जाँचना'], danger: ['Ignore scam signs', 'ठगी के संकेत अनदेखे करना'] }[v.key] || [v.key, v.key];
     return T(n[0], n[1]) + (typeof v.to === 'number' ? `: ${rs(v.from)} → ${v.to || v.key !== 'perPayment' ? rs(v.to) : T('no limit', 'कोई सीमा नहीं')}` : '');
   }
-  const waitFor = v => v.what === 'pay' && !(st.elder.pending.find(p => p.request.id === v.val.id) || { reasons: [] }).reasons.some(r => /onCall|danger|lookalike|remote/.test(r.k)) ? M.SOON : M.DAY;
+  const waitFor = v => v.what === 'pay' && !(st.elder.pending.find(p => p.request.id === v.val.id) || { reasons: [] }).reasons.some(r => /onCall|danger|lookalike|remote|warned/.test(r.k)) ? M.SOON : M.DAY;
   function vLoosen(v) {
     const h = waitFor(v) / 36e5, c = st.elder.checker;
     return `<div class="card pad fm-focus"><p class="fm-kicker">${esc(changeText(v))}</p><h3 class="fm-big">${T('Did someone on the phone ask you to do this?', 'क्या फ़ोन पर किसी ने आपसे यह करने को कहा?')}</h3>
@@ -635,6 +636,11 @@
       for (const who of st.protects) { const r = await M.readRequest(token, who.alg, who.pub); if (r.ok) return show({ name: 'vet', request: r.request, hash: r.hash, who }); if (r.why === 'expired') return bad('expired'); }
       return bad('stranger');
     }
+    if (env.type === 'alm') {
+      const r = await RK.alarm.accept(token, people(), [st.me.phone]); if (!r.ok) return bad(r.why);
+      if (RK.alarmDraw) RK.alarmDraw(); if (r.off) return show({ name: 'notice', kicker: '✓', title: T(`${r.by} took a warning back`, `${r.by} ने चेतावनी वापस ली`), text: T('It stops counting in a day.', 'यह एक दिन में हट जाएगी।') });
+      return show({ name: 'notice', kicker: '✓ ' + T('Warning received', 'चेतावनी मिली'), title: RK.Alarm.why(r, H()), text: T(`KinShield will step in if they contact you: ${[...r.pa, ...r.ph].join(', ')}`, `वे संपर्क करें तो किनशील्ड बीच में आएगा: ${[...r.pa, ...r.ph].join(', ')}`) });
+    }
     if (env.type === 'dec') {
       const c = st.elder.checker; if (!c) return bad('nochecker');
       const ch = await M.readDecision(token, c.alg, c.pub, st.elder.changes);
@@ -722,5 +728,5 @@
   // a link that opened the app
   if (M.incoming) { const t = M.incoming; setTimeout(() => M.onIncoming(t), 0); }
   render(); settle(); setInterval(settle, 60000); addEventListener('hashchange', () => { if (location.hash === '#family') settle(); });
-  window.RKFamily = { startPay, handle, state: () => st, show };
+  window.RKFamily = { identity, linkFor, people, whatsapp, startPay, handle, state: () => st, show };
 })();

@@ -6,6 +6,11 @@
 window.RK = window.RK || {};
 
 RK.TACTICS = {
+  family_warning: { icon: '👪', color: '#ff2e63',
+    en: 'Your family warned you about this', hi: 'आपके परिवार ने इससे सावधान किया है',
+    head: { en: 'This scammer is already known to your family', hi: 'आपका परिवार इस ठग को पहले से जानता है' },
+    why: { en: 'Someone you are paired with was cheated by this number or UPI ID. Their phone signed the warning. Do not pay, and do not reply.',
+           hi: 'आपसे जुड़े किसी व्यक्ति को इसी नंबर या UPI ID ने ठगा है। चेतावनी पर उनके फ़ोन के दस्तख़त हैं। पैसे न भेजें, जवाब न दें।' } },
   authority: { icon: '🚔', color: '#ff2e63',
     en: 'Fake authority', hi: 'नकली अधिकारी',
     head: { en: "Fake police / 'digital arrest' scam", hi: "नकली पुलिस / 'डिजिटल अरेस्ट' ठगी" },

@@ -150,7 +150,7 @@ public class Guard extends NotificationListenerService {
     }
 
     /* ---------- the brain: guard.html without a screen ---------- */
-    private void tell(JSONObject e) { ask("event", e, r -> { watch = r.optLong("watch"); used = System.currentTimeMillis(); GuardActivity.update(r.optJSONObject("view")); if (watch > 0) { recheck = true; loop(); } }); }
+    private void tell(JSONObject e) { try { e.put("front", GuardActivity.app()); } catch (Exception ignored) { } ask("event", e, r -> { watch = r.optLong("watch"); used = System.currentTimeMillis(); GuardActivity.update(r.optJSONObject("view")); if (watch > 0) { recheck = true; loop(); } }); }
     private boolean recheck;
     void ask(String fn, JSONObject arg, Done done) {
         waiting.put(++n, done);
@@ -170,7 +170,7 @@ public class Guard extends NotificationListenerService {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (v == brain) drop(); return true; }
         });
-        brain.loadUrl("https://" + MainActivity.HOST + "/guard.html#brain");
+        brain.loadUrl("https://" + MainActivity.HOST + "/guard.html");
     }
     private void drop() { ready = false; waiting.clear(); queue.clear(); if (brain != null) { brain.destroy(); brain = null; } }
     private class Bridge {

@@ -106,6 +106,7 @@
     if (!isKnown && rules.newPayee >= 0 && am > rules.newPayee) reasons.push({ k: 'newPayee', v: rules.newPayee });
     else if (!isKnown && rules.newPayee >= 0 && toNew > rules.newPayee && !reasons.length) reasons.push({ k: 'splitUp', v: toNew });
     if (rules.onCall && ctx.onCall) reasons.push({ k: 'onCall' });
+    if (ctx.warned) reasons.push({ k: 'warned', v: ctx.warned }); // never optional either: this very payee has already cheated someone close
     if (ctx.remote) reasons.push({ k: 'remote', v: ctx.remote }); // never optional: someone else may be holding the phone
     if (rules.lookalike) { const l = lookalikeOf(pay, known); if (l) reasons.push({ k: 'lookalike', v: l.pn || l.pa }); }
     if (rules.danger && ctx.shieldLevel === 'danger') reasons.push({ k: 'danger' });
@@ -204,22 +205,23 @@
        acc: checker accepts, sends their key back      (signed by checker)
        req: elder asks to approve one payment          (signed by elder)
        chg: elder asks to weaken a rule or leave       (signed by elder)
-       dec: checker approves or refuses that request   (signed by checker) */
+       dec: checker approves or refuses that request   (signed by checker)
+       alm: a scammer to beware of                      (signed by anyone paired; alarm-core.js) */
     async function seal(type, body, id) {
     const payload = jsonB64(Object.assign({ v: VERSION, t: type }, body));
     return type + '.' + payload + '.' + (await sign(id, type + '.' + payload));
   }
   function open(token) {
-    const m = /^(inv|acc|req|chg|dec)\.([\w-]+)\.([\w-]+)$/.exec(String(token || '').trim());
+    const m = /^(inv|acc|req|chg|dec|alm)\.([\w-]+)\.([\w-]+)$/.exec(String(token || '').trim());
     if (!m) return null;
     try { const body = unJsonB64(m[2]); if (body.t !== m[1] || body.v !== VERSION) return null; return { type: m[1], body, signed: m[1] + '.' + m[2], sig: m[3] }; }
     catch (e) { return null; }
   }
   // pull a token out of anything the person pastes: a full link, a WhatsApp message, or the bare token
   function extract(text) {
-    const m = /(?:#|[?&])fm=((?:inv|acc|req|chg|dec)\.[\w-]+\.[\w-]+|bank\.[\w-]+)/.exec(String(text || ''));
+    const m = /(?:#|[?&])fm=((?:inv|acc|req|chg|dec|alm)\.[\w-]+\.[\w-]+|bank\.[\w-]+)/.exec(String(text || ''));
     if (m) return m[1];
-    const b = /\b((?:inv|acc|req|chg|dec)\.[\w-]{20,}\.[\w-]{20,})/.exec(String(text || ''));
+    const b = /\b((?:inv|acc|req|chg|dec|alm)\.[\w-]{20,}\.[\w-]{20,})/.exec(String(text || ''));
     return b ? b[1] : null;
   }
   /* The bank hands a held payment to the app as #fm=bank.<base64url JSON {tid, pa, pn, am}>. Not signed:

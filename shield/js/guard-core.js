@@ -1,6 +1,6 @@
 /* KinShield Guard: when to step in front of a payment app.
-   It knows three things about this phone: which messages looked like a scam, who is on the line, and whether another
-   app can see the screen. It never holds the words of a message. No screens, no storage and no clock in here, so every
+   It knows four things about this phone: which messages looked like a scam, who is on the line, whether another
+   app can see the screen, and whom the family has warned about. It never holds the words of a message. No screens, no storage and no clock in here, so every
    situation it can get into can be tested (tests/guard.test.cjs walks through all of them).
      ask   one question: is this payment because of them?
      stop  someone is working on this person right now. Only hanging up and waiting, or a relative's signature, gets past it. */
@@ -28,8 +28,11 @@
       const id = `m:${e.who}:${e.n || Math.min(e.at || now, now)}`; if (S.msgs.some(m => m.id === id)) return S; // the phone restarted and showed it again
       S.msgs = [{ id, who: e.who, app: e.app, at: Math.min(e.at || now, now), lvl: e.lvl, why: e.why || null }, ...S.msgs].slice(0, 30);
     } else if (e.k === 'call' && e.kind === 'number' && !S.calls.some(c => c.key === e.key && c.to == null)) {
-      S.calls = [{ key: e.key, who: e.who, app: e.app, video: !!e.video, from: Math.min(e.from || now, now), to: null }, ...S.calls].slice(0, 30);
+      S.calls = [{ key: e.key, who: e.who, app: e.app, video: !!e.video, from: Math.min(e.from || now, now), to: null, ...(e.warned ? { warned: e.warned } : {}) }, ...S.calls].slice(0, 30);
     } else if (e.k === 'call') { for (const c of S.calls) if (c.key === e.key && c.to == null && e.video) c.video = true; } // a voice call that became a video call
+    else if (e.k === 'warn') { // the family's warning arrived while this was already going on. whos: { name as shown: who warned }
+      for (const c of S.calls) if (e.whos[c.who]) c.warned = e.whos[c.who]; for (const m of S.msgs) if (e.whos[m.who]) { m.lvl = 'danger'; m.why = 'family_warning'; }
+    }
     else if (e.k === 'end') { for (const c of S.calls) if (c.key === e.key && c.to == null) c.to = now; S.remote = S.remote.filter(r => r.key !== e.key); }
     else if (e.k === 'sync') { for (const c of S.calls) if (c.to == null && !e.keys.includes(c.key)) c.to = now; S.remote = S.remote.filter(x => e.keys.includes(x.key)); } // after a restart: only what is still there is live
     else if (e.k === 'remote' && !S.remote.some(r => r.key === e.key)) S.remote.push({ key: e.key, app: e.app, at: now });
@@ -54,6 +57,8 @@
     for (const [who, cs] of Object.entries(people)) { // hanging up and ringing again does not start from zero
       const live = cs.some(c => c.to == null), talk = cs.reduce((s, c) => s + (c.to == null ? now : c.to) - c.from, 0), video = cs.some(c => c.video);
       const end = live ? now : Math.max(...cs.map(c => c.to)), first = Math.min(...cs.map(c => c.from)), base = { k: 'call', who, app: cs[0].app, live, talk, video, end };
+      const warned = (cs.find(c => c.warned) || {}).warned; // this number has already cheated someone close: no minutes to wait for
+      if (warned && (live || now - end < T.after)) { out.push({ ...base, id: `w:${who}:${first}`, act: 'stop', warned }); if (!live) continue; }
       if (talk >= (video ? T.video : T.long) && now - end < T.longAfter) out.push({ ...base, id: `c:${who}:${first}:long`, act: 'stop' });
       else if (talk >= T.some && now - end < T.after) out.push({ ...base, id: `c:${who}:${first}`, act: 'ask' });
       if (live && hot.length) out.push({ ...base, id: `b:${who}:${hot[0].id}`, act: 'stop', k: 'both', why: hot[0].why, msg: hot[0].who });
@@ -75,7 +80,7 @@
     const rs = verdict(S, now).reasons.filter(r => r.act === 'stop');
     if (!rs.length) return now;
     if (rs.some(r => r.live)) return null;
-    return Math.max(S.hold ? S.hold.at : now, ...rs.map(r => r.end || 0)) + (rs.every(r => r.k === 'call' && !r.told) && !reasons(S, now).some(r => r.lvl === 'danger') ? T.breath : T.wait);
+    return Math.max(S.hold ? S.hold.at : now, ...rs.map(r => r.end || 0)) + (rs.every(r => r.k === 'call' && !r.told && !r.warned) && !reasons(S, now).some(r => r.lvl === 'danger') ? T.breath : T.wait);
   }
 
   /** How long the phone still needs to look at which app is in front. 0 means it does not look at all. */

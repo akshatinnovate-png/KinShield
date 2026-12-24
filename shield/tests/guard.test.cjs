@@ -1,7 +1,7 @@
 // KinShield Guard. Most of these walk through every situation it can reach in a small world, not a list of examples.
 const { test } = require('node:test'), assert = require('node:assert'), G = require('../js/guard-core.js');
 const MIN = 6e4, T0 = 1.8e12, N = '+91 98123 45670';
-const EVIL = { danger: t => ({ k: 'msg', lvl: 'danger', kind: 'number', who: N, app: 'WhatsApp', at: t }), call: () => ({ k: 'call', key: 'c1', kind: 'number', who: N, app: 'WhatsApp', video: true }), remote: () => ({ k: 'remote', key: 'r1', app: 'AnyDesk' }) };
+const EVIL = { danger: t => ({ k: 'msg', lvl: 'danger', kind: 'number', who: N, app: 'WhatsApp', at: t }), call: () => ({ k: 'call', key: 'c1', kind: 'number', who: N, app: 'WhatsApp', video: true }), warn: () => ({ k: 'warn', whos: { [N]: { by: 'Rohan', hop: 0 } } }), remote: () => ({ k: 'remote', key: 'r1', app: 'AnyDesk' }) };
 const OWNER = { no: () => ({ k: 'said', yes: false }), yes: () => ({ k: 'said', yes: true }), wait: () => ({ k: 'wait' }), open: () => ({ k: 'opened' }) };
 const END = { hang: () => ({ k: 'end', key: 'c1' }), unshare: () => ({ k: 'end', key: 'r1' }) }, STEP = { '+2': 2, '+4': 4, '+10': 10, '+40': 40 };
 const live = (S, t) => G.reasons(S, t).some(r => r.act === 'stop' && r.live);

@@ -15,7 +15,8 @@
     while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
     return Math.max(a.length, b.length) - i - j <= 1;
   }
-  const make = (store, O, now = Date.now) => {
+  /** warned(pa): has the family warned about this payee? (alarm-core.js) */
+  const make = (store, O, now = Date.now, warned = () => null) => {
     const read = () => { try { return JSON.parse(store.getItem(KEY) || '[]').filter(h => now() - h.at < DAY); } catch { return []; } };
     const save = l => { try { store.setItem(KEY, JSON.stringify(l.slice(0, 40))); } catch { /* storage full or off: the check simply knows less */ } };
     return {
@@ -30,6 +31,7 @@
         const l = read().filter(h => !h.unread || now() - h.at < CALL), names = { call: 'phone call', qr: 'QR code', msg: 'message', photo: 'photo' };
         const sources = l.map(h => ({ from: 'stranger', kind: h.kind, name: names[h.kind] || 'message', unread: !!h.unread,
           text: h.ids.concat(h.ids.some(x => alike(x, pa)) ? pa : []).join(' , ') + (h.hot ? ' , arrest' : '') }));
+        if (warned(pa)) sources.push({ from: 'stranger', kind: 'family', name: 'family warning', unread: false, text: pa + ' , arrest' });
         // a payee saved less than a day ago is not the owner's own yet: a stranger may have asked for that too
         return O.check({ by: 'person', saved: saved.map(s => ({ ...s, fresh: (s.at || 0) > now() - DAY })), sources, onCall: l.some(h => h.kind === 'call' && h.hot && now() - h.at < CALL), pay: { pa, am } });
       },
@@ -37,5 +39,5 @@
     };
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = make; return; }
-  root.RK.Heard = make(root.localStorage, root.RK.Origin);
+  root.RK.Heard = make(root.localStorage, root.RK.Origin, Date.now, pa => root.RK.alarm && root.RK.alarm.payee(pa));
 })(typeof window !== 'undefined' ? window : globalThis);
