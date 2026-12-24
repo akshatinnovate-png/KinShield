@@ -15,8 +15,11 @@ def sent(secs=30):
         m = re.findall(r'to (https://wa\.me/\S+)', adb('logcat', '-d', '-s', 'TESTCHAT:I'))
         if m: adb('logcat', '-c'); return m[-1]
         time.sleep(1)
+def typing(): return 'mInputShown=true' in sh('dumpsys input_method')
 def write(label, text):
-    b = find(label); b and tap(b); time.sleep(1.5); sh(f"input text '{text}'"); time.sleep(.7); sh('input keyevent 4'); time.sleep(1); return bool(b)
+    b = find(label); b and tap(b); end = time.time() + 8
+    while b and time.time() < end and not typing(): time.sleep(.5)
+    sh(f"input text '{text}'"); time.sleep(.7); typing() and sh('input keyevent 4'); time.sleep(1); return bool(b)  # with no keyboard up, Back would leave the app
 
 for f in ('KinShield-Guard.apk', 'test/upi.apk', 'test/chat.apk'): print(adb('install', '-r', '-g', os.path.join(B, f), t=300).strip()[-60:])
 check('Android still gives it no internet', 'android.permission.INTERNET' not in sh(f'dumpsys package {PKG}'))

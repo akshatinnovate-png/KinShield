@@ -164,3 +164,23 @@ def test_a_victims_record_over_http(c, tmp_path):
     x["file"]["lines"].pop()
     assert c.post("/v1/records", json={"record": x["file"]}).json()["why"] == "changed"
     assert c.post("/v1/records", json={"record": {}}).json()["ok"] is False
+
+
+def test_what_the_decoy_got_reaches_the_bank_circle_only_from_a_good_record(tmp_path):
+    import shutil
+    import subprocess
+    from pathlib import Path
+    from types import SimpleNamespace
+    if not shutil.which("node"):
+        pytest.skip("needs Node")
+    made = json.loads(subprocess.run(["node", str(Path(__file__).with_name("record_files.cjs")), "60"], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
+    f = next(x for x in made if x["harm"] == -1 and x["says"]["got"])["file"]
+    app, told = create(tmp_path), []
+    s = app.state.ks
+    c = TestClient(app, headers={"Authorization": f"Bearer {s.fresh_key}"})
+    s.ring = SimpleNamespace(suspect=lambda pa, person: told.append((pa, person)))
+    assert c.post("/v1/records", json={"record": f}).json()["ok"] and told == []  # no customer named: nothing is passed on
+    r = c.post("/v1/records", json={"record": f, "customer": "cust-7"}).json()
+    assert r["sent_to_circle"] == 1 and told == [("a@ybl", "cust-7")]  # a UPI ID, never the bank account number
+    f["lines"].pop()
+    assert c.post("/v1/records", json={"record": f, "customer": "cust-7"}).json()["ok"] is False and len(told) == 1
