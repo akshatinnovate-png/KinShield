@@ -27,7 +27,9 @@ def find(want, tries=14):  # on the screen, not just on the page
     h = int(re.search(r'x(\d+)', sh('wm size')).group(1))
     for _ in range(tries):
         for t, b in nodes():
-            if re.search(want, t, re.I) and b[3] - b[1] > 20 and 150 < (b[1] + b[3]) // 2 < h - 330: return b
+            if re.search(want, t, re.I) and b[3] - b[1] > 20 and 150 < (b[1] + b[3]) // 2 < h - 330:
+                time.sleep(.6); again = [c for u, c in nodes() if re.search(want, u, re.I) and c[1] == b[1]]  # not while the page is still moving
+                if again: return b
         sh(f'input swipe 500 {h * 6 // 10} 500 {h * 35 // 100} 300'); time.sleep(.7)
     print(f'   could not find {want}. The page says:', ' | '.join(f'{t[:40]} {b[1]}-{b[3]}' for t, b in nodes() if t)[:900])
 def tap(b): sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')

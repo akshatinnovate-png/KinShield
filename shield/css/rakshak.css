@@ -33,6 +33,7 @@ h1,h2,h3{text-wrap:balance}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* header */
+html{scroll-padding-top:100px} /* nothing scrolls to a place under the bar */
 .top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:20px;padding:12px var(--pad);background:var(--page)}
 .brand{display:flex;align-items:center;gap:10px}
 .brand-mark{display:grid;color:var(--red)}.brand-mark svg{width:30px;height:30px}

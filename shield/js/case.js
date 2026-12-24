@@ -23,10 +23,15 @@
     for (const f of ['paid', 'amount', 'at', 'ids', 'phones', 'links', 'call', 'remote', 'secret', 'utr']) { const v = D.F[f]; if (v != null && !(Array.isArray(v) && !v.length)) await R.add('fact', { f, v, ...(f === 'at' && D.F.near ? { near: true } : {}) }, 'f' + f); else if (e.fact === f) await R.add('fact', { f, v: null }, 'f' + f); }
     if (e.did) await R.add('done', { s: e.did }); if (e.undo) await R.add('undo', { s: e.undo }); return R.noticed() ? R.head() : null;
   }
+  /* draw again when something finished in the background: keep what is being typed, and a screen reader's place */
+  function again() {
+    const i = $('#csIn'), t = i && i.value, box = $('#caseBox'), a = document.activeElement, was = a && box && box.contains(a) ? (a === i ? '#csIn' : a.matches('.cs-now h2') ? '.cs-now h2' : '') : ''; draw();
+    const j = $('#csIn'); if (j && t) j.value = t; const f = was && $(was); if (f) f.focus({ preventScroll: true });
+  }
   function step(e) { // one event, and then everything KinShield can do about it by itself
     C = K.next(C || K.blank(Date.now()), e, Date.now()); save();
     if (C.F.ids.length && (C.F.paid || C.F.asked) && RK.Heard) RK.Heard.add(C.F.ids.join(' '), 'msg', true);
-    C.alarm = null; const D = C, F = D.F; seal(e, D).catch(() => null).then(h => (RK.sound && C === D ? RK.sound(F.paid === true || F.asked ? F.ids : [], F.paid === true || F.asked ? F.phones : [], h) : null)).then(a => { if (a && C && C.F === F) { C.alarm = { link: a.link, what: a.what }; save(); draw(); } }, () => { /* the message still goes, without the warning */ });
+    C.alarm = null; const D = C, F = D.F; seal(e, D).catch(() => null).then(h => { if (h && C === D) again(); return RK.sound && C === D ? RK.sound(F.paid === true || F.asked ? F.ids : [], F.paid === true || F.asked ? F.phones : [], h) : null; }).then(a => { if (a && C && C.F === F) { C.alarm = { link: a.link, what: a.what }; save(); again(); } }, () => { /* the message still goes, without the warning */ });
     if (C.F.call === true) { try { LL.stopSpeak(); } catch { /* nothing was speaking */ } }
     draw();
   }
