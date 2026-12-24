@@ -108,7 +108,7 @@ public class GuardActivity extends Activity {
     /* ---------- answers ---------- */
     /* Something changed while the screen is up: the call ended, or a relative answered */
     static void update(JSONObject now) {
-        if (up == null || now == null || "ring".equals(up.v.optString("act"))) return; // "don't answer" stays until it is read
+        if (up == null || now == null || "ring".equals(up.v.optString("act")) || "people".equals(up.v.optString("act"))) return; // these stay until they are read
         if ("quiet".equals(now.optString("act"))) { up.finish(); return; }
         up.show(now.toString());
     }
@@ -117,7 +117,7 @@ public class GuardActivity extends Activity {
         try {
             if ("home".equals(a)) { home(); return; }
             if ("close".equals(a)) { finish(); return; }
-            if ("call".equals(a)) { JSONObject c = v.optJSONObject("checker"); startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (c == null ? "1930" : "+" + c.optString("phone").replaceAll("\\D", ""))))); return; }
+            if ("call".equals(a)) { JSONObject c = v.optJSONObject("checker"); startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (c == null ? v.optString("dial", "1930") : "+" + c.optString("phone").replaceAll("\\D", ""))))); return; }
             if (Guard.me == null) { finish(); return; } // Guard was switched off meanwhile
             Guard.me.ask(a, new JSONObject().put("app", v.optString("app")), r -> {
                 if (r.has("open")) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r.optString("open")))); } catch (Exception ignored) { }

@@ -1,0 +1,31 @@
+/* The Decoy on the Family screen: the switch, what it is doing now, and what it got. Without Guard it explains itself and links to the page where you play the scammer. */
+(function () {
+  'use strict';
+  const at = document.getElementById('decoyCard'), N = window.RakshakNative; if (!at || !RK.Decoy) return;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), H = () => document.documentElement.lang === 'hi', T = (en, hi) => (H() ? hi : en);
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, put = o => localStorage.setItem('ks.decoy', JSON.stringify(o)), guard = () => { try { return JSON.parse(N.guardStatus()); } catch { return null; } };
+  const END = { gone: T => T('The scammer left', 'ठग चला गया'), limit: T => T('It ran out of things to say', 'कहने को कुछ नहीं बचा'), owner: T => T('You took over', 'आपने बातचीत सँभाल ली'), hostage: T => T('Needs you: they mentioned a relative', 'आपकी ज़रूरत है: रिश्तेदार का ज़िक्र हुआ'), blackmail: T => T('Needs you: blackmail', 'आपकी ज़रूरत है: ब्लैकमेल'), violence: T => T('Needs you: a threat', 'आपकी ज़रूरत है: धमकी'), despair: T => T('Needs you: please talk to someone', 'आपकी ज़रूरत है: किसी से बात करें') };
+  let was = '', asking = false, sent = null;
+  function draw() {
+    const g = N && N.guardStatus ? guard() : null, o = get('ks.decoy', {}), chats = Object.entries(get('ks.guard', {}).chats || {}).filter(([, c]) => c.heard).sort((a, b) => b[1].at - a[1].at);
+    let h = `<div class="panel-title"><span>${T('The Decoy', 'डिकॉय')}</span>${g && o.on ? `<span class="fm-ok">✓ ${T('On', 'चालू')}</span>` : ''}</div>
+      <p class="fm-lead">${T('When a stranger’s chat turns into a scam, KinShield answers in your place. It wastes the scammer’s time and gets them to name the accounts they use.', 'जब किसी अनजान की चैट ठगी निकले, तो आपकी जगह किनशील्ड जवाब देता है। वह ठग का समय बर्बाद करता है और उसके खाते उगलवाता है।')}</p>`;
+    if (!g) h += (N ? `<p class="hint">${T('It needs KinShield Guard, which this copy of the app does not include.', 'इसके लिए किनशील्ड गार्ड चाहिए, जो ऐप की इस कॉपी में नहीं है।')}</p>` : `<a class="btn primary" style="margin-top:14px" href="decoy/">${T('Play the scammer against it', 'ठग बनकर इसे आज़माएँ')}</a>`);
+    else if (!o.on && !asking) h += `<button class="btn primary" style="margin-top:14px" data-d="ask" ${g.hear ? '' : 'disabled'}>${T('Switch it on', 'चालू करें')}</button>${g.hear ? '' : `<p class="hint">${T('First let Guard read notifications, just above.', 'पहले ऊपर गार्ड को नोटिफ़िकेशन पढ़ने दें।')}</p>`}`;
+    else if (!o.on) h += `<ul class="todo"><li>${T('It answers from your WhatsApp or Telegram, and only numbers you haven’t saved, after a scam message.', 'यह आपके व्हाट्सऐप या टेलीग्राम से जवाब देता है, सिर्फ़ उन नंबरों को जो सेव नहीं हैं, और ठगी के मैसेज के बाद ही।')}</li><li>${T('It can only send lines from a fixed list. It cannot give a code, a name, a number or money.', 'यह एक तय सूची के वाक्य ही भेज सकता है। कोड, नाम, नंबर या पैसा नहीं दे सकता।')}</li><li>${T('The scammer learns that your number is in use, and may write again.', 'ठग को पता चलता है कि आपका नंबर चालू है, और वह फिर लिख सकता है।')}</li><li>${T('WhatsApp’s rules don’t allow automatic messages, so it could limit your account.', 'व्हाट्सऐप के नियम अपने आप भेजे मैसेज की इजाज़त नहीं देते, इसलिए वह आपका खाता सीमित कर सकता है।')}</li></ul><div class="row gap wrap"><button class="btn primary" data-d="on">${T('I understand, switch it on', 'समझ गए, चालू करें')}</button><button class="btn ghost" data-d="no">${T('Not now', 'अभी नहीं')}</button></div>`;
+    else h += `<button class="btn ghost" style="margin-top:14px" data-d="off">${T('Switch it off', 'बंद करें')}</button>`;
+    if (chats.length) h += `<div class="panel-title spaced"><span>${T('Today', 'आज')}</span></div>` + chats.slice(0, 5).map(([k, c], i) => {
+      const pay = c.got.filter(x => RK.Decoy.PAYEE.has(x.f)), live = !c.end && !((o.stop || {})[k] >= c.from) && o.on, m = Math.max(1, Math.round((c.at - c.from) / 6e4));
+      return `<div class="fm-row static"><b>${esc(c.who)}</b><small>${live ? T('Keeping them busy', 'उलझाए हुए है') : c.end ? END[c.end.why](T) : T('Stopped', 'रुका हुआ')} · ${T(`${c.turns} answers, ${m} min`, `${c.turns} जवाब, ${m} मिनट`)}</small>${pay.length ? `<span class="mono" style="overflow-wrap:anywhere;flex-basis:100%">${pay.map(x => esc(x.v)).join('<br>')}</span>` : ''}
+        <span class="row gap wrap">${live ? `<button class="tlink" data-stop="${i}">${T('I’ll take over', 'अब मैं देखूँगा/देखूँगी')}</button>` : ''}${c.got.length ? `<button class="tlink" data-warn="${i}">${T('Warn my family', 'परिवार को सावधान करें')}</button>` : ''}</span></div>`; }).join('');
+    if (sent) h += `<p class="hint" role="status">${esc(sent)}</p>`;
+    if (h === was) return; was = h; at.innerHTML = h;
+    const DO = { ask: () => { asking = true; }, no: () => { asking = false; }, on: () => { asking = false; put({ ...o, on: true }); }, off: () => put({ ...o, on: false }) };
+    at.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { DO[b.dataset.d](); draw(); }; });
+    at.querySelectorAll('[data-stop]').forEach(b => { b.onclick = () => { const [k] = chats[b.dataset.stop]; put({ ...o, stop: { ...o.stop, [k]: Date.now() } }); draw(); }; });
+    at.querySelectorAll('[data-warn]').forEach(b => { b.onclick = async () => { // the same signed warning a case makes
+      const [, c] = chats[b.dataset.warn], a = await RK.sound(c.got.filter(x => x.f === 'upi').map(x => x.v), [c.who, ...c.got.filter(x => x.f === 'phone' || x.f === 'wallet').map(x => x.v)]), p = RKFamily.people()[0];
+      if (a && p) RKFamily.whatsapp(p.phone, T('KinShield warning: a scammer used these. Your phone will watch for them:\n', 'किनशील्ड चेतावनी: एक ठग ने ये इस्तेमाल किए। आपका फ़ोन इन पर नज़र रखेगा:\n') + a.link); else sent = T('Choose a family checker on this screen first.', 'पहले इसी स्क्रीन पर परिवार जाँचकर्ता चुनें।'); draw(); }; });
+  }
+  draw(); setInterval(() => { if (!document.hidden && document.getElementById('s-family').classList.contains('on')) draw(); }, 1500); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+})();

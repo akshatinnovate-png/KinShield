@@ -58,6 +58,23 @@ b = find('^OK$', 3); time.sleep(1); b and tap(b); chat('hang'); chat('ring', '+9
 chat('call', BAD, '', 0); pay(); ok = see('Rohan warned you about this scammer', 40); shot('g11-alarm'); print('PEEK alarm ' + peek())
 check('a relative’s signed warning, read from the notification: the first call from that scammer is stopped at once', ok)
 
+# the Decoy: switched on in the app, it answers a new scammer by itself through the notification's own reply button
+CROOK = '+91 95555 12345'
+def said(who, secs=100):
+    end = time.time() + secs
+    while time.time() < end:
+        m = [l.split(f'said to {who}: ', 1)[1].strip() for l in adb('logcat', '-d', '-s', 'TESTCHAT:I').splitlines() if f'said to {who}: ' in l]
+        if m: adb('logcat', '-c'); return m
+        time.sleep(1)
+    return []
+chat('hang'); adb('logcat', '-c'); chat('msg', CROOK, 'This is CBI. You are under digital arrest. Do not tell anyone.'); check('the Decoy says nothing while it is switched off', not said(CROOK, 45))
+sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); b = find('^Switch it on$', 25); b and tap(b); time.sleep(2); b = find('I understand, switch it on', 10); shot('g15-decoy-ask'); b and tap(b); time.sleep(2); check('the Decoy can be switched on, after saying what it risks', b and find('^Switch it off$', 10)); home(); adb('logcat', '-c')
+chat('msg', CROOK, 'This is CBI. A case is registered on your Aadhaar. You are under digital arrest.'); one = said(CROOK); print('   it answered:', one); check('it answers a scam message from a stranger by itself, once', len(one) == 1)
+chat('msg', CROOK, 'You must pay 49000. Send to cbi.verify@okaxis now'); two = said(CROOK); print('   it answered:', two); check('it goes on answering, never the same, and never with a number, a link or an address', len(two) == 1 and two != one and not re.search(r'[\d@/]', ''.join(one + two)))
+chat('msg', 'Maa', 'This is CBI. You are under digital arrest. Pay now'); check('it never answers someone in the contacts', not said('Maa', 50))
+sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = find('cbi.verify@okaxis', 25); shot('g16-decoy'); check('the app shows the account the scammer gave away', b)
+home(); chat('msg', CROOK, 'Your son has been arrested, he is with us'); ok = see('Call your relative first', 40); shot('g17-people'); check('a threat about a relative stops it, and tells the owner to call them', ok); check('and it does not answer that', not said(CROOK, 45))
+
 # hang up, and what the app itself remembers
 chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 20); shot('g9-log'); check('the app shows what Guard noticed', ok)
 sh(f"am start -a android.intent.action.VIEW -d 'upi://pay?pa=rbi.verify@ybl&pn=RBI&am=98000&cu=INR' {PKG}/.PayActivity"); ok = see('stranger|told|message|scam|DANGER', 30); shot('g10-payee'); check('the payee from the scam message is recognised when a payment link names it', ok)
@@ -66,6 +83,7 @@ sh(f"am force-stop {PKG}"); sh(f"am start -a android.intent.action.SEND -t text/
 b = find('^I sent money$'); b and tap(b); time.sleep(3); b = find('^See what it shows$|confirmed it. See it$', 25); b and tap(b); ok = see('unchanged since it was sealed', 30); shot('g13-proof'); check('the case seals what Guard noticed', ok)
 b = find('^Save the file$', 20); got = b and saved(b, 'kinshield-record', 'g14-save')
 r = json.loads(subprocess.run(['node', '-e', "require(process.argv[1]).verify(JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'))).then(r=>console.log(JSON.stringify(r)))", os.path.join(HERE, '../../../js/record-core.js'), got], capture_output=True, text=True).stdout or '{}') if got else {}
+print('   the Decoy got:', [g['v'] for g in r.get('got', [])]); check('what the Decoy got is sealed in the file', any(g['v'] == 'cbi.verify@okaxis' for g in r.get('got', [])))
 print('   the file says:', r.get('ok'), r.get('strength'), [s['k'] for s in r.get('signs', [])], [a['yes'] for a in r.get('answers', [])], [d['k'] for d in r.get('doubts', [])])
 check('the saved file is whole, and shows the scam message, the long call and the relative’s signed answer', r.get('ok') and {'msg', 'call', 'stopped'} <= {s['k'] for s in r['signs']} and r['answers'])
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))

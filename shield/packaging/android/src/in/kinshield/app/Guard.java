@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AppOpsManager;
 import android.app.Notification;
 import android.app.Person;
+import android.app.RemoteInput;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.ComponentName;
@@ -63,6 +64,10 @@ public class Guard extends NotificationListenerService {
     private final Map<Integer, Done> waiting = new HashMap<>();
     private final Map<String, JSONObject> ringing = new HashMap<>();
     private final Set<String> live = new HashSet<>();
+    private final Map<String, Notification.Action> answers = new HashMap<>(); // the chat app's own reply button, by notification
+    private final Map<String, Runnable> due = new HashMap<>();
+    private final Map<String, Long> spoke = new HashMap<>();
+    private PowerManager.WakeLock awake;
     private WebView brain;
     private boolean ready, looping;
     private int n;
@@ -83,6 +88,15 @@ public class Guard extends NotificationListenerService {
     @Override public void onListenerDisconnected() { me = null; requestRebind(new ComponentName(this, Guard.class)); }
     @Override public void onDestroy() { me = null; h.removeCallbacksAndMessages(null); drop(); super.onDestroy(); }
     @Override public void onNotificationPosted(StatusBarNotification s) { h.post(() -> read(s)); }
+    @Override public void onNotificationRemoved(StatusBarNotification s, RankingMap ranks, int why) {
+        onNotificationRemoved(s);
+        // the owner tapped it, or read the chat in the app: the Decoy leaves it to them. Right after our own answer the chat app clears it by itself
+        if (why == REASON_CLICK || why == REASON_APP_CANCEL) h.post(() -> {
+            Long at = spoke.get(s.getKey()); if (!answers.containsKey(s.getKey()) || (why == REASON_APP_CANCEL && at != null && System.currentTimeMillis() - at < 20000)) return;
+            Runnable r = due.remove(s.getKey()); if (r != null) h.removeCallbacks(r);
+            try { tell(new JSONObject().put("k", "took").put("chat", s.getKey())); } catch (Exception ignored) { }
+        });
+    }
     @Override public void onNotificationRemoved(StatusBarNotification s) {
         h.post(() -> { ringing.remove(s.getKey()); if (live.remove(s.getKey())) try { tell(new JSONObject().put("k", "end").put("key", s.getKey())); } catch (Exception ignored) { } });
     }
@@ -125,8 +139,34 @@ public class Guard extends NotificationListenerService {
     private void message(StatusBarNotification s, String app, String who, String uri, String text, long at, long now, long wall) throws Exception {
         if (text.isEmpty()) return;
         long age = Math.max(0, wall - at);
-        tell(new JSONObject().put("k", "msg").put("key", s.getKey() + who).put("app", app).put("title", who).put("uri", uri)
+        Notification.Action a = CHAT.contains(s.getPackageName()) ? answer(s.getNotification()) : null; // never SMS: that costs money
+        if (a != null) answers.put(s.getKey(), a);
+        tell(new JSONObject().put("k", "msg").put("key", s.getKey() + who).put("chat", s.getKey()).put("can", a != null).put("group", s.getNotification().extras.getBoolean("android.isGroupConversation")).put("app", app).put("title", who).put("uri", uri)
             .put("texts", new JSONArray().put(new JSONObject().put("t", text).put("at", now - age).put("n", at))));
+    }
+    private static Notification.Action answer(Notification m) {
+        if (m.actions != null) for (Notification.Action a : m.actions) if (a.actionIntent != null && a.getRemoteInputs() != null) for (RemoteInput r : a.getRemoteInputs()) if (r.getAllowFreeFormInput()) return a;
+        return null;
+    }
+    /* The Decoy's answers. The brain says which chat and how long to wait, and is asked again when the time comes */
+    private void plan(JSONArray l) {
+        for (int i = 0; l != null && i < l.length(); i++) {
+            String chat = l.optJSONObject(i).optString("chat"); long wait = Math.min(180000, Math.max(0, l.optJSONObject(i).optLong("wait")));
+            Runnable old = due.remove(chat); if (old != null) h.removeCallbacks(old);
+            Runnable r = () -> { due.remove(chat); try { ask("reply", new JSONObject().put("chat", chat), x -> say(chat, x.optString("say"))); } catch (Exception ignored) { } };
+            due.put(chat, r); h.postDelayed(r, wait);
+            if (awake == null) { awake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kinshield:decoy"); awake.setReferenceCounted(false); }
+            awake.acquire(wait + 10000);
+        }
+    }
+    private void say(String chat, String text) {
+        Notification.Action a = answers.get(chat);
+        if (a == null || text.isEmpty() || text.length() > 240 || text.matches("(?s).*[\\p{Nd}@/₹].*")) return; // a second lock on the door: nothing with a number, an address or a link in it is ever sent
+        try {
+            Bundle b = new Bundle(); for (RemoteInput r : a.getRemoteInputs()) b.putCharSequence(r.getResultKey(), text);
+            Intent i = new Intent(); RemoteInput.addResultsToIntent(a.getRemoteInputs(), i, b);
+            spoke.put(chat, System.currentTimeMillis()); a.actionIntent.send(this, 0, i); Log.i(TAG, "decoy answered");
+        } catch (Exception e) { Log.w(TAG, "decoy could not answer: " + e.getClass().getSimpleName()); }
     }
     private static String str(Object o) { return o == null ? "" : o.toString(); }
     private String label(StatusBarNotification s, Bundle x) {
@@ -150,7 +190,7 @@ public class Guard extends NotificationListenerService {
     }
 
     /* ---------- the brain: guard.html without a screen ---------- */
-    private void tell(JSONObject e) { try { e.put("front", GuardActivity.app()); } catch (Exception ignored) { } ask("event", e, r -> { watch = r.optLong("watch"); used = System.currentTimeMillis(); GuardActivity.update(r.optJSONObject("view")); if (watch > 0) { recheck = true; loop(); } }); }
+    private void tell(JSONObject e) { try { e.put("front", GuardActivity.app()); } catch (Exception ignored) { } ask("event", e, r -> { watch = r.optLong("watch"); used = System.currentTimeMillis(); GuardActivity.update(r.optJSONObject("view")); plan(r.optJSONArray("decoy")); show(r.optJSONObject("people")); if (watch > 0) { recheck = true; loop(); } }); }
     private boolean recheck;
     void ask(String fn, JSONObject arg, Done done) {
         waiting.put(++n, done);
@@ -195,7 +235,7 @@ public class Guard extends NotificationListenerService {
         boolean lit = p != null && p.isInteractive();
         if (on && lit) look();
         if (on || !ringing.isEmpty()) { looping = true; h.postDelayed(this::turn, lit ? 400 : 3000); }
-        else { looked = 0; h.postDelayed(() -> { if (!looping && System.currentTimeMillis() - used > 60000) drop(); }, 90000); } // nothing to watch: give the memory back
+        else { looked = 0; h.postDelayed(() -> { if (!looping && due.isEmpty() && System.currentTimeMillis() - used > 60000) drop(); }, 90000); } // nothing to watch: give the memory back
     }
     private void look() {
         UsageStatsManager u = (UsageStatsManager) getSystemService(USAGE_STATS_SERVICE);

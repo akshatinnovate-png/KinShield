@@ -78,7 +78,8 @@ _SHAPE = {
     "msg": lambda e: _str(e.get("who")) and _str(e.get("app")) and e.get("lvl") in ("danger", "careful") and _str(e.get("why")),
     "remote": lambda e: _str(e.get("app")), "guard": lambda e: e.get("act") in ("stop", "ask") and _str(e.get("app")), "said": lambda e: _str(e.get("a")),
     "asked": lambda e: _str(e.get("who")) and _str(e.get("req"), 6000), "answer": lambda e: _str(e.get("who")) and _str(e.get("dec"), 6000) and _str(e.get("alg")) and _str(e.get("pub")),
-    "told": lambda e: _str(e.get("t"), 2000), "fact": lambda e: _str(e.get("f")), "done": lambda e: _str(e.get("s")), "undo": lambda e: _str(e.get("s")), "warned": lambda e: True,
+    "told": lambda e: _str(e.get("t"), 2000), "got": lambda e: _str(e.get("who")) and _str(e.get("f")) and _str(e.get("v")),
+    "decoy": lambda e: _str(e.get("who")) and _str(e.get("app")) and _int(e.get("from")) and 0 <= e["from"] <= e["at"] and _int(e.get("n")) and e["n"] > 0, "fact": lambda e: _str(e.get("f")), "done": lambda e: _str(e.get("s")), "undo": lambda e: _str(e.get("s")), "warned": lambda e: True,
 }
 
 
@@ -188,6 +189,14 @@ def verify(f, paid_at: int | None = None, known: str | None = None) -> dict:
     for a in answers:
         if not a["yes"] and before(a["at"]):
             sign("refused", a["who"], a["line"] - 1)
+    got, decoy = [], []  # what a scammer gave the Decoy, and how long it kept them
+    for i, e in enumerate(L):
+        if e["k"] == "got" and not any(g["f"] == e["f"] and g["v"] == e["v"] for g in got):
+            got.append({"f": e["f"], "v": e["v"], "who": e["who"], "at": e["at"], "seen": i < seen})
+        if e["k"] == "decoy":
+            x = {"who": e["who"], "app": e["app"], "from": e["from"], "minutes": (e["at"] - e["from"]) // MIN, "answers": e["n"]}
+            d = next((d for d in decoy if d["who"] == x["who"] and d["from"] == x["from"]), None)
+            decoy.append(x) if d is None else d.update(x)
     kinds = {s["k"] for s in signs}
     if not wits:
         doubt("nowitness", "")
@@ -198,5 +207,5 @@ def verify(f, paid_at: int | None = None, known: str | None = None) -> dict:
     if p is not None and L[0]["at"] - p > 2 * DAY:
         doubt("late", (L[0]["at"] - p) // DAY)
     return {"ok": True, "why": "", "line": None, "name": f["name"], "lines": len(L), "sealed": sealed, "key": _fp(f["pub"]), "fingerprint": h, "witnesses": wits, "answers": answers,
-            "doubts": doubts, "calls": calls, "signs": signs, "paid": paid, "during": during, "strength": "strong" if "remote" in kinds or len(kinds) >= 2 else "some" if kinds else "none",
+            "doubts": doubts, "calls": calls, "signs": signs, "got": got, "decoy": decoy, "paid": paid, "during": during, "strength": "strong" if "remote" in kinds or len(kinds) >= 2 else "some" if kinds else "none",
             "known": (heads.index(known.strip()) + 1 if known.strip() in heads else 0) if _str(known) and known else None}

@@ -118,6 +118,7 @@ class RecordReq(Strict):
     record: dict = Field(description="The file the customer sent, as it is.")
     paid_at: float | None = Field(None, description="The bank's own time for the payment. It wins over what the customer remembers.")
     fingerprint: str | None = Field(None, max_length=60, description="The fingerprint in the customer's complaint. 'known' says how many lines it vouches for.")
+    customer: str | None = Field(None, max_length=200, description="The bank's own id for this customer. With it, UPI IDs the scammer gave the Decoy go to the bank circle, which acts only when several people at more than one bank name the same one.")
     lost_paise: int | None = Field(None, gt=0)
     reported_at: float | None = None
 
@@ -427,6 +428,11 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
         r = record.verify(c.record, None if c.paid_at is None else round(c.paid_at * 1000), c.fingerprint)
         if r["ok"] and c.lost_paise and r["paid"]:
             r["possible_compensation"] = claim.estimate(c.lost_paise, r["paid"]["at"] / 1000, c.reported_at or time.time())
+        if r["ok"] and c.customer and s.ring:
+            ids = [g["v"] for g in r["got"] if g["f"] == "upi"][:20]
+            for pa in ids:
+                s.ring.suspect(pa, c.customer)
+            r["sent_to_circle"] = len(ids)
         return {**r, "note": "Recorded signals, not a legal finding. The keys show which phones signed, not whose they are: ring the relative on a number you already have."}
 
     @app.post("/v1/cases", dependencies=desk, tags=["proof"], summary="A complaint where every sentence cites its evidence")

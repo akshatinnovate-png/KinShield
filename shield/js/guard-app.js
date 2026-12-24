@@ -7,7 +7,8 @@
   const B = RK.guardHere(now), digits = s => String(s || '').replace(/\D/g, ''); let line = Promise.resolve();
   const view = (v, app) => { if (v && v.act !== 'quiet') { v.app = v.app || app || ''; v.say = RK.guardWords(v, { hi, now }); } return v; };
   const DO = {
-    async event(e) { await B.event(e); return { watch: B.watch(), view: view(B.look(e.front), e.front) }; },
+    async event(e) { await B.event(e); const p = B.needsPeople(); return { watch: B.watch(), view: view(B.look(e.front), e.front), decoy: B.waits(), people: p ? view(p) : undefined }; },
+    reply: a => ({ say: B.reply(a.chat) || '' }),
     ring: e => ({ view: view(B.ring(e)) }),
     opened: a => ({ view: view(B.opened(a.app), a.app) }),
     async ask(a) {

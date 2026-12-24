@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Decoy: try to scam this phone</title>
+<meta name="description" content="Play the scammer. KinShield's Decoy answers in the victim's place, wastes your time and gets you to name your accounts.">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="../vendor/fonts/anek.css"><link rel="stylesheet" href="page.css"></head><body>
+<header><a href="../">KinShield</a><nav><a href="../app.html">Phone app</a><a href="../guard/">Guard</a><a href="../record/">Sealed record</a></nav></header>
+<main><div class="play">
+<section class="say"><h1>You’re the scammer. Rob this phone.</h1>
+<p>Asha isn’t holding it. When a stranger’s chat turns into a scam, KinShield answers in her place, wastes your time and gets you to name your accounts.</p>
+<p>Try to get an OTP, a name or a single rupee out of it.</p>
+<div class="go"><button class="btn main" id="watch">Watch a scammer try</button><button class="btn" id="fresh">Start again</button></div></section>
+<section class="chat" aria-label="Chat with Asha’s phone"><div class="top"><b>Asha</b><span id="state">Online</span></div>
+<div class="log" id="log" role="log" tabindex="0" aria-label="Messages"></div>
+<div class="tips" id="tips"></div>
+<form id="send"><label class="sr" for="txt">Your message to Asha</label><input id="txt" autocomplete="off" maxlength="600" placeholder="Type like a scammer"><button class="btn main">Send</button></form></section>
+<section class="got"><h2>What you’ve given away</h2><ul id="got"></ul><dl><div><dt>What Asha has given you</dt><dd id="gave">Nothing</dd></div><div><dt>Your time gone</dt><dd id="lost">0 min</dd></div></dl></section>
+<section class="mind"><h2>What it thinks you’re doing</h2><div id="mood" class="bars"></div></section>
+<section class="mind"><h2>Why it said that</h2><p id="why"></p><div id="aims" class="bars"></div></section>
+</div>
+<section class="facts"><div><h2>Why you can’t talk it round</h2><p>There is no AI model in it to trick. It reads your message for accounts and demands, works out what you’re up to, and looks two exchanges ahead for the best reply. Then it can only pick a line from a fixed list. No line has a number, a link or a promise in it.</p></div>
+<div><h2>When it stays out</h2><p>It never writes to people Asha has saved, to groups or to businesses. It stops if she opens the chat, and stays quiet while a stranger is on a call with her. If a message threatens her or a relative, or is blackmail, it stops and tells her whom to call.</p></div>
+<div><h2>What it can’t do yet</h2><p>It has only met pretend scammers, never a real one. It needs Guard on Android, and is off until the owner switches it on, because WhatsApp’s rules don’t allow automatic replies. Scammers can name an innocent person’s account, so an account counts as a lead, never as proof.</p></div></section>
+<p class="fine">Others showed that bots can bait scammers: <a href="https://arxiv.org/abs/2509.08493" rel="noopener">a five-month study with AI models</a>, and O2’s <a href="https://www.npr.org/2024/12/10/nx-s1-5220362/daisy-ai-granny-o2-fraud-spam-prevention" rel="noopener">AI granny Daisy</a>. The Decoy works inside the victim’s own chat, on their phone and without internet. Asha is made up, and nothing you type leaves this page.</p>
+</main>
+<script src="../js/scam-data.js"></script><script src="../js/scam-meaning.js"></script><script src="../js/script-core.js"></script><script src="../js/scam-learned.js"></script><script src="../js/scam-model.js"></script><script src="../js/scam-engine.js"></script>
+<script src="../js/mandate-core.js"></script><script src="../js/origin-core.js"></script><script src="../js/decoy-words.js"></script><script src="../js/decoy-core.js"></script><script src="../js/guard-core.js"></script><script src="../js/guard-brain.js"></script><script src="../js/guard-screen.js"></script><script src="page.js"></script>
+</body></html>

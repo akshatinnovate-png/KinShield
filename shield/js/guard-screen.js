@@ -9,6 +9,13 @@
     const T = (en, hi) => (o.hi ? hi : en), now = o.now || Date.now, r = v.reasons[0] || {}, c = v.checker, b = (id, t, main) => ({ id, t, main: !!main });
     if (v.act === 'ring') return { act: 'ring', before: T('incoming call', 'आने वाली कॉल'), head: T('Don’t answer', 'फ़ोन न उठाएँ'), fact: [r.who, `${r.app} · ${new Date(r.at).toLocaleTimeString(T('en-IN', 'hi-IN'), { hour: 'numeric', minute: '2-digit' })}`],
       p: RK.Alarm.why(r.warned, o.hi) + T('. Let it ring, and don’t call back.', '। बजने दें, और वापस कॉल न करें।'), strong: '', keys: [b('close', T('OK', 'ठीक है'), 1), ...(c ? [b('call', T(`Call ${c.name}`, `${c.name} को फ़ोन करें`))] : [])], on: null };
+    if (v.act === 'people') { // the Decoy stepped back: this is not for a machine
+      const W = { hostage: [T('Call your relative first', 'पहले अपने रिश्तेदार को फ़ोन करें'), T('They say someone in your family is in trouble. That is almost always a lie. Call that person on the number you already have, before you do anything else.', 'वे कह रहे हैं कि परिवार का कोई मुसीबत में है। यह लगभग हमेशा झूठ होता है। कुछ भी करने से पहले उसी व्यक्ति को अपने पास के नंबर पर फ़ोन करें।')],
+        blackmail: [T('Don’t pay, and don’t reply', 'पैसे न दें, जवाब न दें'), T('Paying never ends blackmail. You have done nothing that people who love you cannot help with. Tell someone you trust, keep the chat, and call 1930.', 'पैसे देने से ब्लैकमेल कभी नहीं रुकता। अपने किसी भरोसेमंद को बताएँ, चैट मिटाएँ नहीं, और 1930 पर कॉल करें।')],
+        violence: [T('Tell someone now', 'अभी किसी को बताएँ'), T('This message threatens you. Don’t handle it alone. If you are in danger, call 112.', 'इस मैसेज में धमकी है। अकेले न सँभालें। ख़तरा हो तो 112 पर कॉल करें।')],
+        despair: [T('Please talk to someone now', 'अभी किसी से बात करें'), T('If you or anyone else is thinking of ending their life, call 14416, day or night. It is free.', 'अगर आप या कोई और जान देने की सोच रहा है, तो 14416 पर कॉल करें, दिन या रात। यह मुफ़्त है।')] }[r.why] || ['', ''];
+      return { act: 'people', before: T('needs a person', 'इंसान की ज़रूरत'), head: W[0], fact: [r.who, `${r.app} · ${new Date(r.at).toLocaleTimeString(T('en-IN', 'hi-IN'), { hour: 'numeric', minute: '2-digit' })}`], p: W[1], strong: '', keys: [b('call', c ? T(`Call ${c.name}`, `${c.name} को फ़ोन करें`) : T(`Call ${v.dial || 1930}`, `${v.dial || 1930} पर कॉल करें`), 1), b('close', T('Close', 'बंद करें'))], on: null };
+    }
     const stop = v.act === 'stop';
     const mins = ms => Math.max(1, Math.round(ms / 6e4)), who = r.who || '', app = v.app || T('the payment app', 'भुगतान ऐप'), tac = r.why && RK.TACTICS[r.why];
     const ago = () => { const m = Math.round((now() - r.at) / 6e4); return m < 1 ? T('just now', 'अभी') : m < 60 ? T(`${m} min ago`, `${m} मिनट पहले`) : T(`${Math.round(m / 60)} h ago`, `${Math.round(m / 60)} घंटे पहले`); };
@@ -35,7 +42,7 @@
   /** on(action): home | no | yes | wait | ask | call. Returns a function that redraws the clock. */
   RK.guardScreen = function (el, v, on, o = {}) {
     const now = o.now || Date.now, t0 = now(), w = RK.guardWords(v, o);
-    el.classList.remove('ask', 'stop', 'ring'); el.classList.add('guard', w.act);
+    el.classList.remove('ask', 'stop', 'ring', 'people'); el.classList.add('guard', w.act);
     el.innerHTML = `<div class="g-top"><i></i><span>KinShield</span><em>${esc(w.before)}</em></div>
       <h1 tabindex="-1">${esc(w.head)}</h1><div class="g-fact"><b>${esc(w.fact[0])}</b><span>${esc(w.fact[1])}</span></div><p>${w.strong ? esc(w.p).replace(esc(w.strong), x => `<b>${x}</b>`) : esc(w.p)}</p>
       <div class="g-act">${w.keys.map(k => k.id ? `<button class="g-b ${k.main ? 'main' : ''}" data-g="${k.id}">${esc(k.t)}</button>` : `<div class="g-wait">${esc(k.t)}</div>`).join('')}${w.on ? '<button class="g-on" data-g="wait" disabled></button>' : ''}</div>`;

@@ -5,7 +5,8 @@ here = os.path.dirname(os.path.abspath(__file__)); s = open(os.path.join(here, '
 BANKS = ['com.sbi.lotusintouch', 'com.sbi.SBIFreedomPlus', 'com.csam.icici.bank.imobile', 'com.snapwork.hdfc', 'com.axis.mobile', 'com.msf.kbank.mobile', 'com.bankofbaroda.mconnect', 'com.canarabank.mobility', 'com.Version1']
 for mark, text in {
     'permissions': '''<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />''',
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />''',
     'queries': '\n        '.join(f'<package android:name="{b}" />' for b in BANKS),
     'app': '''<service android:name=".Guard" android:exported="true" android:label="KinShield Guard" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
