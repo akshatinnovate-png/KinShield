@@ -76,6 +76,19 @@ It never calls, sends or pays by itself. It stays silent while the scammer can h
 Code: [`case-core.js`](shield/js/case-core.js). Tests: [`case.test.cjs`](shield/tests/case.test.cjs) checks its plan against every other allowed order in all 1,152 situations.
 How much harm each step stops is our own judgement, not a measurement.
 
+## New: one person's case protects the whole family
+
+A scammer who has cheated your mother will ring your uncle next. Now her case warns him. The message KinShield writes to the family carries a **signed warning** with the scammer's number and UPI ID, and nothing else.
+A paired phone with Guard reads it from the WhatsApp notification, and nobody has to open it. When that number first calls, Guard stops the payment app at once instead of waiting ten minutes. Without Guard, opening the link does the same for message, QR and payment checks.
+
+There is no server and no shared list. The risk in any shared list is a scammer writing in it, so the [tests](shield/tests/alarm.test.cjs) try to turn it against the family:
+
+- Only a paired phone's signature counts. A stranger's warning is just another message
+- It can only make a phone more careful, and it can never name a family member's own number
+- It ends after 30 days, however often it is passed on, and goes three people deep at most. Only its sender can take it back for everyone, and even that takes a day
+
+**Try it:** the "A family warning" story on the [pretend phone](https://akshatinnovate-png.github.io/KinShield/guard/). It knows exact numbers and UPI IDs, so a scammer who changes both starts fresh. Code: [`alarm-core.js`](shield/js/alarm-core.js).
+
 ## New: KinShield Guard steps in before the payment app
 
 The biggest hole in every scam warning, ours included: the victim opens Google Pay and types the payment in themselves. Guard closes it on Android.
@@ -84,7 +97,7 @@ Usually it asks one question. In the middle of a "digital arrest" it stops, and 
 Guard reads that answer from the WhatsApp notification and lets the owner through by itself.
 
 - **Try it in a browser:** https://akshatinnovate-png.github.io/KinShield/guard/ is a pretend phone running the same decision code
-- **Checked, not sampled:** the [tests](shield/tests/guard.test.cjs) walk through every situation it can reach in six moves. In each one, nothing the owner is coached to press gets past a live call, new evidence never makes it less careful, and nobody is locked out for good
+- **Checked, not sampled:** the [tests](shield/tests/guard.test.cjs) walk through every situation it can reach in six moves, 33,180 of them. In each one, nothing the owner is coached to press gets past a live call, new evidence never makes it less careful, and nobody is locked out for good
 - **Private:** messages are checked on the phone and forgotten. It has no internet permission, and looks at which app is open only while something suspicious is going on
 - **Real Android:** every push [pairs two phones, stages the scam and sends a forged and a genuine answer](shield/packaging/android/test/guard.py) on emulators. Not yet tried on a real phone
 - **Install it from a computer:** `GUARD=1 sh shield/packaging/build-apk.sh build/KinShield-Guard.apk`, then `adb install`. Google blocks downloaded apps that read notifications in India, and we don't ask anyone to switch that off
