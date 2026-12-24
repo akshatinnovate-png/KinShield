@@ -1140,7 +1140,8 @@ def _policy_for(d: dict, p: float, codes: list[str], **over) -> str:
                 ood=a.get("ood"), prediction_set=a.get("prediction_set"),
                 mandate_ok=d["channels"]["authority"].get("status") == "within_mandate",
                 quarantined=bool((d.get("features") or {}).get("agent_quarantined")),
-                paid_before=bool(d["channels"]["intent"].get("previous_payments")))
+                paid_before=bool(d["channels"]["intent"].get("previous_payments")),
+                today=d["channels"]["intent"].get("sent_today") or 0.0)
     args.update(over)
     amount = d["amount_inr"] or (25_000 if d.get("kind") == "onboarding" else 0.0)
     return scorer.policy(p, amount, **args)[0]

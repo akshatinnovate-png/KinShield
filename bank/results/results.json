@@ -1,7 +1,7 @@
 {
  "provenance_banner": "SYNTHETIC DATA. Humans are simulated; bots and agents are scripted real-browser runs and simulations. These results validate the pipeline and compare policies on equal terms; they are not field results.",
- "generated_at": "2026-12-06T14:19:07",
- "model": "lgbm-20261206-bc1120fde9",
+ "generated_at": "2026-12-24T08:01:46",
+ "model": "lgbm-20261224-ba620f7419",
  "dataset": {
   "sessions": 1600,
   "test_sessions": 330,
@@ -53,9 +53,9 @@
  "headline": {
   "cost_per_1000": {
    "sutradhar": {
-    "mean": 37884.8485,
-    "lo": 11125.9091,
-    "hi": 75412.0076
+    "mean": 37218.1818,
+    "lo": 10338.0303,
+    "hi": 74390.7955
    },
    "allow_all": {
     "mean": 7766987.8788,
@@ -63,9 +63,9 @@
     "hi": 9945405.9848
    },
    "rules_only": {
-    "mean": 321690.0,
-    "lo": 200679.697,
-    "hi": 473911.2045
+    "mean": 321023.3333,
+    "lo": 200078.7273,
+    "hi": 473305.1439
    },
    "best_threshold": {
     "mean": 21790.9091,
@@ -84,30 +84,30 @@
    "hi": 417997.5455
   },
   "sutradhar_minus_best_threshold_per_1000": {
-   "mean": 16093.9394,
-   "lo": 3144.5758,
-   "hi": 30757.5076
+   "mean": 15427.2727,
+   "lo": 2757.4091,
+   "hi": 30147.6894
   },
   "roc_auc": {
-   "mean": 0.9917,
-   "lo": 0.9789,
-   "hi": 0.9999
+   "mean": 0.9926,
+   "lo": 0.9809,
+   "hi": 1.0
   },
   "pr_auc": {
-   "mean": 0.9954,
-   "lo": 0.9872,
-   "hi": 0.9999
+   "mean": 0.9955,
+   "lo": 0.9874,
+   "hi": 1.0
   },
-  "roc_auc_model_only": 0.9919,
+  "roc_auc_model_only": 0.993,
   "fraud_stopped": {
    "mean": 0.9895,
    "lo": 0.9733,
    "hi": 1.0
   },
   "legit_friction": {
-   "mean": 0.223,
-   "lo": 0.1554,
-   "hi": 0.2879
+   "mean": 0.1439,
+   "lo": 0.0863,
+   "hi": 0.2044
   },
   "unseen_recall": {
    "mean": 0.9909,
@@ -124,10 +124,10 @@
    "lo": 1.0,
    "hi": 1.0
   },
-  "latency_p50_ms": 0.917,
-  "latency_p95_ms": 1.384
+  "latency_p50_ms": 1.323,
+  "latency_p95_ms": 2.271
  },
- "best_threshold": 0.000294,
+ "best_threshold": 0.000608,
  "by_typology": {
   "account_takeover": {
    "n": 24,
@@ -222,11 +222,11 @@
   "scheduled_bill_pay": {
    "n": 22,
    "fraud": 0,
-   "allow": 0,
-   "step_up": 22,
+   "allow": 11,
+   "step_up": 11,
    "hold": 0,
    "block": 0,
-   "cost_per_1000": 20000.0
+   "cost_per_1000": 10000.0
   },
   "stagehand_legit": {
    "n": 70,
@@ -266,7 +266,7 @@
   "conformal_target": 0.9,
   "mean_set_size": 1.0,
   "ood_flag_rate_unseen": null,
-  "ood_flag_rate_seen": 0.012,
+  "ood_flag_rate_seen": 0.0,
   "by_framework": {
    "browser-use": {
     "n": 1,
@@ -374,22 +374,22 @@
  },
  "ablations": {
   "without_actor": {
-   "roc_auc": 0.9927,
-   "cost_per_1000": 49966.7
+   "roc_auc": 0.9934,
+   "cost_per_1000": 49300.0
   },
   "without_authority": {
-   "roc_auc": 0.9375,
-   "cost_per_1000": 81985.5
+   "roc_auc": 0.9417,
+   "cost_per_1000": 83629.1
   },
   "without_intent": {
-   "roc_auc": 0.9808,
-   "cost_per_1000": 512523.3
+   "roc_auc": 0.9811,
+   "cost_per_1000": 518031.8
   },
   "without_safety_floors": {
    "cost_per_1000": 36672.7
   },
   "without_rule_floor": {
-   "cost_per_1000": 37006.1
+   "cost_per_1000": 36339.4
   }
  },
  "leave_one_framework_out": {
@@ -399,7 +399,7 @@
   },
   "browser-use": {
    "n": 281,
-   "flagged_automation": 0.993
+   "flagged_automation": 0.996
   },
   "ghost-cursor": {
    "n": 71,
@@ -441,18 +441,18 @@
  "latency": {
   "n": 10000,
   "reference": {
-   "p50": 1.423,
-   "p95": 1.951,
-   "p99": 2.578
+   "p50": 2.134,
+   "p95": 3.407,
+   "p99": 3.998
   },
   "fast": {
-   "p50": 0.917,
-   "p95": 1.384,
-   "p99": 1.594
+   "p50": 1.323,
+   "p95": 2.271,
+   "p99": 2.963
   },
-  "p50": 0.917,
-  "p95": 1.384,
+  "p50": 1.323,
+  "p95": 2.271,
   "path": "Rust features + ONNX Runtime (actor model, kNN density guard, fusion, calibration, prior shift, policy)"
  },
- "seconds": 34.2
+ "seconds": 48.6
 }

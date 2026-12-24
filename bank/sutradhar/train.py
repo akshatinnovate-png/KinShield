@@ -15,6 +15,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import random
 import time
 from pathlib import Path
 
@@ -25,12 +26,14 @@ from sklearn.model_selection import GroupKFold
 
 from . import actor as actor_mod
 from . import config
+from .gen import sim
 from .models import CLASSES, MODEL_DIR, QuantileRanker, actor_matrix, knn_score
 from .scorer import FUSION_FEATURES, FUSION_NAMES
 
 DATA = config.ROOT / "data" / "dataset"
 ALPHA = 0.10
 OOD_K = 5
+MORE_PEOPLE = 600  # extra simulated people, for the actor model only
 ACTOR_PARAMS = dict(objective="multiclass", num_class=3, learning_rate=0.05, num_leaves=15, min_data_in_leaf=8,
                     feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0, verbose=-1, seed=7,
                     deterministic=True, num_threads=4)
@@ -60,26 +63,34 @@ def train_actor(rows):
     by = {sp: [r for r in ar if r["split"] == sp] for sp in ("train", "val", "cal", "test")}
     X = {sp: actor_matrix([r["actor"] for r in v]) for sp, v in by.items()}
     y = {sp: np.array([CLASSES.index(r["label_class"]) for r in v]) for sp, v in by.items()}
-    model = _fit(ACTOR_PARAMS, X["train"], y["train"], X["val"], y["val"])
+    # The dataset mirrors a bank full of agents, so it holds few people. People vary most, so the actor model sees more.
+    more = actor_matrix([actor_mod.features(st["events"], st["meta"]) for st in
+                         (sim.make("human", random.Random(f"person-{i}"), "payment") for i in range(MORE_PEOPLE))])
+    cut = {"train": more[:int(.6 * MORE_PEOPLE)], "val": more[int(.6 * MORE_PEOPLE):int(.8 * MORE_PEOPLE)],
+           "cal": more[int(.8 * MORE_PEOPLE):]}
+    Xa = {sp: np.vstack([X[sp], v]) for sp, v in cut.items()}
+    ya = {sp: np.concatenate([y[sp], np.zeros(len(v), int)]) for sp, v in cut.items()}
+    model = _fit(ACTOR_PARAMS, Xa["train"], ya["train"], Xa["val"], ya["val"])
     rounds = model.best_iteration or model.current_iteration()
 
     # Out-of-fold probabilities for the fusion model's training rows.
     oof = np.zeros((len(by["train"]), 3))
     groups = [r["principal"] for r in by["train"]]
     for tr, te in GroupKFold(n_splits=5).split(X["train"], y["train"], groups):
-        m = lgb.train(ACTOR_PARAMS, lgb.Dataset(X["train"][tr], y["train"][tr]), rounds)
+        m = lgb.train(ACTOR_PARAMS, lgb.Dataset(np.vstack([X["train"][tr], cut["train"]]),
+                                               np.concatenate([y["train"][tr], np.zeros(len(cut["train"]), int)])), rounds)
         oof[te] = m.predict(X["train"][te])
 
     # Conformal (LAC): nonconformity 1 - p(true class) on cal.
-    pc = model.predict(X["cal"])
-    s = 1 - pc[np.arange(len(pc)), y["cal"]]
+    pc = model.predict(Xa["cal"])
+    s = 1 - pc[np.arange(len(pc)), ya["cal"]]
     n = len(s)
     qhat = float(np.quantile(s, min(1.0, np.ceil((n + 1) * (1 - ALPHA)) / n), method="higher"))
 
     # Density guard.
-    ranker = QuantileRanker.fit(X["train"])
-    ref = ranker.transform(X["train"])
-    d_cal = knn_score(ranker.transform(X["cal"]), ref, OOD_K)
+    ranker = QuantileRanker.fit(Xa["train"])
+    ref = ranker.transform(Xa["train"])
+    d_cal = knn_score(ranker.transform(Xa["cal"]), ref, OOD_K)
     thr = float(np.quantile(d_cal, 0.99))
 
     probs = {}

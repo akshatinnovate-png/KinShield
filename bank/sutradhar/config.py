@@ -54,6 +54,8 @@ BASE_FRAUD_RATE = 0.002
 # A transfer at or above this to a payee with no history steps up unless a mandate covers it
 # (stated assumption from the risk table: p below 0.03% cannot be verified on 1,600 sessions).
 HIGH_VALUE_INR = 10_000
+# Behaviour alone is a guess about who is clicking. Below this much in a day it never bothers the customer.
+GUESS_INR = 2_000
 
 # RFC 9421 signature window limits.
 SIG_MAX_TTL_S = 300

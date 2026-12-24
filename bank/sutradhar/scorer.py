@@ -84,6 +84,7 @@ class Evidence:
     mandate_ok: bool = False
     origin: str | None = None
     paid_before: bool = False
+    sent_today: float = 0.0  # by hand, not by an agent
     agent_row: dict | None = None
     t0: float = 0.0
 
@@ -296,6 +297,7 @@ def _intent(store, ev, principal_id, vpa, amount, now) -> None:
     look = lookalike_of(vpa, trusted)
     reg = store.payee(vpa)
     ev.paid_before = bool(paid)
+    ev.sent_today = store.sent_by_hand(principal_id, now - 86400, exclude=ev.txn_id)
     ev.intent = {"payee_registered_name": reg["registered_name"] if reg else None, "previous_payments": len(paid),
                  "saved_payee": vpa_l in saved}
     x.update(lookalike=float(bool(look)), saved_payee=float(vpa_l in saved), new_payee=float(not paid),
@@ -388,10 +390,11 @@ def rules_probability(weight_keys: list[str], deterministic_only: bool = False) 
 
 def policy(p: float, amount: float, *, hard: bool, codes: list[str], channel: str, kind: str, actor_class: str | None,
            ood: dict | None, prediction_set: list[str] | None, mandate_ok: bool, quarantined: bool,
-           paid_before: bool) -> tuple[str, str, dict, list[str], str | None]:
+           paid_before: bool, today: float = 0.0) -> tuple[str, str, dict, list[str], str | None]:
     """Cost-optimal action, then the safety floors (C0-C4). Shared by the live scorer and the
     offline evaluation, so the numbers in results/ describe exactly the policy that runs.
-    `codes` are the risk codes present (positive weight or actor A-codes)."""
+    `codes` are the risk codes present (positive weight or actor A-codes). `today` is what the customer has already
+    sent by hand in the last 24 hours, so a guess can't be dodged by splitting a payment."""
     action, costs = decision.choose(p, amount)
     cost_action = action
     floors: list[str] = []
@@ -408,7 +411,14 @@ def policy(p: float, amount: float, *, hard: bool, codes: list[str], channel: st
         action = cap
         floors.append("C3: capped at manual KYC review: automation evidence alone never blocks an application"
                       if cap == "hold" else "C3: capped at step-up: automation evidence alone never holds or blocks")
-    if channel == "browser" and actor_class in ("scripted_bot", "llm_agent") and up("step_up"):
+    # A1-A4 are things we saw (the browser says it is automated, clicks with no pointer). Without one, "robot" is only
+    # a guess from rhythm, and real people get guessed wrong (tools/real_mouse.py). A guess must have money behind it.
+    guess = not {"A1", "A2", "A3", "A4"} & set(codes)
+    small = kind == "payment" and guess and today + amount < config.GUESS_INR
+    if channel == "browser" and actor_class in ("scripted_bot", "llm_agent") and small and action == "allow":
+        floors.append(f"C6: this may be automated, but that is only a guess from rhythm, so it is not stopped below "
+                      f"{_inr(config.GUESS_INR)} a day")
+    elif channel == "browser" and actor_class in ("scripted_bot", "llm_agent") and up("step_up"):
         action = "step_up"
         floors.append("C2: raised to step-up: undeclared automation must be confirmed by the account holder "
                       "(a declared agent inside a signed mandate skips this)")
@@ -477,7 +487,7 @@ def decide(ev: Evidence, models=None) -> dict:
         p, ev.amount, hard=bool(ev.hard), codes=[c for c, wk, _ in risk_items if WEIGHTS.get(wk, 0) > 0 or c[0] == "A"],
         channel=ev.channel, kind=ev.kind, actor_class=act.agent_class if act else None,
         ood=ood, prediction_set=act.prediction_set if act else None, mandate_ok=ev.mandate_ok,
-        quarantined=bool(ev.x.get("agent_quarantined")), paid_before=ev.paid_before)
+        quarantined=bool(ev.x.get("agent_quarantined")), paid_before=ev.paid_before, today=ev.sent_today)
     # C5: the owner's own phone says a stranger supplied this payee. Like every floor it only raises.
     want = {"ask": "step_up", "family": "hold"}.get(ev.origin or "")
     if want and decision.severity(action) < decision.severity(want):
@@ -525,7 +535,7 @@ def decide(ev: Evidence, models=None) -> dict:
                       "prediction_set": act.prediction_set if act else None, "ood": act.ood if act else None,
                       "features": act.features if act else {}, "log_odds": channel_lo["actor"]},
             "authority": {k: v for k, v in ev.authority.items() if k != "payload"} | {"log_odds": channel_lo["authority"]},
-            "intent": {**ev.intent, "log_odds": channel_lo["intent"]},
+            "intent": {**ev.intent, "sent_today": ev.sent_today, "log_odds": channel_lo["intent"]},
         },
         "features": {k: (round(v, 4) if isinstance(v, float) and not math.isnan(v) else v) for k, v in ev.x.items()},
         "contributions": {k: round(v, 3) for k, v in contrib.items() if abs(v) >= 0.01},

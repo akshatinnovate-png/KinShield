@@ -284,6 +284,12 @@ class Store:
         return self._all("SELECT vpa, amount, mcc, created_at FROM transactions WHERE principal_id=? AND status='completed' AND id != ?",
                          pid, exclude or "")
 
+    def sent_by_hand(self, pid: str, since: float, exclude: str | None = None) -> float:
+        """Rupees that left through the website or app since then, not through an AI agent (agents have their own caps)."""
+        row = self._one("SELECT COALESCE(SUM(amount), 0) AS n FROM transactions WHERE principal_id=? AND status='completed' "
+                        "AND channel='browser' AND created_at>=? AND id != ?", pid, since, exclude or "")
+        return float(row["n"]) if row else 0.0
+
     def fan_in(self, vpa: str, since: float, exclude_principal: str) -> int:
         from .payee import hash_id
         row = self._one(

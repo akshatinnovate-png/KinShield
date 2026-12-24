@@ -190,3 +190,42 @@ def test_origin_check_from_the_phone_can_only_add_caution():
 
 def decision_severity(r):
     return ["allow", "step_up", "hold", "block"].index(r.json()["decision"]["action"])
+
+
+def _ev(amount, today=0.0, codes=("A5",), cls="scripted_bot", kind="payment"):
+    from sutradhar import scorer
+    return scorer.policy(0.003, amount, hard=False, codes=list(codes), channel="browser", kind=kind, actor_class=cls, ood=None,
+                         prediction_set=[cls], mandate_ok=False, quarantined=False, paid_before=False, today=today)
+
+
+def test_a_guess_about_rhythm_does_not_bother_people_over_small_sums():
+    action, _, _, floors, _ = _ev(900)
+    assert action == "allow" and any(f.startswith("C6") for f in floors)
+    assert _ev(2000)[0] == "step_up"                                   # enough money: ask
+    assert _ev(900, codes=("A1", "A5"))[0] == "step_up"                # the browser says it is automated: a fact, not a guess
+    assert _ev(900, codes=("A2",), cls="llm_agent")[0] == "step_up"
+    assert _ev(25_000, kind="onboarding")[0] == "step_up"              # opening an account is unchanged
+
+
+def test_splitting_does_not_beat_the_guess_rule():
+    sent = 0.0
+    for _ in range(20):
+        if _ev(450, today=sent)[0] != "allow":
+            break
+        sent += 450
+    assert sent < 2000
+
+
+def test_the_day_total_counts_payments_made_by_hand_only():
+    import time
+    st = web.store
+    pid = st.principal_by_username("asha")["id"]
+    before = st.sent_by_hand(pid, time.time() - 60)
+    add = lambda i, ch, status: st._exec("INSERT INTO transactions (id, principal_id, channel, vpa, amount, status, created_at, updated_at) "  # noqa: E731
+                                         "VALUES (?,?,?,?,?,?,?,?)", f"t-day{i}", pid, ch, "x@y", 700.0, status, time.time(), time.time())
+    add(1, "browser", "completed"), add(2, "agent", "completed"), add(3, "browser", "held")
+    try:
+        assert st.sent_by_hand(pid, time.time() - 60) - before == 700
+    finally:
+        for i in (1, 2, 3):
+            st._exec("DELETE FROM transactions WHERE id=?", f"t-day{i}")

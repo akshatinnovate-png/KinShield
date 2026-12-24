@@ -224,6 +224,14 @@ class Human(Actor):
         self.ha, self.hb = 260 + rng.gauss(0, 50), 150 * (1 - 0.1 * s)
         self.iki = 200 * (1 - 0.14 * s) * (1.3 if mode == "touch" else 1)
         self.wpm = 230 * (1 + 0.12 * s)
+        # How untidy this person is. Ranges cover the real office workers in tools/real_mouse.py (five of the ten; the
+        # other five are kept for testing): slower starts, times that vary twofold, wandering paths, coarse sampling.
+        self.untidy = rng.uniform(0.15, 0.6)
+        self.settle = rng.expovariate(1 / 250)             # ms spent starting and homing in, whatever the distance
+        self.hesitate, self.wander = rng.uniform(0, 0.6), rng.uniform(0.08, 0.35)
+        self.sample = rng.choice([8, 16, 16, 16, 33, 60, 100])  # ms between pointer events: mouse, browser, remote desktop
+        self.key_pull, self.key_noise = rng.uniform(0, 18), rng.uniform(0.25, 0.55)
+        self.pause_noise = rng.uniform(0.3, 0.8)
         self.pointer_type = {"mouse": "mouse", "touchpad": "mouse", "touch": "touch"}.get(mode, "keyboard")
         if mode == "touch":
             self.meta.update(max_touch_points=5, screen=[412, 915], dpr=2.6,
@@ -234,7 +242,7 @@ class Human(Actor):
         base = self.ha + self.hb * math.log2(ch + 1)
         if self.mode == "screen_reader":
             base *= 1.8
-        return base * math.exp(self.rng.gauss(0, 0.3))
+        return base * math.exp(self.rng.gauss(0, self.pause_noise))
 
     def reading(self):
         words = self.page_stats.get("visible_words", 100)
@@ -248,20 +256,21 @@ class Human(Actor):
         d = math.hypot(tx - self.x, ty - self.y)
         if d < 3:
             return None
-        mt = (self.fa + self.fb * math.log2(d / max(w, 4) + 1)) * math.exp(self.rng.gauss(0, 0.12))
+        mt = (self.fa + self.settle + self.fb * math.log2(d / max(w, 4) + 1)) * math.exp(self.rng.gauss(0, self.untidy))
         over = self.rng.random() < 0.25
         ex, ey = (tx + (tx - self.x) * self.rng.uniform(0.04, 0.1), ty + (ty - self.y) * self.rng.uniform(0.04, 0.1)) if over else (tx, ty)
-        bend = self.rng.gauss(0, 0.12) * d
+        bend = self.rng.gauss(0, self.wander) * d
         nx, ny = -(ty - self.y) / d, (tx - self.x) / d
         cx, cy = (self.x + ex) / 2 + nx * bend, (self.y + ey) / 2 + ny * bend
-        pts, n = [], max(3, int(mt / 16))
+        pts, n = [], max(3, int(mt / self.sample))
+        stop = self.rng.randrange(1, n) if self.rng.random() < self.hesitate else 0  # a rest on the way
         x0, y0 = self.x, self.y
         for i in range(1, n + 1):
             tau = i / n
             s = 10 * tau**3 - 15 * tau**4 + 6 * tau**5  # minimum-jerk
             px = (1 - s) ** 2 * x0 + 2 * (1 - s) * s * cx + s * s * ex + self.rng.gauss(0, 0.6)
             py = (1 - s) ** 2 * y0 + 2 * (1 - s) * s * cy + s * s * ey + self.rng.gauss(0, 0.6)
-            pts.append((px, py, mt / n))
+            pts.append((px, py, mt / n + (self.rng.uniform(80, 350) if i == stop else 0)))
         if over:
             corr = self.rng.uniform(110, 240)
             for i in range(1, 5):
@@ -272,7 +281,7 @@ class Human(Actor):
         gaps, prev = [], None
         for ch in text:
             kd = _kdist(prev, ch) if prev else 1.0
-            gaps.append((self.iki + 18 * (kd or 1)) * math.exp(self.rng.gauss(0, 0.28)))
+            gaps.append((self.iki + self.key_pull * (kd or 1)) * math.exp(self.rng.gauss(0, self.key_noise)))
             prev = ch
         return gaps
 

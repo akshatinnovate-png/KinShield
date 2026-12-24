@@ -25,6 +25,9 @@ def export() -> dict:
                                            zipmap=False, target_opset=15)
         (MODEL_DIR / f"{name}.onnx").write_bytes(onx.SerializeToString())
         out[name] = n
+    meta = json.loads((MODEL_DIR / "meta.json").read_text(encoding="utf-8"))
+    meta["onnx_of"] = meta["trained_at"]  # training rewrites meta.json without this, so an old export is never served
+    (MODEL_DIR / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     del lgb
     return out
 

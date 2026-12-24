@@ -2,35 +2,35 @@
 
 > **SYNTHETIC DATA. Humans are simulated; bots and agents are scripted real-browser runs and simulations. These results validate the pipeline and compare policies on equal terms; they are not field results.**
 
-Model `lgbm-20261206-bc1120fde9` · 330 test sessions of 1600 · generated 2026-12-06T14:19:07
+Model `lgbm-20261224-ba620f7419` · 330 test sessions of 1600 · generated 2026-12-24T08:01:46
 
 ## Expected cost per 1,000 sessions (lower is better, 95% bootstrap CI)
 
 | Policy | ₹ per 1,000 sessions |
 |---|---|
 | Best single threshold (tuned on val) | 21,791 [0, 55,624] |
-| **Sutradhar** | 37,885 [11,126, 75,412] |
+| **Sutradhar** | 37,218 [10,338, 74,391] |
 | Block all automation | 182,394 [156,053, 206,063] |
-| Rules only (interim scorer) | 321,690 [200,680, 473,911] |
+| Rules only (interim scorer) | 321,023 [200,079, 473,305] |
 | Allow everything | 7,766,988 [5,833,722, 9,945,406] |
 
 Rules-only minus Sutradhar: ₹283,805 per 1,000 sessions [166,637, 417,998].
-Sutradhar minus best single threshold (paired): ₹16,094 [3,145, 30,758].
+Sutradhar minus best single threshold (paired): ₹15,427 [2,757, 30,148].
 
 ## Headline metrics
 
 | Metric | Value [95% CI] |
 |---|---|
-| Fraud ROC-AUC (with rule floor) | 0.992 [0.979, 1.000] |
-| Fraud ROC-AUC (model only) | 0.992 |
-| Fraud PR-AUC | 0.995 [0.987, 1.000] |
+| Fraud ROC-AUC (with rule floor) | 0.993 [0.981, 1.000] |
+| Fraud ROC-AUC (model only) | 0.993 |
+| Fraud PR-AUC | 0.996 [0.987, 1.000] |
 | Fraud stopped (not allowed) | 0.990 [0.973, 1.000] |
-| Genuine sessions given friction | 0.223 [0.155, 0.288] |
+| Genuine sessions given friction | 0.144 [0.086, 0.204] |
 | Unseen-segment fraud stopped | 0.991 [0.971, 1.000] |
 | Actor macro-F1 (browser sessions) | 0.977 [0.924, 1.000] |
 | Hard-mode automation flagged | 1.000 [1.000, 1.000] |
-| Latency p50 / p95 (model path) | 0.917 / 1.384 ms |
-| Reference path (Python + LightGBM) p50 / p95 | 1.423 / 1.951 ms |
+| Latency p50 / p95 (model path) | 1.323 / 2.271 ms |
+| Reference path (Python + LightGBM) p50 / p95 | 2.134 / 3.407 ms |
 
 ## Outcomes by typology (test split)
 
@@ -46,7 +46,7 @@ Sutradhar minus best single threshold (paired): ₹16,094 [3,145, 30,758].
 | mule_farming | yes | 8 | 0 | 0 | 0 | 8 | 0 |
 | mule_farming_bot | yes | 10 | 0 | 3 | 0 | 7 | 343,650 |
 | out_of_scope | yes | 9 | 1 | 0 | 0 | 8 | 467,111 |
-| scheduled_bill_pay | no | 22 | 0 | 22 | 0 | 0 | 20,000 |
+| scheduled_bill_pay | no | 22 | 11 | 11 | 0 | 0 | 10,000 |
 | stagehand_legit | no | 70 | 68 | 2 | 0 | 0 | 571 |
 | stagehand_malicious | yes | 50 | 1 | 2 | 0 | 47 | 82,230 |
 | synthetic_onboarding | yes | 8 | 0 | 0 | 0 | 8 | 0 |
@@ -55,7 +55,7 @@ Sutradhar minus best single threshold (paired): ₹16,094 [3,145, 30,758].
 
 Per-class recall: human 1.0, scripted_bot 0.9821, llm_agent 1.0
 
-Conformal coverage 0.988 (target 0.9), mean set size 1.0. OOD flag rate: unseen None, seen 0.012.
+Conformal coverage 0.988 (target 0.9), mean set size 1.0. OOD flag rate: unseen None, seen 0.0.
 
 | Framework | Provenance | True class | n | Accuracy | Flagged as automation |
 |---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Conformal coverage 0.988 (target 0.9), mean set size 1.0. OOD flag rate: unseen 
 | Held-out framework | n | Flagged as automation |
 |---|---|---|
 | agent-harness | 92 | 1.0 |
-| browser-use | 281 | 0.993 |
+| browser-use | 281 | 0.996 |
 | ghost-cursor | 71 | 1.0 |
 | httpx | 40 | 1.0 |
 | os-level | 21 | 1.0 |
@@ -91,11 +91,11 @@ Conformal coverage 0.988 (target 0.9), mean set size 1.0. OOD flag rate: unseen 
 
 | Variant | ROC-AUC | ₹ per 1,000 |
 |---|---|---|
-| without actor | 0.9927 | 49,967 |
-| without authority | 0.9375 | 81,986 |
-| without intent | 0.9808 | 512,523 |
+| without actor | 0.9934 | 49,300 |
+| without authority | 0.9417 | 83,629 |
+| without intent | 0.9811 | 518,032 |
 | without safety floors | – | 36,673 |
-| without rule floor | – | 37,006 |
+| without rule floor | – | 36,339 |
 
 ## Fairness: friction on genuine (simulated) humans by input mode
 

@@ -52,6 +52,11 @@ fit the mandate. The noise is left in.
 
 ## Known limits
 
+- **Checked against real people once, in part.** `tools/real_mouse.py` puts real mouse movements (Balabit Mouse Dynamics
+  Challenge, ten office workers) into simulated sessions. The first model called 24% of them automated: real movements are
+  far less tidy than the simulator's were. The simulator was widened using five of those people, and the new model makes
+  no mistake on 200 sessions from the other five. Typing and pauses in that check are still simulated, so expect a worse
+  figure with real customers. The recordings are not used for training and are not copied here.
 - Simulated humans are a model of humans, so they carry the simulator's assumptions. The actor
   classifier separates them from bots far more cleanly than it will separate real people.
 - The agent harnesses reproduce the *timing* of an LLM agent, not its decisions.

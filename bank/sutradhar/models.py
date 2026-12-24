@@ -108,7 +108,7 @@ class Models:
         self.fusion_names = meta["fusion_features"]
         self.version = meta["version"]
         self.onnx = None
-        if (self.path / "actor.onnx").exists() and os.environ.get("SUTRADHAR_ONNX", "1") != "0":
+        if (self.path / "actor.onnx").exists() and meta.get("onnx_of") == meta["trained_at"] and os.environ.get("SUTRADHAR_ONNX", "1") != "0":
             try:
                 from .export_onnx import OnnxModels
                 self.onnx = OnnxModels()

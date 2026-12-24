@@ -32,6 +32,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 
 | Doubt | What we found | Now |
 |---|---|---|
+| Will it take my customers for robots? | Yes. With real mouse movements from ten office workers, it called 24% of honest sessions robots. Our own report said 0%, because it was tested on people we had simulated | None of 400, including five people it was never tuned on. And a guess from rhythm alone no longer stops anyone below ₹2,000 a day. `bank/tools/real_mouse.py` |
 | Can one employee switch a customer's protection off? | Yes: swap the family key, then approve | New keys wait a day, the customer is told, the log names who did it |
 | "Add me as a beneficiary first" | It worked | A new saved payee is trusted after a day |
 | Can one leaked key do everything? | Yes | Keys have roles, can be replaced one at a time, and are stored only as hashes |
@@ -49,7 +50,8 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 - Listening to a call may send sound to the phone's speech service.
 - It hasn't been tried on many real phones, or by elderly people.
 - No native reader has checked the words in the ten extra languages, and a Hindi reader should check the Hindi.
-- The bank may take a real person for a robot. It called all six of our typing-and-mouse imitations robots, so an honest customer could be asked to confirm. It needs testing with real people.
+- The bank still can't tell every person from a robot. Our best check used real people's mouse movements but simulated typing. It needs real customers.
+- A robot that hides well can send up to ₹2,000 a day from one account before the bank asks. We chose that over stopping honest people.
 - The bank service runs on one server. Many servers would need a shared database.
 - No outside expert has checked the security.
 - The site shares its web address (`github.io`) with the owner's other GitHub sites, which could read its data. A real launch needs its own address.
