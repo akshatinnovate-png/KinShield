@@ -7,9 +7,16 @@ console.log(`${HALF} half. Long enough for a print: ${scams.length} of ${all.len
 // The dodge: wrap the script in ordinary messages
 let s = 5; const rnd = n => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0, (s >>> 16) % n), side = n => { let o = ''; while (o.split(/\s+/).length < n) o += ' ' + fill(honest[rnd(honest.length)].raw); return o; }, third = scams.filter((_, i) => i % 3 === 0);
 for (const k of [1, 4]) { let one = 0, parts = 0; for (const x of third) { const t = fill(x.raw), n = t.split(/\s+/).length * k / 2, wrapped = side(n) + ' ' + t + ' ' + side(n), w = P.make(wrapped); one += P.same(w, x.p); parts += P.all(wrapped).some(p => P.same(p, x.p)); } console.log(`Wrapped in ${k}x as much ordinary text: found ${Math.round(100 * parts / third.length)}% (looking at the whole only: ${Math.round(100 * one / third.length)}%)`); }
-// Scam texts people in India reported, in the order they were reported: how often had someone already reported that script in the month before?
-const LOCAL = ['Hindi', 'Tamil', 'Telugu', 'Bengali', 'Marathi', 'Gujarati', 'Kannada', 'Malayalam', 'Punjabi'], key = t => t.toLowerCase().replace(/[^\p{L}]+/gu, '').slice(0, 90);
-const L = csv(fs.readFileSync(dir + '/imc/dataset/final_dataset_output.csv', 'utf8')).filter(r => !['spam', 'wrong number', ''].includes(r.scam_type) && (r.original_network_country === 'IND' || LOCAL.includes(r.language))).map(r => ({ at: Date.parse(r.time), t: fill(r.text), k: key(r.text) }))
-  .filter(x => x.k.length >= 15 && x.at && (parseInt(createHash('sha256').update(x.k).digest('hex').slice(-1), 16) % 2 ? 'dev' : 'held') === HALF).sort((a, b) => a.at - b.at).map(x => ({ ...x, p: P.make(x.t), ps: P.all(x.t), missed: RK.analyzeText(x.t, 'message').level === 'safe' }));
-const known = L.map((x, i) => !!x.p && L.slice(0, i).some(y => x.at - y.at <= MONTH && x.ps.some(p => P.same(p, y.p)))), n = f => L.filter(f).length;
-console.log(`Reports in order: ${L.length}. Script already reported in the 30 days before: ${n((_, i) => known[i])} (${Math.round(100 * n((_, i) => known[i]) / L.length)}%)\nMissed by the scam checker: ${n(x => x.missed)}. Of those, known by their script: ${n((x, i) => x.missed && known[i])}`);
+// Scam texts people in India reported, in order of date: how often had someone already reported that script? 4 in 10 dates have no year, so those are left out.
+// (Our first version read them as the year 2001, side by side, and claimed 53%.) One screenshot posted twice counts once.
+const MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+function day(s) {
+  s = s.toLowerCase(); const iso = s.match(/\b(20[12]\d)[-./](\d\d)[-./](\d\d)\b/); if (iso) return Date.UTC(+iso[1], iso[2] - 1, +iso[3]);
+  const y = s.match(/\b(20[12]\d)\b/), m = s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/); if (!y || !m) return null;
+  const d = s.replace(y[0], ' ').replace(/\d{1,2}[:.]\d\d/g, ' ').match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/); return d && +d[1] >= 1 && +d[1] <= 31 ? Date.UTC(+y[1], MON.indexOf(m[1]), +d[1]) : null;
+}
+const LOCAL = ['Hindi', 'Tamil', 'Telugu', 'Bengali', 'Marathi', 'Gujarati', 'Kannada', 'Malayalam', 'Punjabi'], key = t => t.toLowerCase().replace(/[^\p{L}]+/gu, '').slice(0, 90), once = new Set();
+const L = csv(fs.readFileSync(dir + '/imc/dataset/final_dataset_output.csv', 'utf8')).filter(r => !['spam', 'wrong number', ''].includes(r.scam_type) && (r.original_network_country === 'IND' || LOCAL.includes(r.language))).map(r => ({ at: day(r.time), t: fill(r.text), k: key(r.text), id: r.time + '|' + r.sender_id + '|' + key(r.text) }))
+  .filter(x => x.k.length >= 15 && x.at && !once.has(x.id) && once.add(x.id) && (parseInt(createHash('sha256').update(x.k).digest('hex').slice(-1), 16) % 2 ? 'dev' : 'held') === HALF).sort((a, b) => a.at - b.at).map(x => ({ ...x, p: P.make(x.t), ps: P.all(x.t), missed: RK.analyzeText(x.t, 'message').level === 'safe' }));
+const known = L.map((x, i) => L.slice(0, i).some(y => y.p && x.at - y.at <= MONTH && x.ps.some(p => P.same(p, y.p)))), n = f => L.filter(f).length, pc = x => `${x} (${Math.round(100 * x / L.length)}%)`;
+console.log(`Reports in order: ${L.length}. Script already reported in the 30 days before: ${pc(n((_, i) => known[i]))}\nMissed by the scam checker: ${n(x => x.missed)}. Of those, known by their script: ${n((x, i) => x.missed && known[i])}`);

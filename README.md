@@ -96,10 +96,12 @@ Scammers change their number and UPI ID all the time. They rarely change what th
 
 | On messages we held back and looked at only as totals | Result |
 |---|---|
-| Real scam reports from India that used a script already reported in the 30 days before | **251 of 471 (53%)** |
-| Scam reports our checker finds nothing wrong in | 34, and the script gives away **8** of them |
+| Real scam reports from India that used a script already reported in the 30 days before | **96 of 226 (42%)** |
+| Scam reports our checker finds nothing wrong in | 18, and the script gives away only **1** of them |
 | Ordinary messages that match any of 933 scam scripts | **0 of 2,448** (on the half we tuned on, 1 of 2,383) |
 | Scam scripts wrapped in four times as much ordinary text | found **100%** of the time. Before we attacked it ourselves, 1% |
+
+We first published 53% here. That was wrong: 4 in 10 dates in the data have no year, and our code had put them all side by side in one year. They are left out now.
 
 Those reports come from people all over India, so a family would see a repeat far less often. A bank or the police would see it about this often. Data and method: [`print-check.mjs`](shield/tools/print-check.mjs).
 
