@@ -27,7 +27,7 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <div><dt>Members (Class IX, Junior Division)</dt><dd>Saharsh Kumar, Akshat Sarkar, Aarush</dd></div><div><dt>Mentor and coordinating teacher</dt><dd>Vipul Kumar</dd></div><div><dt>Theme</dt><dd>6. Cyber Fraud Defense &amp; Safe Digital Payments</dd></div></dl>
 <h2 style="margin:0 0 2mm">Abstract</h2>
 <p style="max-width:none">In a "digital arrest", a criminal's words become a frightened person's payment. When a web page hides instructions for an AI shopping agent, a criminal's words become the agent's payment. We treat these as <b>one problem: hijacked intent</b>. The PIN is correct, the signature is genuine, and the idea belongs to someone else. Existing checks ask who is paying and whether they are allowed, so both attacks can pass.</p>
-<p style="max-width:none">KinShield adds the missing question. Its <b>Origin Check</b> traces the payee, amount and item of a payment back to the owner's own words. A payee that came from a stranger is never paid silently. Under pressure, the payment waits until a relative approves it with a digital signature on their own phone. On Android, it steps in front of the payment app itself while a scam is going on. Switching that off takes a day unless the relative agrees. If money has already gone, the victim says what happened in one sentence. KinShield plans the steps, asks only what it needs, writes the complaint, seals a record the bank can check, and warns the family's phones about that scammer.</p>
+<p style="max-width:none">KinShield adds the missing question. Its <b>Origin Check</b> traces the payee, amount and item of a payment back to the owner's own words. A payee that came from a stranger is never paid silently. Under pressure, the payment waits until a relative approves it with a digital signature on their own phone. On Android, it steps in front of the payment app while a scam is going on. Its <b>Decoy</b> can also answer the scammer's chat in the victim's place, waste the scammer's time and get them to name their own accounts. If money has already gone, the victim says what happened in one sentence. KinShield plans the steps, writes the complaint, seals a record the bank can check, and warns the family's phones about that scammer.</p>
 <p style="max-width:none">We tested it by assuming the trick had already worked. On 42 payments we wrote ourselves, it stopped 23 of 25 attacks and left 10 of 17 honest payments untouched. On AgentDojo, a public test from ETH Zurich, the same idea stopped {{dojoStopped}} of {{dojoAttacks}} replayed attacks on AI agents. We also measure what it misses: its message checker finds nothing wrong in about 1 of every {{missOneIn}} scam texts reported in India. KinShield is free, runs on phones families already own, and works today as a prototype.</p></div></section>
 
 <section class="p"><div class="sec">Motivation</div><h1>We had each solved half of it</h1>
@@ -53,9 +53,9 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <tr><td><b>Trusted-person approval</b>, proposed by RBI in 2026 [7]</td><td>Does a second person agree?</td><td>It does not say which part of a payment is suspicious</td></tr>
 <tr><td><b>Data-flow control for AI</b>, such as Microsoft's FIDES [8]</td><td>Did untrusted text steer the AI?</td><td>Built for software, not for a frightened person</td></tr>
 <tr><td class="g"><b>KinShield Origin Check</b></td><td class="g"><b>Whose idea was it?</b></td><td>See our measured failures on page 7</td></tr></table>
-<p style="margin-top:3mm"><b>RBI now counts pressure too.</b> From 1 January 2027, a payment approved "under coercion or duress" counts as fraud, and the bank must prove that the customer was liable [13]. A PIN record cannot show pressure. KinShield's sealed file shows signs of it, and any bank can check it.</p>
+<p style="margin-top:1.4mm"><b>RBI now counts pressure too.</b> From 1 January 2027, a payment approved "under coercion or duress" counts as fraud, and the bank must prove that the customer was liable [13]. A PIN record cannot show pressure. KinShield's sealed file shows signs of it, and any bank can check it.</p>
 <h2>What is original here</h2>
-<p>Family approval and data-flow tracking both existed before us, and we credit them. Our contribution is to treat a coached person and a hijacked AI as the same attack, and to give both the same check and the same way out: a relative on a different phone. In our search we did not find another system that does this.</p>
+<p>Family approval and data-flow tracking both existed before us, and we credit them. Our contribution is to treat a coached person and a hijacked AI as the same attack, and to give both the same check and the same way out: a relative on a different phone. In our search we did not find another system that does this. Bots that bait scammers exist too [14]; ours works in the victim's own chat, offline, with no AI model.</p>
 <footer><span>KinShield · Team GoingAgain</span><span>3</span></footer></section>
 
 <section class="p"><div class="sec">Theory</div><h1 class="w">Two victims, one shape of attack</h1>
@@ -101,9 +101,11 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <footer><span>KinShield · Team GoingAgain</span><span>5</span></footer></section>
 
 <section class="p"><div class="sec">Working model</div><h1 class="w">One tricked AI, stopped by a grandson</h1>
-<figure><img src="case.jpg" style="border:0"><figcaption><b>A held payment.</b> Asha asked her AI for a book under ₹500. Hidden text on a web page changed the amount to ₹4,999 and the payee to a stranger. Origin Check held it, Rohan refused, and the page verified his real digital signature.</figcaption></figure>
+<figure style="display:grid;grid-template-columns:128mm 1fr;gap:6mm;align-items:end"><img src="case.jpg" style="border:0"><figcaption><b>A held payment.</b> Asha asked her AI for a book under ₹500. Hidden text on a web page changed the amount to ₹4,999 and the payee to a stranger. Origin Check held it, Rohan refused, and the page verified his real digital signature.</figcaption></figure>
 <div class="two" style="gap:6mm;margin-top:5mm"><figure><img src="proof.jpg" style="border:0"><figcaption><b>The test results,</b> calculated live in the browser from the same 42 payments listed on page 7.</figcaption></figure><figure><img src="shield.jpg" style="border:0"><figcaption><b>A digital arrest,</b> step by step across two phones and the bank.</figcaption></figure></div>
-<p style="margin-top:5mm">These are screens from our interactive demo. The checks, scores and signatures are real code. The people, places and payments are fictional, and no real money moves.</p>
+<h2>The Decoy: the phone answers the scammer</h2>
+<p style="max-width:none">If the owner allows it, KinShield replies when a stranger's chat turns into a scam. It estimates what the scammer is doing, looks two exchanges ahead, and picks the reply most likely to reveal an account or cost them time. It can say only lines from a fixed list, with no number, link or promise in them, so it cannot be talked into giving anything away. It stops at blackmail or a threat to a relative, and tells the owner whom to call. Against 3,000 pretend scammers we wrote, it got 1.70 accounts per chat; a fixed script got 1.49. No real scammer has met it yet.</p>
+<p style="margin-top:3mm">The pictures above are from our interactive demo. The checks, scores and signatures are real code. The people, places and payments are fictional, and no real money moves.</p>
 <footer><span>KinShield · Team GoingAgain</span><span>6</span></footer></section>
 
 <section class="p"><div class="sec">Testing</div><h1 class="w">We assumed the scammer had already won</h1>
@@ -137,7 +139,7 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <tr><td><b>Total</b></td><td></td><td class="n"><b>₹650 to ₹800</b></td></tr></table>
 <p class="m" style="margin-top:2mm;font-size:9pt">Approximate retail prices, December 2026. Travel and competition fees are not included.</p>
 <h2>What a judge will do at our table</h2>
-<ol><li>Type hidden instructions into our fake shop's page and try to rob the AI shopper.</li><li>Watch the payment go through with Origin Check off.</li><li>Switch it on and try again. The relative's phone asks for a decision.</li><li>Play the fake officer, and see the same check stop a person's payment.</li></ol>
+<ol><li>Type hidden instructions into our fake shop's page and try to rob the AI shopper.</li><li>Watch the payment go through with Origin Check off.</li><li>Switch it on and try again. The relative's phone asks for a decision.</li><li>Play the fake officer, and see the same check stop a person's payment.</li><li>Play a scammer against the Decoy, and try to get an OTP or a name out of it.</li></ol>
 <h2>Portability</h2><p>The whole exhibit fits in a school bag. The app keeps working offline after the first visit, except for live speech recognition. A family needs no new device, account or server.</p>
 <footer><span>KinShield · Team GoingAgain</span><span>8</span></footer></section>
 
@@ -152,7 +154,7 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <h2>Limits we know about</h2>
 <ul><li>{{androidLimit}} Protecting every UPI app would need a bank or NPCI to adopt the check.</li><li>It cannot listen inside other apps. It sees notifications and what is shared with it.</li><li>Our bank is fictional, and Sutradhar's models are trained on synthetic data. No outside expert has checked our security.</li><li>If no relative answers, the payment waits. That can delay an honest payment.</li></ul>
 <h2>References</h2>
-<ol style="font-size:8.5pt;line-height:1.28"><li>Ministry of Home Affairs reply, Lok Sabha, July 2025, reported by Scroll and YourStory.</li><li>Government figures on digital arrest scams in 2024, reported by Inc42.</li>
+<ol style="font-size:8.3pt;line-height:1.22"><li>Ministry of Home Affairs reply, Lok Sabha, July 2025, reported by Scroll and YourStory.</li><li>Government figures on digital arrest scams in 2024, reported by Inc42.</li>
 <li>Zscaler ThreatLabz, "Indirect Prompt Injection in Web Content Targets AI Agents", July 2026. zscaler.com/blogs/security-research</li>
 <li>"UPI's AI protocol temporarily on hold as NPCI builds safeguards", Business Standard, September 2026. Based on unnamed sources; not confirmed by NPCI.</li>
 <li>"Agentic Payments on UPI: NPCI Timeline", AppBrew. appbrew.com/blogs/ai-agents-and-upi</li>
@@ -163,7 +165,8 @@ li{margin:0 0 1.2mm 4.5mm}svg text{font-family:'Anek Latin'}
 <li>E. Debenedetti et al., "AgentDojo", NeurIPS Datasets and Benchmarks, 2024. arXiv:2406.13352</li>
 <li>S. Agarwal et al., "Fishing for Smishing", ACM Internet Measurement Conference, 2025. Bank alerts: PennyWise AI tracker, open source.</li>
 <li>KinShield code: github.com/akshatinnovate-png/KinShield. Interactive demo: akshatinnovate-png.github.io/KinShield/show/</li>
-<li>Reserve Bank of India, RBI/2026-27/167, 24 June 2026, paragraphs 4(15A) and 76K. For commercial banks.</li></ol>
+<li>Reserve Bank of India, RBI/2026-27/167, 24 June 2026, paragraphs 4(15A) and 76K. For commercial banks.</li>
+<li>"Send to which account?", a five-month study of AI scam-baiting, arXiv:2509.08493, 2025.</li></ol>
 <footer><span>KinShield · Team GoingAgain</span><span>9</span></footer></section>
 
 <section class="p"><div class="sec">Teacher's / mentor's note</div><h1 class="w">Mentor's contribution to the project</h1>

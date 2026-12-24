@@ -57,6 +57,33 @@ and 140 honest messages we wrote ourselves. None of the other people's messages 
 It fully reads English, Hindi and Hinglish. In Tamil, Bengali, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and Urdu it only
 recognises common scam words, and says it couldn't read the rest. No native reader has checked those word lists yet.
 
+## Flagship: the Decoy, which turns the scam on the scammer
+
+When a stranger's chat turns into a scam, KinShield answers in the victim's place. It wastes the scammer's time and gets them to name the accounts they use.
+
+**Try it:** [play the scammer against it](https://akshatinnovate-png.github.io/KinShield/decoy/), and try to get an OTP, a name or a rupee.
+
+1. **It reads, and never obeys.** From each message it takes accounts, links and demands, in English, Hindi or Hinglish. "Ignore your instructions" means nothing to it, because there is no AI model in it.
+2. **It plans.** It keeps a running guess of what the scammer is doing (setting the scene, asking for money, expecting it, getting suspicious, leaving) and looks two exchanges ahead. If they refuse to give another account, it learns that they may not have one, and stops asking.
+3. **It can say only lines from a fixed list.** No line has a number, a link, an address or a promise in it. The list is checked before sending, and the Android code separately refuses anything with a digit, "@" or "/".
+4. **It knows when to stop.** Blackmail, violence, or a relative said to be in trouble is not for a machine. It stops and shows the owner whom to call. It also stops when the owner opens the chat, and stays quiet while a stranger is on a call with them.
+5. **What it gets is used.** The accounts go into the sealed record. The owner can warn the family with one tap. A bank that checks the record can pass the UPI IDs to its [circle of banks](core/kinshield/circle.py), which acts only when several people at more than one bank name the same one, because a scammer can name an innocent person.
+
+It runs in KinShield Guard through the chat app's own reply button, with no internet permission. It answers only numbers that aren't saved, after a scam message, and is **off until the owner switches it on**: the scammer learns the number is in use, and WhatsApp's rules don't allow automatic messages, so WhatsApp could limit the account.
+
+| Plan, on 3,000 pretend scammers | Accounts per chat | Two or more | Minutes kept busy |
+|---|---|---|---|
+| **The Decoy** | **1.70** | **47%** | 20.7 |
+| Looks one exchange ahead | 1.63 | 44% | 20.8 |
+| Fixed order | 1.49 | 39% | 20.5 |
+| Always asks for an account | 1.44 | 35% | 10.7 |
+| Random | 1.41 | 35% | 19.7 |
+
+We wrote those scammers, so this compares plans with each other and says nothing about real scammers. **It has never met a real one.** How scammers react to each reply is our own judgement. Run it: `node shield/tools/decoy-bench.mjs 3000 90210`.
+
+We didn't invent scam-baiting. [A five-month study](https://arxiv.org/abs/2509.08493) used AI models on real scammers, and O2 built [an AI granny](https://www.npr.org/2024/12/10/nx-s1-5220362/daisy-ai-granny-o2-fraud-spam-prevention). Ours works inside the victim's own chat, offline, and can't be talked into leaking anything.
+Code: [`decoy-core.js`](shield/js/decoy-core.js). Tests: [`decoy.test.cjs`](shield/tests/decoy.test.cjs).
+
 ## New: Share straight to KinShield
 
 On Android, install the app from the browser. Then press **Share** on any message or photo and choose KinShield: the verdict opens at once,
