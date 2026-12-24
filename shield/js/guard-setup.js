@@ -20,7 +20,7 @@
         + step('see', T('See which app is open', 'कौन सा ऐप खुला है, देखना'), T('To notice your payment app. Guard looks only after something suspicious happens.', 'आपका भुगतान ऐप पहचानने के लिए। गार्ड तभी देखता है जब कुछ संदिग्ध हो।'))
         + step('show', T('Appear in front of other apps', 'दूसरे ऐप के ऊपर दिखना'), T('To step in before you pay.', 'भुगतान से पहले बीच में आने के लिए।'));
       let log = []; try { log = JSON.parse(localStorage.getItem('ks.guard')).log || []; } catch { }
-      h += `<div class="panel-title spaced"><span>${T('Noticed today', 'आज क्या देखा')}</span></div>` + (log.slice(0, 8).map(l => `<div class="fm-row static"><b>${esc(row(l))}</b><small>${new Date(l.at).toLocaleTimeString(T('en-IN', 'hi-IN'), { hour: 'numeric', minute: '2-digit' })}</small></div>`).join('') || `<p class="hint">${T('Nothing. Most days should look like this.', 'कुछ नहीं। ज़्यादातर दिन ऐसे ही होने चाहिए।')}</p>`);
+      h += `<div class="panel-title spaced"><span>${T('Noticed today', 'आज क्या देखा')}</span></div>` + (log.slice(0, 20).map(l => `<div class="fm-row static"><b>${esc(row(l))}</b><small>${new Date(l.at).toLocaleTimeString(T('en-IN', 'hi-IN'), { hour: 'numeric', minute: '2-digit' })}</small></div>`).join('') || `<p class="hint">${T('Nothing. Most days should look like this.', 'कुछ नहीं। ज़्यादातर दिन ऐसे ही होने चाहिए।')}</p>`);
     }
     if (h === was) return; was = h; at.innerHTML = h; at.querySelectorAll('[data-guard]').forEach(b => { b.onclick = () => N.guardSetup(b.dataset.guard); });
   }
