@@ -1,6 +1,6 @@
 """Runs the Android app on a real Android system (emulator or phone) and checks what a person would see.
    python3 shield/packaging/android/test/device.py      after build-apk.sh and apps.sh, with one device attached"""
-import base64, os, re, struct, subprocess, sys, time, zlib
+import base64, json, os, re, struct, subprocess, sys, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(HERE, '../build')
 ADB = os.environ.get('ADB', 'adb'); fails = []; SHOP = 'upi://pay?pa=shop@okaxis&pn=Sharma%20Store&am=250.00&cu=INR&tr=ORD991&mc=5411'
 def adb(*a, t=120): return subprocess.run([ADB, *a], capture_output=True, text=True, timeout=t, errors='replace').stdout
@@ -49,6 +49,11 @@ def peek():
     return base64.b64encode(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 0, 0, 0, 0)) + part(b'IDAT', zlib.compress(rows, 9)) + part(b'IEND', b'')).decode()
 def shot(n): 
     d = subprocess.run([ADB, 'exec-out', 'screencap', '-p'], capture_output=True).stdout; open(os.path.join(B, n + '.png'), 'wb').write(d)
+def saved(button, name, pic):
+    """Press a save button, say yes in Android's file picker, and bring the file to this computer."""
+    sh(f'rm -f /sdcard/Download/{name}*'); tap(button); b = see('^SAVE$', 30); shot(pic); b and tap(b); time.sleep(4)
+    f = next((n for n in sh('ls /sdcard/Download/').split() if n.startswith(name)), None); print('   saved', f); out = os.path.join(B, name + '.json')
+    return out if f and (adb('pull', '/sdcard/Download/' + f, out) or True) and os.path.exists(out) else None
 
 if __name__ == '__main__':
     sh('uninstall com.anydesk.anydeskandroid'); adb('uninstall', 'com.anydesk.anydeskandroid')
@@ -85,11 +90,9 @@ if __name__ == '__main__':
     check(f'the case asks what it needs ({asked} questions), then says to call 1930', asked == 3 and see('^Call 1930$', 20)); shot('7-case')
     n = nodes(); at = next((i for i, (t, _) in enumerate(n) if t.endswith('told them')), 0); b = [b for t, b in n[:at] if t == 'Call 1930'][-1:]  # the button, not the heading or the plan
     print('   tapping', b); b and tap(b[0]); time.sleep(4); check('and the dialler opens with 1930 in it', see('^1930$', 20) and 'kinshield' not in sh("dumpsys activity activities | grep -m1 -i ResumedActivity"))
-    # the sealed record: look at it, save it through Android's own file picker, then check the saved file on this computer
-    sh('rm -f /sdcard/Download/kinshield-record-*'); sh('am start -n in.kinshield.app/.MainActivity'); time.sleep(2); b = find('^See what it shows$|confirmed it. See it$', 20); b and tap(b)
-    check('the sealed record opens in the app', see('unchanged since it was sealed', 30)); b = find('^Save the file$', 20) if b else None; b and tap(b); b = b and see('^SAVE$', 30); shot('8-save'); b and tap(b); time.sleep(4)
-    name = sh('ls /sdcard/Download/').split(); name = next((n for n in name if n.startswith('kinshield-record-')), None); print('   saved', name); got = os.path.join(B, 'record.json'); name and adb('pull', '/sdcard/Download/' + name, got)
-    said = subprocess.run(['node', '-e', "require(process.argv[1]).verify(JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'))).then(r=>console.log(r.ok,r.lines,r.strength))", os.path.join(HERE, '../../../js/record-core.js'), got], capture_output=True, text=True).stdout.strip() if name else ''
-    check(f'the saved file is whole and its seal is genuine ({said})', said.startswith('true'))
+    # files are saved through Android's own picker
+    check('without Guard there is nothing to prove, and it does not offer to', not any('Sealed a record' in t for t, _ in nodes()))
+    fresh(); sh('am start -n in.kinshield.app/.MainActivity'); see('KinShield', 60); b = find('^Your data, and proof$', 25); b and tap(b); time.sleep(2); b = find('^Save a copy$', 20); got = b and saved(b, 'kinshield-data', '8-save')
+    check('a copy of the data is really saved', got and len(json.load(open(got, encoding='utf-8'))) > 0)
     crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
     print(f'{len(fails)} failed'); sys.exit(bool(fails))

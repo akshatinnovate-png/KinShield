@@ -12,7 +12,7 @@ def main(argv=None) -> int:
     s = c.add_parser("serve", help="run the API"); s.add_argument("--dir", default="kinshield-data"); s.add_argument("--port", type=int, default=8100)
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--lab", action="store_true", help="add practice endpoints on synthetic data")
     s = c.add_parser("verify", help="check a receipt or proof pack without any network"); s.add_argument("file"); s.add_argument("--key", required=True, help="the bank's log_key, or a file holding its kinshield.json")
-    s = c.add_parser("proof", help="check a victim's sealed record without any network"); s.add_argument("file"); s.add_argument("--paid", help='the bank\'s own time for the payment, like "2027-01-05 14:20" in India')
+    s = c.add_parser("proof", help="check a victim's sealed record without any network"); s.add_argument("file"); s.add_argument("--paid", help='the bank\'s own time for the payment, like "2027-01-05 14:20" in India'); s.add_argument("--fingerprint", help="the fingerprint in the complaint, if you have one")
     s = c.add_parser("keys", help="who may call this service, and the key that signs the log").add_subparsers(dest="keys", required=True)
     x = s.add_parser("add", help="make an API key, shown once"); x.add_argument("name"); x.add_argument("--role", choices=("pay", "desk", "admin"), required=True)
     y = s.add_parser("end", help="stop an API key"); y.add_argument("name"); y.add_argument("--in-hours", type=float, default=0)
@@ -58,7 +58,7 @@ def main(argv=None) -> int:
         from pathlib import Path
         from .claim import IST
         from .record import verify as check
-        r = check(json.loads(Path(o.file).read_text("utf-8")), round(datetime.fromisoformat(o.paid).replace(tzinfo=IST).timestamp() * 1000) if o.paid else None)
+        r = check(json.loads(Path(o.file).read_text("utf-8")), round(datetime.fromisoformat(o.paid).replace(tzinfo=IST).timestamp() * 1000) if o.paid else None, o.fingerprint)
         show(r)
         return 0 if r["ok"] else 1
     elif o.cmd == "keys":

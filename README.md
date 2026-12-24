@@ -84,11 +84,11 @@ The bank says "you entered your PIN". From 1 January 2027 [RBI's rules](https://
 
 1. **The phone seals it.** When a case starts, KinShield copies what Guard noticed in the last day: calls from unsaved numbers, scam messages (who and when, never the words), remote-control apps, and what the relative answered. Each line is chained to the one before, and the phone signs the end.
 2. **A relative's phone is the witness.** The family warning carries the record's fingerprint. Their phone signs when it received it, so not even the owner can rewrite those lines later.
-3. **The bank checks it without us.** On the page, where the file never leaves the computer, or with `kinshield proof record.json` or `POST /v1/records`. The bank can enter its own time for the payment, and that beats the victim's memory.
+3. **The bank checks it without us.** On the page, where the file never leaves the computer, or with `kinshield proof record.json` or `POST /v1/records`. The bank can enter its own time for the payment, and that beats the victim's memory. The complaint carries the fingerprint too, so whoever receives it becomes a second witness.
 
 The two checkers were written separately, in [JavaScript](shield/js/record-core.js) and [Python](core/kinshield/record.py). [A test](core/tests/test_record.py) gives both 1,500 genuine and altered files, and they must agree on every one.
 
-**What it can't show:** that the owner is honest (a person and a relative could stage a scam together), or whose phones signed. The bank should ring the relative. What the owner types is included but never counts as a sign. Without Guard the phone notices nothing by itself, so the file says so. And the case has to be started within a day of the call. No bank or court has seen one yet.
+**What it can't show:** that the owner is honest (a person and a relative could stage a scam together), or whose phones signed. The bank should ring the relative. What the owner types is included but never counts as a sign. Without Guard the phone notices nothing by itself, so the app doesn't offer a file. And the case has to be started within a day of the call. No bank or court has seen one yet.
 
 ## New: one person's case protects the whole family
 

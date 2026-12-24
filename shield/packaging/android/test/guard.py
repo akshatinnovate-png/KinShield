@@ -1,7 +1,7 @@
 """KinShield Guard on a real Android system: real notifications, a payment app opened from its icon, a relative paired through the
    app's own screens, and signed answers.    python3 shield/packaging/android/test/guard.py   after GUARD=1 build-apk.sh and apps.sh"""
 import json, os, re, subprocess, sys, time
-from device import B, HERE, adb, check, fails, find, nodes, peek, see, sh, shot, tap
+from device import B, HERE, adb, check, fails, find, nodes, peek, saved, see, sh, shot, tap
 PKG, NUM = 'in.kinshield.app', '+91 98123 45670'
 SCAM = 'This is CBI. A case is registered on your Aadhaar. You are under digital arrest. Transfer Rs 98,000 to rbi.verify@ybl for verification and tell nobody.'
 kin = subprocess.Popen(['node', os.path.join(HERE, 'relative.cjs')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -61,6 +61,13 @@ check('a relative’s signed warning, read from the notification: the first call
 # hang up, and what the app itself remembers
 chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 20); shot('g9-log'); check('the app shows what Guard noticed', ok)
 sh(f"am start -a android.intent.action.VIEW -d 'upi://pay?pa=rbi.verify@ybl&pn=RBI&am=98000&cu=INR' {PKG}/.PayActivity"); ok = see('stranger|told|message|scam|DANGER', 30); shot('g10-payee'); check('the payee from the scam message is recognised when a payment link names it', ok)
+# cheated after all: the case seals what Guard noticed, and the file saved by Android is checked on this computer, not by the app
+sh(f"am force-stop {PKG}"); sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' {PKG}/.MainActivity"); see('^DANGER$|matches known scam', 60)
+b = find('^I sent money$'); b and tap(b); time.sleep(3); b = find('^See what it shows$|confirmed it. See it$', 25); b and tap(b); ok = see('unchanged since it was sealed', 30); shot('g13-proof'); check('the case seals what Guard noticed', ok)
+b = find('^Save the file$', 20); got = b and saved(b, 'kinshield-record', 'g14-save')
+r = json.loads(subprocess.run(['node', '-e', "require(process.argv[1]).verify(JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'))).then(r=>console.log(JSON.stringify(r)))", os.path.join(HERE, '../../../js/record-core.js'), got], capture_output=True, text=True).stdout or '{}') if got else {}
+print('   the file says:', r.get('ok'), r.get('strength'), [s['k'] for s in r.get('signs', [])], [a['yes'] for a in r.get('answers', [])], [d['k'] for d in r.get('doubts', [])])
+check('the saved file is whole, and shows the scam message, the long call and the relative’s signed answer', r.get('ok') and {'msg', 'call', 'stopped'} <= {s['k'] for s in r['signs']} and r['answers'])
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))
 if fails: print('\n'.join(adb('logcat', '-d', '-s', 'KSGUARD', 'chromium', 'AndroidRuntime:E').splitlines()[-40:]))
 kin.kill(); print(f'{len(fails)} failed'); sys.exit(bool(fails))

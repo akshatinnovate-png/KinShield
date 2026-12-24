@@ -46,3 +46,10 @@ test('gathering twice writes nothing twice, and a call that ends is written agai
 test('a full record stops growing and still checks out', async () => {
   const p = phone(); for (let i = 0; i < 420; i++) await p.r.add('told', { t: String(i) }); assert.equal(p.r.size(), R.LINES); assert.ok((await sealed(p)).ok);
 });
+test('a phone that noticed nothing does not offer a file that would read as "no pressure"', async () => {
+  const p = phone(); assert.equal(p.r.noticed(), false); await p.r.gather(null, null); await p.r.add('told', { t: '{"k":"call"' }); await p.r.add('fact', { f: 'call', v: true }); assert.equal(p.r.noticed(), false); await p.r.gather(call(T0 - MIN, T0), null); assert.equal(p.r.noticed(), true);
+});
+test('whoever holds the complaint can check its fingerprint against the file', async () => {
+  const p = phone(); await p.r.add('told', { t: 'a' }); const known = p.r.head(); await p.r.add('told', { t: 'b' }); const f = await p.r.file(id.asha, 'Asha');
+  assert.equal((await R.verify(f, { known })).known, 2); assert.equal((await R.verify(f, { known: 'x' })).known, 0); assert.equal((await R.verify(f)).known, null);
+});

@@ -86,8 +86,9 @@ def _fp(pub: str) -> str:
     return _sha(pub)[:8].upper().replace("-", "X").replace("_", "X")
 
 
-def verify(f, paid_at: int | None = None) -> dict:
-    """paid_at: the bank's own time for the payment, in milliseconds. It wins over what the owner remembers."""
+def verify(f, paid_at: int | None = None, known: str | None = None) -> dict:
+    """paid_at: the bank's own time for the payment, in milliseconds. It wins over what the owner remembers.
+    known: a fingerprint someone already holds, such as the one in the complaint. It comes back as how many lines it vouches for (0: not from this record)."""
     no = lambda why, line=None: {"ok": False, "why": why, "line": line}  # noqa: E731
     if (not isinstance(f, dict) or f.get("kinshield") != "record" or not _int(f.get("v")) or f["v"] != 1 or not isinstance(f.get("lines"), list) or not 0 < len(f["lines"]) <= LINES
             or not all(_str(f.get(k)) for k in ("name", "alg", "pub")) or not isinstance(f.get("wits"), list) or len(f["wits"]) > 20):
@@ -197,4 +198,5 @@ def verify(f, paid_at: int | None = None) -> dict:
     if p is not None and L[0]["at"] - p > 2 * DAY:
         doubt("late", (L[0]["at"] - p) // DAY)
     return {"ok": True, "why": "", "line": None, "name": f["name"], "lines": len(L), "sealed": sealed, "key": _fp(f["pub"]), "fingerprint": h, "witnesses": wits, "answers": answers,
-            "doubts": doubts, "calls": calls, "signs": signs, "paid": paid, "during": during, "strength": "strong" if "remote" in kinds or len(kinds) >= 2 else "some" if kinds else "none"}
+            "doubts": doubts, "calls": calls, "signs": signs, "paid": paid, "during": during, "strength": "strong" if "remote" in kinds or len(kinds) >= 2 else "some" if kinds else "none",
+            "known": (heads.index(known.strip()) + 1 if known.strip() in heads else 0) if _str(known) and known else None}

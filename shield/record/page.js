@@ -1,16 +1,17 @@
 /* The checker page. Reads the file here, in this tab, and sends it nowhere. The example is made fresh with real keys by the same code the phones run. */
 (function () {
   'use strict';
-  const RK = window.RK, M = RK.Mandate, $ = s => document.querySelector(s), MIN = 6e4; let file = null, genuine = null, paidAt = null;
+  const RK = window.RK, M = RK.Mandate, $ = s => document.querySelector(s), MIN = 6e4; let file = null, genuine = null, paidAt = null, known = '';
   async function draw(say) {
-    const r = await RK.Record.verify(file, paidAt == null ? {} : { paidAt }); $('#done').hidden = false; RK.recordView($('#view'), file, r); $('#note').textContent = say || ''; $('#back').hidden = file === genuine; $('#forge').hidden = file !== genuine || !r.ok; document.querySelector('.tools form').hidden = !r.ok;
+    const r = await RK.Record.verify(file, { ...(paidAt == null ? {} : { paidAt }), known }); $('#done').hidden = false; RK.recordView($('#view'), file, r); $('#note').textContent = say || ''; $('#back').hidden = file === genuine; $('#forge').hidden = file !== genuine || !r.ok; document.querySelectorAll('.tools form').forEach(f => { f.hidden = !r.ok; });
   }
-  async function open(f, say) { genuine = file = f; paidAt = null; $('#paid').value = ''; await draw(say); $('#note').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  async function open(f, say) { genuine = file = f; paidAt = null; known = ''; $('#paid').value = ''; $('#fp').value = ''; await draw(say); $('#note').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   async function read(blob) { let f = null; if (blob.size < 6e6) try { f = JSON.parse(await blob.text()); } catch { /* not a record: said below */ } await open(f, blob.name); }
   $('#file').onchange = e => { if (e.target.files[0]) read(e.target.files[0]); e.target.value = ''; };
   addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
   addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); if (e.dataTransfer.files[0]) read(e.dataTransfer.files[0]); });
   $('#time').onsubmit = e => { e.preventDefault(); const t = Date.parse($('#paid').value); paidAt = Number.isNaN(t) ? null : t; draw(paidAt == null ? '' : 'Using your bank’s time for the payment.'); };
+  $('#print').onsubmit = e => { e.preventDefault(); known = $('#fp').value.trim(); draw(known ? 'Compared. See “Who can vouch for it”.' : ''); };
   $('#forge').onclick = () => { // what a dishonest bank clerk, or a scammer, would want: the payment an hour later, after the call
     file = JSON.parse(JSON.stringify(genuine)); let i = file.lines.findIndex(s => { try { const e = JSON.parse(s); return e.k === 'fact' && e.f === 'at'; } catch { return false; } }); if (i < 0) i = file.lines.length - 1;
     const e = JSON.parse(file.lines[i]); if (typeof e.v === 'number') e.v += 60 * MIN; else e.at += 60 * MIN; file.lines[i] = JSON.stringify(e); draw('One number in one line was changed.');

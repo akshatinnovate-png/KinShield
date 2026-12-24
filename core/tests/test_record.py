@@ -19,9 +19,10 @@ def files():
 
 def test_same_answer_on_every_file(files):
     for i, x in enumerate(files):
-        assert verify(x["file"], x["paidAt"]) == x["says"], (i, x["harm"])
+        assert verify(x["file"], x["paidAt"], x["known"]) == x["says"], (i, x["harm"])
     seen = Counter(x["says"]["why"] or x["says"]["strength"] for x in files)
     assert {"strong", "some", "none", "changed", "seal", "line", "format"} <= set(seen), seen
+    assert any(x["says"].get("known") == 0 for x in files) and any((x["says"].get("known") or 0) > 1 for x in files)
     doubts = {d["k"] for x in files if x["says"]["ok"] for d in x["says"]["doubts"]}
     assert {"witness", "self", "question", "answer", "nowitness", "later", "clock"} <= doubts, doubts
 

@@ -117,6 +117,7 @@ class ClaimReq(Strict):
 class RecordReq(Strict):
     record: dict = Field(description="The file the customer sent, as it is.")
     paid_at: float | None = Field(None, description="The bank's own time for the payment. It wins over what the customer remembers.")
+    fingerprint: str | None = Field(None, max_length=60, description="The fingerprint in the customer's complaint. 'known' says how many lines it vouches for.")
     lost_paise: int | None = Field(None, gt=0)
     reported_at: float | None = None
 
@@ -423,7 +424,7 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
 
     @app.post("/v1/records", dependencies=desk, tags=["proof"], summary="Check the sealed record a customer sent after a scam")
     def records(c: RecordReq) -> dict:
-        r = record.verify(c.record, None if c.paid_at is None else round(c.paid_at * 1000))
+        r = record.verify(c.record, None if c.paid_at is None else round(c.paid_at * 1000), c.fingerprint)
         if r["ok"] and c.lost_paise and r["paid"]:
             r["possible_compensation"] = claim.estimate(c.lost_paise, r["paid"]["at"] / 1000, c.reported_at or time.time())
         return {**r, "note": "Recorded signals, not a legal finding. The keys show which phones signed, not whose they are: ring the relative on a number you already have."}
