@@ -45,7 +45,7 @@
     /** Only a scam, only from a number that isn't saved, only in a one-to-one chat Android lets us answer. */
     function bait(e, who, kind, text, hot) {
       const o = decoy(); if (!o || !e.can || e.group || kind !== 'number' || !e.chat) return;
-      let c = st.chats[e.chat]; const human = d.D.read(text).human; if (!c && !hot && !human) return;
+      let c = st.chats[e.chat]; const r = d.D.read(text), human = r.human; if (!c && !hot && !(human && (r.money || human === 'hostage'))) return; // one alarming word in an ordinary message is not a scam
       if (!c) { c = { ...d.D.blank(who, now(), Math.floor(now() / 1000)), app: e.app }; if (!human) note('decoy', { who }); }
       if (c.end) return; if ((o.stop || {})[e.chat] >= c.from) { st.chats[e.chat] = c; return ended(c, 'owner'); }
       c = st.chats[e.chat] = { ...d.D.hear(c, text, now()), app: e.app }; delete due[e.chat];
