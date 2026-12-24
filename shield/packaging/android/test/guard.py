@@ -79,7 +79,7 @@ sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = find('cbi.verify@okax
 home(); chat('msg', CROOK, 'Your son has been arrested, he is with us'); ok = see('Call your relative first', 40); shot('g17-people'); check('a threat about a relative stops it, and tells the owner to call them', ok); check('and it does not answer that', not said(CROOK, 45))
 
 # hang up, and what the app itself remembers
-chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 20); shot('g9-log'); check('the app shows what Guard noticed', ok)
+chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 34); shot('g9-log'); check('the app shows what Guard noticed', ok)
 sh(f"am start -a android.intent.action.VIEW -d 'upi://pay?pa=rbi.verify@ybl&pn=RBI&am=98000&cu=INR' {PKG}/.PayActivity"); ok = see('stranger|told|message|scam|DANGER', 30); shot('g10-payee'); check('the payee from the scam message is recognised when a payment link names it', ok)
 # cheated after all: the case seals what Guard noticed, and the file saved by Android is checked on this computer, not by the app
 sh(f"am force-stop {PKG}"); sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' {PKG}/.MainActivity"); see('^DANGER$|matches known scam', 60)

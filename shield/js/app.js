@@ -63,6 +63,7 @@
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-go]'); if (!b) return;
+    if (b.dataset.go === cur && b.closest('#nav, #dock')) scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // the tab you are on takes you back to the top
     go(b.dataset.go);
     if (b.dataset.demo) setTimeout(() => playCall(b.dataset.demo), 500);
   });
