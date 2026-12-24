@@ -1,6 +1,6 @@
 """Runs the Android app on a real Android system (emulator or phone) and checks what a person would see.
    python3 shield/packaging/android/test/device.py      after build-apk.sh and apps.sh, with one device attached"""
-import base64, os, re, subprocess, sys, time
+import base64, os, re, struct, subprocess, sys, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(HERE, '../build')
 ADB = os.environ.get('ADB', 'adb'); fails = []; SHOP = 'upi://pay?pa=shop@okaxis&pn=Sharma%20Store&am=250.00&cu=INR&tr=ORD991&mc=5411'
 def adb(*a, t=120): return subprocess.run([ADB, *a], capture_output=True, text=True, timeout=t, errors='replace').stdout
@@ -20,7 +20,7 @@ def see(want, secs=90):
         for t, b in n:
             if re.search(want, t, re.I): return b
         time.sleep(1)
-    print('   on screen instead:', seen[:700])
+    print('   on screen instead:', seen[:700]); print('PEEK ' + peek())
     said = [l for l in adb('logcat', '-d', '-v', 'time', '-s', 'ActivityManager:I', 'ActivityTaskManager:I', 'PackageManager:I', 'AndroidRuntime:E').splitlines() if 'kinshield' in l or 'anydesk' in l]
     print('   what Android did:\n      ' + '\n      '.join(l[:260] for l in said[-25:])); return None
 def tap(b): sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
@@ -34,6 +34,12 @@ def log(want, secs=40):
 def check(name, ok): print(('ok    ' if ok else 'FAIL  ') + name, flush=True); ok or fails.append(name)
 def fresh(): sh('am force-stop in.kinshield.app'); sh('am force-stop t.upi'); adb('logcat', '-c')
 def link(u): fresh(); sh(f"am start -a android.intent.action.VIEW -d '{u}' in.kinshield.app")
+def peek():
+    # a small grey picture of the screen, printed in the log, for when words are not enough
+    d = subprocess.run([ADB, 'exec-out', 'screencap'], capture_output=True).stdout; w, h = struct.unpack('<II', d[:8]); px = d[len(d) - w * h * 4:]; k = 5
+    rows = b''.join(b'\0' + bytes(px[(y * w + x) * 4 + 1] & 0xE0 for x in range(0, w - k, k)) for y in range(0, h - k, k)); W, H = len(range(0, w - k, k)), len(range(0, h - k, k))
+    part = lambda t, b: struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b))
+    return base64.b64encode(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 0, 0, 0, 0)) + part(b'IDAT', zlib.compress(rows, 9)) + part(b'IEND', b'')).decode()
 def shot(n): 
     d = subprocess.run([ADB, 'exec-out', 'screencap', '-p'], capture_output=True).stdout; open(os.path.join(B, n + '.png'), 'wb').write(d)
 

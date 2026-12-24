@@ -163,9 +163,38 @@
   }
   const importPub = (alg, pub) => subtle().importKey('raw', unb64u(pub), ALGS[alg].imp, true, ['verify']);
   async function sign(id, msg) { return b64u(await subtle().sign(ALGS[id.alg].sig, id.privateKey, enc.encode(msg))); }
+  /* Older phones cannot check Ed25519, but the relative's newer phone signs with it. So we can check it ourselves: RFC 8032, section 5.1.7.
+     Only checking, which needs no secret. Signing always stays inside the phone's own crypto. */
+  const P = 2n ** 255n - 19n, L = 2n ** 252n + 27742317777372353535851937790883648493n, mod = (a, m = P) => ((a % m) + m) % m;
+  const power = (b, e, r = 1n) => { for (b = mod(b); e; e >>= 1n) { if (e & 1n) r = r * b % P; b = b * b % P; } return r; };
+  const D = mod(-121665n * power(121666n, P - 2n)), ROOT = power(2n, (P - 1n) / 4n), little = b => b.reduceRight((a, x) => a << 8n | BigInt(x), 0n);
+  function add([X, Y, Z, W], [x, y, z, w]) {
+    const a = mod((Y - X) * (y - x)), b = mod((Y + X) * (y + x)), c = mod(2n * W * w * D), d = mod(2n * Z * z), e = b - a, f = d - c, g = d + c, h = b + a;
+    return [mod(e * f), mod(g * h), mod(f * g), mod(e * h)];
+  }
+  function times(p, n) { let q = [0n, 1n, 1n, 0n]; for (; n; n >>= 1n) { if (n & 1n) q = add(q, p); p = add(p, p); } return q; }
+  function point(bytes) {
+    const n = little(bytes), y = n & (1n << 255n) - 1n, odd = n >> 255n; if (y >= P) return null;
+    const u = mod(y * y - 1n), v = mod(D * y * y + 1n); let x = mod(u * v ** 3n) * power(u * v ** 7n, (P - 5n) / 8n) % P;
+    const vx = v * x * x; if (mod(vx - u)) { if (mod(vx + u)) return null; x = x * ROOT % P; }
+    if (!x && odd) return null; if ((x & 1n) !== odd) x = P - x;
+    return [x, y, 1n, x * y % P];
+  }
+  const same = (p, q) => !mod(p[0] * q[2] - q[0] * p[2]) && !mod(p[1] * q[2] - q[1] * p[2]), BASE = point(Uint8Array.of(0x58, ...Array(31).fill(0x66)));
+  async function checkEd(pub, msg, sig) {
+    if (pub.length !== 32 || sig.length !== 64) return false;
+    const A = point(pub), R = point(sig.subarray(0, 32)), S = little(sig.subarray(32)); if (!A || !R || S >= L) return false;
+    if (same(times(A, 8n), [0n, 1n, 1n, 0n])) return false; // a key that would accept almost anything
+    const all = new Uint8Array(64 + msg.length); all.set(sig.subarray(0, 32)); all.set(pub, 32); all.set(msg, 64);
+    const k = mod(little(new Uint8Array(await subtle().digest('SHA-512', all))), L);
+    return same(times(BASE, S), add(R, times(A, k)));
+  }
+  let native = null; // can this phone check Ed25519 itself?
   async function verify(alg, pub, msg, sig) {
-    try { return await subtle().verify(ALGS[alg].sig, await importPub(alg, pub), unb64u(sig), enc.encode(msg)); }
-    catch (e) { return false; }
+    try {
+      if (alg === 'Ed25519') { native = native || (async () => importPub(alg, b64u(Uint8Array.of(0x58, ...Array(31).fill(0x66)))))().then(() => true, () => false); if (!(await native)) return await checkEd(unb64u(pub), enc.encode(msg), unb64u(sig)); }
+      return await subtle().verify(ALGS[alg].sig, await importPub(alg, pub), unb64u(sig), enc.encode(msg));
+    } catch (e) { return false; }
   }
   const fingerprint = async pub => (await sha256(pub)).slice(0, 8).toUpperCase().replace(/[-_]/g, 'X');
 
@@ -242,7 +271,7 @@
     return { ok: true, approve: !!env.body.ok, pending: p };
   }
 
-  const M = { VERSION, REQ_TTL, DEFAULT_RULES, DAY, SOON, loosens, due, stamp, refuse, makeChange, evaluate, lookalikeOf, upiLink, parseUpi, handOver, generateIdentity, sign, verify, fingerprint,
+  const M = { VERSION, REQ_TTL, DEFAULT_RULES, DAY, SOON, loosens, due, stamp, refuse, makeChange, evaluate, lookalikeOf, upiLink, parseUpi, handOver, generateIdentity, sign, verify, checkEd, fingerprint,
     seal, open, extract, checkSelf, openBank, bankToken, makeRequest, readRequest, makeDecision, readDecision, randomId, sha256, b64u, unb64u, fold, lev };
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = M; return; }
