@@ -1,4 +1,6 @@
+import base64
 import json
+import re
 
 import httpx
 import pytest
@@ -53,13 +55,30 @@ def net(tmp_path):
     return n
 
 
+def leaks(wire, *names):
+    """Which names can be read in this traffic, as sent or inside anything base64. A name needs a dot in it: four plain
+    letters turn up in 60 KB of encrypted text by chance, about once in 270 runs."""
+    assert all("." in n for n in names)
+    seen = [wire]
+    for x in re.findall(rb"[A-Za-z0-9+/_-]{12,}", wire):
+        for cut in range(4):  # a name can start at any place in the text
+            y = x[cut:].translate(bytes.maketrans(b"+/", b"-_"))
+            seen.append(base64.urlsafe_b64decode(y[:len(y) // 4 * 4]))
+    return [n for n in names if any(n.encode() in y for y in seen)]
+
+
+def test_the_leak_check_itself_finds_a_leak():
+    hidden = base64.b64encode(b"xx customer asha.verma pays").rstrip(b"=")
+    assert leaks(b'{"v":"' + hidden + b'"}', "asha.verma", "mule.1") == ["asha.verma"] and leaks(b"to mule.1@ybl", "mule.1") == ["mule.1"]
+
+
 def test_no_secret_crosses_the_wire_or_stays_behind(net):
     for n in NAMES:
-        net[n].suspect("mule.1@ybl", "asha")
+        net[n].suspect("mule.1@ybl", "asha.verma")
     net.rounds(2)
     wire = b"".join(w for _, w in net.wire)
     secrets_ = [json.loads((net.dirs[n] / "node.json").read_text()) for n in NAMES]
-    assert b"mule.1" not in wire and b"asha" not in wire
+    assert not leaks(wire, "mule.1", "asha.verma")
     for s in secrets_:
         assert s["share"]["secret"].encode() not in wire and "coeffs" not in s and s["shares"] == {}
     assert len({s["share"]["group"] for s in secrets_}) == 1

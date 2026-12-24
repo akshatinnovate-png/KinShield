@@ -16,7 +16,7 @@ from kinshield.engine import DAY, BadRequest, Engine, change_message, family_mes
 from kinshield.server import create, rotate_log
 from kinshield.signer import HybridKey
 from kinshield.translog import canon, sealed_leaf, verify_receipt, verify_with, verify_witness
-from test_ring import NAMES, Net
+from test_ring import NAMES, Net, leaks
 
 NOW = 1.8e9
 THREAT = [{"from": "stranger", "name": "call", "text": "CBI here, pay mule@ybl"}]
@@ -223,8 +223,8 @@ def circle(tmp_path):
     net.rounds()
     net.e = {n: Engine(tmp_path / n, HybridKey.generate()) for n in NAMES}
     for n, e in net.e.items():
-        e.enrol("asha"); net[n].watch(e.log, [])
-        net.ids = [e.decide(pay())["id"] for _ in range(3)]
+        e.enrol("asha.verma"); net[n].watch(e.log, [])
+        net.ids = [e.decide(pay("asha.verma", "mule.1@ybl"))["id"] for _ in range(3)]
     net.rounds(1)
     return net
 
@@ -236,7 +236,7 @@ def test_other_banks_countersign_and_a_receipt_carries_it(circle):
     assert verify_witness(r, "North", keys, need=2) == []  # their signature names whose log it was
     r["witness"] = r["witness"][:1] * 2
     assert verify_witness(r, "East", keys, need=2) == []  # one bank twice is one bank
-    assert not any(b"mule@ybl" in w or b"asha" in w for _, w in circle.wire)
+    assert not leaks(b"\n".join(w for _, w in circle.wire), "mule.1", "asha.verma")
 
 
 def test_a_rewritten_history_is_refused_for_good(circle, tmp_path):
