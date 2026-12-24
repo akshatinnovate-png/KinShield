@@ -49,6 +49,9 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 | Will Guard nag me every day? | It could have | It speaks up only after one of those three things. Of 2,214 ordinary texts, none counts as a scam message, and 0.5% would bring one question if they came from an unsaved number |
 | It reads my notifications? | It has to, to notice a scam | Checked on the phone and forgotten. It keeps who, when and the score for a day, never the words, and the app has no internet permission. Android asks you for each of its three permissions |
 | Her phone is old and mine is new. Does pairing work? | No. An older phone couldn't check the newer phone's signature and called it a fake | It checks the signature itself now ([tests](../shield/tests/oldphone.test.cjs): the standard's own examples, and Node's answers on random ones) |
+| I've just been cheated and I'm panicking. Which of your screens do I open? | You had to know. There was a checker, a complaint form, a checklist and more | One box. Say what happened, and [KinShield takes the case](../shield/js/case-core.js): it plans the steps, shows one at a time, asks only what changes the plan, writes the complaint and waits on the home screen until you finish |
+| What if it misunderstands me? | A wrong "no money has left" could cost the money | It doesn't take a doubtful "no" from words; it asks. On the last 30 of 100 test sentences, none of which it had seen, it understood 19 fully and got no fact wrong. It shows the words behind each fact, with a button to correct it. We wrote those sentences, so real people may do worse |
+| Who decided the order of the steps? | | We did: how much harm each step stops per minute is our judgement, not a measurement. Given that, the order is exactly the least harmful one, checked against every other order in all 1,152 situations |
 | Is there a backup? | No | Encrypted, taken while running, checked entry by entry when restored |
 
 ## Still open

@@ -63,6 +63,19 @@ On Android, install the app from the browser. Then press **Share** on any messag
 with no copying or pasting. The message is answered on the phone ([`sw.js`](shield/sw.js)), works with no internet, and is deleted as it is read.
 iPhones don't let web apps join the Share menu. Not yet tried on a real phone.
 
+## New: say what happened, and KinShield takes the case
+
+"A CBI officer is on the phone. I sent 45,000 to rbi-safevault@okaxis and gave him the OTP." That is all anyone has to type, in English, Hindi or Hinglish.
+
+1. **It understands.** Each fact is shown with the words it came from. It asks about anything unclear and takes only a plain "no" from words, because a wrong "no" could cost the money.
+2. **It plans.** It finds the order that lets the least harm happen while you act: hang up before anything else, get them off your screen *before* you type a new PIN, then 1930 while the money can still be stopped.
+3. **It works by itself.** It writes the complaint, puts their UPI ID on watch, takes the caller's number from Guard, works out RBI's money-back date and prepares the message to your family.
+4. **It changes its mind.** Say "he called again" and the plan changes. An unfinished case waits on the home screen.
+
+It never calls, sends or pays by itself. It stays silent while the scammer can hear, removes OTPs, PINs and card numbers from what you write, and works with no internet and no AI service.
+Code: [`case-core.js`](shield/js/case-core.js). Tests: [`case.test.cjs`](shield/tests/case.test.cjs) checks its plan against every other allowed order in all 1,152 situations.
+How much harm each step stops is our own judgement, not a measurement.
+
 ## New: KinShield Guard steps in before the payment app
 
 The biggest hole in every scam warning, ours included: the victim opens Google Pay and types the payment in themselves. Guard closes it on Android.

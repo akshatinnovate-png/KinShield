@@ -323,3 +323,25 @@ html.lite .snake,html.lite .held,html.lite .eyes{animation:none}
 #trustBox{display:block;columns:2 400px;column-gap:14px}#trustBox .card{break-inside:avoid;margin-bottom:14px}#trustBox .btn{margin-top:14px}#trustBox .fm-big{margin:18px 0 12px}
 html:not([lang=hi]) #langBtn span,html:not([lang=hi]) #recLang{font-family:system-ui,sans-serif}/* don't fetch the 251 KB Hindi font just to draw the switch */
 .cmp-back{margin:12px 0;background:#ffbf1f;color:#15171c;border-radius:18px;padding:14px 18px}.cmp-back b{font-size:1.1rem}.cmp-back p{margin:4px 0 0;line-height:1.45}
+
+/* KinShield on the case: one thing to do, large; everything else below it */
+.cs-now{--on:#15171c;--pill:#fff;background:var(--marigold);color:var(--on);border-radius:32px;padding:clamp(24px,5vw,56px);margin-bottom:14px}
+.cs-now.hot{--on:#fff;--pill:#a3200e;background:var(--red)}.cs-now.ok{--on:#fff;--pill:#127448;background:#127448}
+.cs-now h2{font-size:clamp(38px,7vw,72px);line-height:1;letter-spacing:-.035em;font-weight:800;margin:0 0 16px;max-width:15ch;text-wrap:balance;outline:0}
+.cs-now p{font-size:20px;max-width:52ch}.cs-now .cs-k{font-weight:650;margin-bottom:14px}.cs-now q{display:block;margin-top:10px;font-weight:650}
+.cs-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.cs-go .btn{min-height:58px;font-size:20px;padding:8px 28px}
+.cs-main{background:var(--on);color:var(--pill)}.cs-alt{box-shadow:inset 0 0 0 2px var(--on);color:var(--on)}
+.cs-say{margin-top:18px;min-height:44px;text-decoration:underline;text-underline-offset:.25em;font-weight:600}.cs-now .cs-quiet{margin-top:20px;font-size:17px}
+.cs-now .input{background:#fff;color:#15171c;font-size:19px}.cs-now form .btn{margin-top:12px;min-height:56px;font-size:20px;padding-inline:30px}.cs-now form{max-width:640px;margin-top:20px}
+.cs-or{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}.cs-or span{flex:1 0 100%;font-weight:600}
+.cs-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin-top:14px}#caseBox>.card{margin-top:14px}
+.cs-list li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:12px 0;border-top:2px solid var(--rule)}.cs-list li:first-child{border-top:0;padding-top:0}.cs-list b{font-weight:650;display:block}.cs-list small{color:var(--mute);font-size:16px;overflow-wrap:anywhere}.cs-list .tlink{flex:none;font-size:16px}
+#csSay .btn.primary{margin-top:10px}.cs-two #csSay{margin-top:14px}.cs-two .lbl{display:block;margin-bottom:8px}
+.cs-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:end}.cs-form label{font-weight:600}.cs-form .input{margin-top:5px;font-weight:450}.cs-form small{color:var(--mute);font-weight:450}
+.cs-plan{counter-reset:n}.cs-plan li{counter-increment:n;display:flex;align-items:baseline;gap:12px;padding:9px 0;font-weight:550}.cs-plan li::before{content:counter(n);font-weight:800;min-width:1.2em}.cs-plan li span{flex:1}.cs-plan .done{color:var(--mute)}.cs-plan .done::before{content:'✓';color:var(--ok)}.cs-plan [aria-current]{font-weight:800}
+#csLetter pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.cs-end{color:var(--mute);margin:18px 4px}
+.case-in{display:block;width:100%;text-align:left;background:var(--marigold);color:#15171c;border-radius:22px;padding:20px 24px;margin-bottom:14px}.case-in b{display:block;font-size:22px;font-weight:750;letter-spacing:-.01em;line-height:1.15}.case-in span{font-size:17px}
+.sos-hero+.case-in{margin-top:14px;margin-bottom:0}.case-in+.sos-grid{margin-top:14px}
+.cs-ask{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:18px 24px;border-radius:22px;background:var(--marigold);color:#15171c}.cs-ask b{font-size:20px;margin-right:6px}.cs-ask .btn{background:#15171c;color:#fff}
+#askWho{grid-column:1/-1;margin-top:12px;padding:18px;border-radius:18px;background:#fff;color:#15171c}#askWho b{display:block;margin-bottom:12px;font-size:19px}#askWho .btn.light{box-shadow:inset 0 0 0 2px #15171c}
+@media(max-width:860px){.cs-two{grid-template-columns:minmax(0,1fr)}.cs-go .btn{flex:1 1 100%}}

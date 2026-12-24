@@ -23,6 +23,13 @@ def see(want, secs=90):
     print('   on screen instead:', seen[:700]); print('PEEK ' + peek())
     said = [l for l in adb('logcat', '-d', '-v', 'time', '-s', 'ActivityManager:I', 'ActivityTaskManager:I', 'PackageManager:I', 'AndroidRuntime:E').splitlines() if 'kinshield' in l or 'anydesk' in l]
     print('   what Android did:\n      ' + '\n      '.join(l[:260] for l in said[-25:])); return None
+def find(want, tries=14):  # on the screen, not just on the page
+    h = int(re.search(r'x(\d+)', sh('wm size')).group(1))
+    for _ in range(tries):
+        for t, b in nodes():
+            if re.search(want, t, re.I) and b[3] - b[1] > 20 and 150 < (b[1] + b[3]) // 2 < h - 330: return b
+        sh(f'input swipe 500 {h * 6 // 10} 500 {h * 35 // 100} 300'); time.sleep(.7)
+    print(f'   could not find {want}. The page says:', ' | '.join(f'{t[:40]} {b[1]}-{b[3]}' for t, b in nodes() if t)[:900])
 def tap(b): sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
 def log(want, secs=40):
     end = time.time() + secs
@@ -68,5 +75,14 @@ if __name__ == '__main__':
         n += 1; seen += bool(ok)
     check(f'a remote-control app installed today is noticed ({seen} of 5)', seen == 5)
     fresh(); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' in.kinshield.app/.MainActivity"); ok = see('^DANGER$|matches known scam'); shot('6-share'); check('a shared message is checked', ok)
+    # from a scam message to the dialler, by tapping what the screen says: the whole case agent, in the app
+    sh('settings put global animator_duration_scale 0'); fresh(); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' in.kinshield.app/.MainActivity"); see('^DANGER$|matches known scam')
+    b = find('^I sent money$'); b and tap(b); asked = 0
+    for _ in range(4):
+        time.sleep(1.5); n = nodes(); q = [t for t, _ in n if t.endswith('?')]; no = [b for t, b in n if t == 'No']
+        if not no: break
+        asked += 1; print('   asks:', q[0] if q else ''); tap(no[0])
+    check(f'the case asks what it needs ({asked} questions), then says to call 1930', asked == 3 and see('^Call 1930$', 20)); shot('7-case')
+    b = [b for t, b in nodes() if t == 'Call 1930'][-1:]; b and tap(b[0]); time.sleep(4); check('and the dialler opens with 1930 in it', '1930' in adb('shell', "dumpsys activity activities | grep -iE 'tel:|dial'") or see('^1930$|1930', 10))
     crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
     print(f'{len(fails)} failed'); sys.exit(bool(fails))

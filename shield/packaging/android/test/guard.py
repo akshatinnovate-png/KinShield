@@ -15,13 +15,6 @@ def sent(secs=30):
         m = re.findall(r'to (https://wa\.me/\S+)', adb('logcat', '-d', '-s', 'TESTCHAT:I'))
         if m: adb('logcat', '-c'); return m[-1]
         time.sleep(1)
-def find(want, tries=14):  # on the screen, not just on the page
-    h = int(re.search(r'x(\d+)', sh('wm size')).group(1))
-    for _ in range(tries):
-        for t, b in nodes():
-            if re.search(want, t, re.I) and b[3] - b[1] > 20 and 150 < (b[1] + b[3]) // 2 < h - 330: return b
-        sh(f'input swipe 500 {h * 6 // 10} 500 {h * 35 // 100} 300'); time.sleep(.7)
-    print(f'   could not find {want}. The page says:', ' | '.join(f'{t[:40]} {b[1]}-{b[3]}' for t, b in nodes() if t)[:900])
 def write(label, text):
     b = find(label); b and tap(b); time.sleep(1.5); sh(f"input text '{text}'"); time.sleep(.7); sh('input keyevent 4'); time.sleep(1); return bool(b)
 
