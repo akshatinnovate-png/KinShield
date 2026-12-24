@@ -140,6 +140,9 @@ test('100 more sentences: whatever it does not understand it leaves unknown, so 
   let full = 0; for (const [t, want] of MORE) { let good = true; const f = K.read(t, NOW); for (const [k, v] of Object.entries(want)) { if (f[k] == null) { if (v !== null) good = false; } else assert.deepEqual(f[k], v, `${t}\n  ${k}`); } full += good; }
   assert.ok(full >= 90, `${full} of ${MORE.length}`);
 });
+test('money and a secret in one breath are both heard, and a code is never taken for an amount', () => {
+  for (const [t, paid, amount] of [['मैंने एक आदमी को 5000 भेज दिए और ओटीपी बता दिया', true, 5000], ['maine 5000 bhej diye aur otp bata diya', true, 5000], ['maine otp 482913 de diya', undefined, undefined], ['मैंने ओटीपी 482913 दे दिया', undefined, undefined], ['I gave him my PIN 4821', undefined, undefined], ['I told him the OTP and then sent 700 rupees', true, 700]]) { const f = K.read(t, NOW); assert.deepEqual([f.secret, f.paid, f.amount], [true, paid, amount], t); }
+});
 test('a "no" is never taken from words that are less than plain', () => { for (const t of ["if I don't pay he will arrest me", 'I am not sure I paid', "I can't tell if money was sent", 'I hope I have not paid a scammer?', 'maybe not paid', 'they said not to tell anyone I paid 500']) assert.notEqual(K.read(t, NOW).paid, false, t); });
 test('tells the owner’s own story from a stranger’s message', () => {
   for (const [t, w] of [['I paid 5000 to a fake shop', 'mine'], ['Someone is calling me and says he is police', 'mine'], ['मैंने पैसे भेज दिए', 'mine'], ['maine otp bata diya', 'mine'], ['my grandmother gave her PIN on a call', 'mine'],

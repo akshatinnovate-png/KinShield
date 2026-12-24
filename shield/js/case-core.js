@@ -19,7 +19,7 @@
   const NO = rx("(?:i|we|he|she|they) (?:have |has |had |did |do )?(?:not|never) (?:\\w+ )?(?:paid|pay|sent|send|transfer\\w*|given|give|install\\w*|download\\w*|share\\w*|tell|told|enter\\w*)", "(?:i|we|he|she|they) (?:have|has|had|did|do)n'?t (?:\\w+ )?(?:paid|pay|sent|send|lose|transfer\\w*|given|give|install\\w*|download\\w*|share\\w*|tell|told|enter\\w*)", "^did not (?:pay|send|share|tell|give|install|download)\\b.*", "refused to (?:pay|send|share|tell|give|install)", "(?:almost|nearly) (?:paid|sent|transferred|gave|told|shared|installed)", "was about to (?:pay|send|transfer|give|tell|share|install)", "maine .{0,24}(?:nahi|nahin|nhi) \\w+", "maine .{0,24}(?:nahi|nahin|nhi)", "मैंने .{0,24}(?:नहीं|नही) [\\p{L}\\p{M}]+", "not (?:the|my) (?:otp|pin|password)");
   const IF = rx("if", "hope", "sure", "maybe", "think", "wonder", "they said", "shayad", "शायद", "unless", "agar", "अगर", "वरना", "warna", "otherwise");
   const ASKED = rx("ask(?:s|ed|ing)?(?: me| us)?", "tell(?:s|ing)? me to", "told me to", "want(?:s|ed)? me to", "says? i (?:must|have to|should)", "demand\\w*", "(?:he|she|they|caller|man|woman|person|officer|and|who|also) (?:wants?|needs?)", "asking for", "should i", "have to", "keh? (?:raha|rahi|rahe)", "bol (?:raha|rahi|rahe)", "maang? (?:raha|rahi|rahe)", "mang (?:raha|rahi|rahe)", "कह (?:रहा|रही|रहे)", "बोल (?:रहा|रही|रहे)", "माँग (?:रहा|रही|रहे)", "मांग (?:रहा|रही|रहे)", "ma?ang[ea]y?", "माँग[ेा]", "मांग[ेा]", "को कहा", "ko (?:kaha|bola)");
-  const MONEY = "(?:money|rs|rupees?|amount|paisa|paise|paisey|rupaye|rupay|पैसे|पैसा|रुपये|रुपए|रकम|₹)";
+  const cash = /₹|rupe|\brs\b|money|pais[ae]|पैस|रुप/iu;
   const PAID = rx("(?:i|we|he|she|they|mom|mum|mummy|mother|dad|papa|father|grandma|grandmother|grandfather|dadi|nani|uncle|aunt|wife|husband|brother|sister)(?:'ve|'s| have| has| had)?(?: already| just| then| also| even)* (?:paid|sent|transferred|deposited|invested|gave)(?! me\\b| us\\b| (?:him |them |her )?(?:the |my |our |his )(?:otp|pin|card|phone|password|aadhaar|details))", "(?:already|just|and|then|have|has|had) (?:paid|sent|transferred|deposited)(?! me| us)", "lost (?:\\w+ ){0,2}(?:money|savings)", "lost (?:about |over |nearly )?(?:rs\\.? ?|₹ ?)?\\d[\\d,.]*k?", "(?:made|tricked|convinced|forced|got|fooled) (?:me|us|him|her|them) (?:to |into )?(?:pay|send|transfer|deposit)\\w*", "(?:went|gone|left|disappeared|vanished|missing)(?: out)?(?: of| from)? my (?:\\w+ )?account", "(?:took|stole|withdrew|deducted) (?:rs\\.? ?|₹ ?)?(?:\\d[\\d,.]*k?|money|all)",
     `(?:money|amount|\\d+k?) (?:is|was|has|got|has been|have been|is all|were)?\\s*(?:gone|deducted|debited|cut|stolen|taken)`, "(?:deducted|debited|stolen|withdrawn) from my", "^(?:paid|sent|transferred|deposited|gave) (?:rs\\.? ?|₹ ?)?\\d[\\d,.]*k?", "(?:cheated|scammed|robbed|duped|conned) (?:of|out of|for) .{0,8}\\d[\\d,.]*k?", "\\d[\\d,.]*k? ?(?:rs\\.?|rupees?|rupaye)? (?:was|were|got|is|has been|have been) (?:deducted|debited|taken|cut|stolen)", "\\d[\\d,.]*(?: rupaye| rs)? le liy[ea]", "maine .{0,24}bhej[aei]", "maine .{0,20}(?:paise|\\d+k?) .{0,10}diy[ae]", "(?:ठग|लूट|ले) लि[एय]े?", "(?:money|payment|transaction|transfer) (?:has |have )?(?:went|gone) through", "ने .{0,30}(?:भेजे|भेजा|भेजी|दिए|दिये)",
     "(?:bhej|de|kar|transfer kar|pay kar|jama kar|daal|dal)(?: )(?:diya|diye|diy[ae]?|di|dia|die|chuka|chuki|chuke)", "(?:kat|nikal|chale?|ud|doob) (?:gaye?|gaya|gye|gya|liye)", "(?:भेज|दे|ट्रांसफर कर|ट्रांसफ़र कर|जमा कर|भुगतान कर|डाल) (?:दिए|दिये|दिया|दी|चुका|चुकी|चुके)", "(?:कट|निकल|चले|चला|उड़|डूब) (?:गए|गये|गया|गई|लिए)");
@@ -51,7 +51,7 @@
 
   /** -> { paid, call, remote, secret, asked: true|false|absent, amount, at, near, utr, ids[], phones[], links[], from: { fact: words } } */
   function read(text, now) {
-    const f = { ids: [], phones: [], links: [], from: {} }, all = clean(text), set = (k, v, s) => { if (v === false && (f[k] === true || !NO.test(s) || IF.test(s))) return; f[k] = v; f.from[k] = s.slice(0, 160); };
+    const f = { ids: [], phones: [], links: [], from: {} }, all = scrub(text), set = (k, v, s) => { if (v === false && (f[k] === true || !NO.test(s) || IF.test(s))) return; f[k] = v; f.from[k] = s.slice(0, 160); };
     f.ids = O.ids(all).slice(0, 5);
     const rest = all.replace(/[\w.-]+\s?@\s?[\w.-]+/g, ' ');
     f.phones = [...new Set([...rest.matchAll(/(?<!\d)(?:\+?91[\s-]?|0)?([6-9]\d{4}[\s-]?\d{5})(?!\d)/g)].map(m => m[1].replace(/\D/g, '')))].slice(0, 5);
@@ -61,20 +61,20 @@
     let told = null, near = false; // was the last thing said about money leaving?
     for (const c of split(all)) {
       const not = NOT.test(c), asked = ASKED.test(c), money = c.replace(/[\w.-]+\s?@\s?[\w.-]+/g, ' ').replace(/(?<!\d)(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)|(?<!\d)\d{12}(?!\d)|\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|\bat \d{1,2}:\d{2}|\d{1,2}(?:st|nd|rd|th)?\s*(?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b/gi, ' ').replace(/\d+\s*(?:min\w*|hours?|hrs?|days?|weeks?|ghant\w|din|मिनट|घंटे|दिन|years?|साल)/giu, ' ');
-      const app = APP.test(c), secret = SECRET.test(c), paid = PAID.test(c);
+      let both = false; const app = APP.test(c), secret = SECRET.test(c), paid = PAID.test(c);
       const didIt = /^(?:so |and )?(?:i|we|he|she|they) did(?: it| that| so)?$/i.test(c); // "they told me to download it, and I did"
       if (didIt && told) { set(told, true, c); told = null; continue; }
       if (app && asked && !not) told = 'remote'; else if (secret && asked && !not) told = 'secret'; else if (asked && !not) told = 'paid'; else if (!asked) told = null;
       if (app && DID.test(c) && !(asked && !not)) set('remote', !not, c);
       else if (not && !asked && rx('(?:install|download)\\w*', 'इंस्टॉल', 'डाउनलोड').test(c)) set('remote', false, c);
-      if (secret && (GAVE.test(c) || rx('not (?:the|my|any)? ?(?:otp|pin|password|card)').test(c))) { if (!asked) set('secret', !not, c); }
+      if (secret && (GAVE.test(c) || rx('not (?:the|my|any)? ?(?:otp|pin|password|card)').test(c))) { if (!asked) set('secret', !not, c); if (paid && !not && !asked && (cash.test(c) || O.amounts(money).some(n => n >= 100))) { set('paid', true, c); both = true; } } // both in one breath
       else if (paid && !(app && !/₹|\d{3}/.test(c))) { if (asked && !not) set('asked', true, c); else set('paid', !not, c); }
       else if (not && rx('paid', 'pay', 'los[et]', 'sent', 'send', 'transfer\\w*', 'given', 'give', 'bhej\\w*', 'diy[ae]', 'भेज\\p{L}*\\p{M}*', 'दिए', 'दिया').test(c) && !asked) set('paid', false, c);
       if (asked && rx('pay', 'send', 'transfer', 'deposit', 'money', 'fees?', 'paise', 'paisa', 'bhejne', 'पैसे', 'भेजने', '₹\\s*\\d+', 'rs\\.? ?\\d+', '\\d[\\d,]{2,}k?', '\\d+k').test(c)) set('asked', true, c);
       if (HUNG.test(c)) { if (!not) { f.call = false; f.from.call = c.slice(0, 160); } } else if (NOWCALL.test(c) && !(not && !/let me|allow/i.test(c)) && !rx('was', 'were', 'tha', 'thi', 'था', 'थी', 'थे', 'yesterday', 'kal', 'कल').test(c)) set('call', true, c);
       if (CALLED.test(c)) f.called = true;
       if (app) f.app = true;
-      const gone = paid && !not && !asked; if (gone || (near && !not && !asked && /₹|\brs\b|rupee|रुपये/iu.test(money))) sums.push(...O.amounts(money));
+      const gone = paid && !not && !asked && (!(secret && GAVE.test(c)) || both); if (gone || (near && !not && !asked && /₹|\brs\b|rupee|रुपये/iu.test(money))) sums.push(...O.amounts(money));
       near = gone && !O.amounts(money).length;
     }
     if (f.paid) { const u = [...new Set(sums)]; if (u.length === 1) f.amount = u[0]; else if (u.length > 1) f.amounts = u; const t = time(all, now); if (t) { f.at = t.at; f.near = t.near; } }
