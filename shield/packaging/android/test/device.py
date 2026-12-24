@@ -36,24 +36,25 @@ def link(u): fresh(); sh(f"am start -a android.intent.action.VIEW -d '{u}' in.ki
 def shot(n): 
     d = subprocess.run([ADB, 'exec-out', 'screencap', '-p'], capture_output=True).stdout; open(os.path.join(B, n + '.png'), 'wb').write(d)
 
-sh('uninstall com.anydesk.anydeskandroid'); adb('uninstall', 'com.anydesk.anydeskandroid')
-for f in ('KinShield.apk', 'test/upi.apk'): print(adb('install', '-r', '-g', os.path.join(B, f), t=300).strip()[-60:])
-check('Android gives it no internet', 'android.permission.INTERNET' not in sh('dumpsys package in.kinshield.app'))
-who = sh(f"cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '{SHOP}'"); check('Android offers it for UPI links', 'in.kinshield.app/.PayActivity' in who and 't.upi' in who)
+if __name__ == '__main__':
+    sh('uninstall com.anydesk.anydeskandroid'); adb('uninstall', 'com.anydesk.anydeskandroid')
+    for f in ('KinShield.apk', 'test/upi.apk'): print(adb('install', '-r', '-g', os.path.join(B, f), t=300).strip()[-60:])
+    check('Android gives it no internet', 'android.permission.INTERNET' not in sh('dumpsys package in.kinshield.app'))
+    who = sh(f"cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '{SHOP}'"); check('Android offers it for UPI links', 'in.kinshield.app/.PayActivity' in who and 't.upi' in who)
 
-fresh(); sh(f"am start -n t.upi/t.Shop --es u '{SHOP}'"); b = see(r'^Pay ₹250 in my UPI app'); shot('1-shop'); check('a shop payment is checked first', b)
-if b:
-    tap(b); time.sleep(3); shot('2-choose')
-    if not log('opened', 6):
-        c = see('TestUPI|Just once', 30); c and tap(c); time.sleep(1); c = not log('opened', 4) and see('Just once', 5); c and tap(c)
-    check('the UPI app gets the same link, order number included', SHOP in (log(r'opened \S+') or ''))
-    check('the shop hears that it worked', log('shop got -1 Status=SUCCESS&txnRef=ORD991'))
-link('upi://pay?pa=9876500000@ybl&pn=SBI%20Refund%20Desk&am=4999&tn=Cashback%20refund'); ok = see('^DANGER$|matches known scam'); shot('3-refund'); check('a refund trap is stopped', ok)
-link('upi://mandate?pa=movies@okaxis&pn=Movie%20Club&am=99&amrule=MAX&recur=MONTHLY&validityend=31122036'); ok = see('up to ₹99 every month'); shot('4-autopay'); check('autopay is explained', ok)
-seen = 0
-for n in range(5):  # five times over: this one once ended on the home screen
-    adb('install', '-r', os.path.join(B, 'test/anydesk.apk')); link(SHOP); ok = see('can see or control this screen.*AnyDesk', 45); seen += bool(ok); shot(f'5-remote-{n + 1}'); adb('uninstall', 'com.anydesk.anydeskandroid')
-check(f'a remote-control app installed today is noticed ({seen} of 5)', seen == 5)
-fresh(); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' in.kinshield.app/.MainActivity"); ok = see('^DANGER$|matches known scam'); shot('6-share'); check('a shared message is checked', ok)
-crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
-print(f'{len(fails)} failed'); sys.exit(bool(fails))
+    fresh(); sh(f"am start -n t.upi/t.Shop --es u '{SHOP}'"); b = see(r'^Pay ₹250 in my UPI app'); shot('1-shop'); check('a shop payment is checked first', b)
+    if b:
+        tap(b); time.sleep(3); shot('2-choose')
+        if not log('opened', 6):
+            c = see('TestUPI|Just once', 30); c and tap(c); time.sleep(1); c = not log('opened', 4) and see('Just once', 5); c and tap(c)
+        check('the UPI app gets the same link, order number included', SHOP in (log(r'opened \S+') or ''))
+        check('the shop hears that it worked', log('shop got -1 Status=SUCCESS&txnRef=ORD991'))
+    link('upi://pay?pa=9876500000@ybl&pn=SBI%20Refund%20Desk&am=4999&tn=Cashback%20refund'); ok = see('^DANGER$|matches known scam'); shot('3-refund'); check('a refund trap is stopped', ok)
+    link('upi://mandate?pa=movies@okaxis&pn=Movie%20Club&am=99&amrule=MAX&recur=MONTHLY&validityend=31122036'); ok = see('up to ₹99 every month'); shot('4-autopay'); check('autopay is explained', ok)
+    seen = 0
+    for n in range(5):  # five times over: this one once ended on the home screen
+        adb('install', '-r', os.path.join(B, 'test/anydesk.apk')); link(SHOP); ok = see('can see or control this screen.*AnyDesk', 45); seen += bool(ok); shot(f'5-remote-{n + 1}'); adb('uninstall', 'com.anydesk.anydeskandroid')
+    check(f'a remote-control app installed today is noticed ({seen} of 5)', seen == 5)
+    fresh(); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' in.kinshield.app/.MainActivity"); ok = see('^DANGER$|matches known scam'); shot('6-share'); check('a shared message is checked', ok)
+    crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
+    print(f'{len(fails)} failed'); sys.exit(bool(fails))

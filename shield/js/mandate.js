@@ -509,6 +509,7 @@
   const when = t => new Date(t).toLocaleString(H() ? 'hi-IN' : 'en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   function changeText(x) {
     const v = x.val || {}, who = st.elder.checker ? st.elder.checker.name : '';
+    if (x.what === 'guard') return T(`Open ${v.app}`, `${v.app} खोलना`);
     if (x.what === 'unpair') return T(`Stop using ${who || 'the checker'}`, `${who || 'जाँचकर्ता'} को हटाना`);
     if (x.what === 'pay') return T(`Pay ${rs(v.am)} to ${v.pn} without an answer`, `जवाब के बिना ${v.pn} को ${rs(v.am)} देना`);
     const n = { perPayment: ['Limit for one payment', 'एक भुगतान की सीमा'], newPayee: ['Limit for someone new', 'नए व्यक्ति की सीमा'], onCall: ['Stop asking during phone calls', 'फ़ोन कॉल के दौरान न पूछना'], lookalike: ['Stop checking copied names', 'नक़ली नाम न जाँचना'], danger: ['Ignore scam signs', 'ठगी के संकेत अनदेखे करना'] }[v.key] || [v.key, v.key];
@@ -552,8 +553,17 @@
     const ready = now ? M.due(st.elder.changes, now) : [];
     ready.forEach(apply); if (view.name === 'home') render();
   }
+  // Guard stopped a payment app on their phone. Nobody hurries here either: call first, then answer
+  function vGuardAsk(v, r, n) {
+    return `<div class="card pad fm-focus"><p class="fm-kicker">${T('KinShield Guard stopped them', 'किनशील्ड गार्ड ने उन्हें रोका')}</p><h3 class="fm-big">${T(`${n} wants to open ${esc(r.val.app)}`, `${n} ${esc(r.val.app)} खोलना चाहते हैं`)}</h3>
+      <p class="fm-lead"><b>${esc(RK.guardWhy(r.val, H()))}</b></p>
+      <div class="fm-note"><b>${T('Call them first', 'पहले उन्हें फ़ोन करें')}</b><p>${T('If the line is busy, the scammer may still be talking to them. Say no, and keep calling.', 'अगर लाइन व्यस्त है, तो ठग अभी भी बात कर रहा हो सकता है। मना करें, और फ़ोन करते रहें।')}</p>${v.who.phone ? `<a class="btn light" href="tel:+${digits(v.who.phone)}">${T(`Call ${n}`, `${n} को फ़ोन करें`)}</a>` : ''}</div>
+      <label class="toggle"><input type="checkbox" id="fmSpoke"><i></i><span>${T(`I have spoken to ${n} and nobody else was on the line`, `मैंने ${n} से बात की है और लाइन पर कोई और नहीं था`)}</span></label>
+      <div class="row gap wrap"><button class="btn bad xl" id="fmNo">${T('No, stop them', 'नहीं, रोकें')}</button><button class="btn good xl" id="fmYes" disabled>${T('It’s fine, let them', 'ठीक है, जाने दें')}</button></div></div>`;
+  }
   function vVet(v) {
     const r = v.request, n = esc(v.who.name), out = r.what === 'unpair';
+    if (r.what === 'guard') return vGuardAsk(v, r, n);
     const text = out ? T(`${n} wants to stop using you as their checker`, `${n} आपको जाँचकर्ता से हटाना चाहते हैं`) : `${n}: ${esc(changeText(r))}`;
     return `<div class="card pad fm-focus"><p class="fm-kicker">${T('Change to protection', 'सुरक्षा में बदलाव')} ✓</p><h3 class="fm-big">${text}</h3>
       <p class="fm-lead">${T(`If you do nothing, this starts ${when(r.due)}.`, `आप कुछ न करें तो यह ${when(r.due)} से लागू होगा।`)}</p>
@@ -564,7 +574,7 @@
   async function vetted(v, ok) {
     if (ok) try { await owner(); } catch (e) { return toast(whyLock(), 4500); }
     const link = linkFor(await M.makeDecision(await identity(), v.request, v.hash, ok), v.request.ret || v.who.ret);
-    const msg = (ok ? T('Yes, you can change this. Tap to finish:', 'हाँ, आप यह बदल सकते हैं। पूरा करने के लिए दबाएँ:') : T('Please don’t change this yet. If someone on the phone asked you to, hang up. Tap to see:', 'कृपया अभी यह न बदलें। अगर फ़ोन पर किसी ने कहा है, तो काट दें। देखने के लिए दबाएँ:')) + '\n' + link;
+    const msg = (v.request.what === 'guard' ? (ok ? T('It’s fine, you can open it. KinShield Guard reads this answer by itself:', 'ठीक है, आप इसे खोल सकते हैं। किनशील्ड गार्ड यह जवाब ख़ुद पढ़ लेगा:') : T('No. Don’t pay. If someone is on the phone, hang up and call me:', 'नहीं। पैसे न भेजें। अगर कोई फ़ोन पर है, तो काटकर मुझे फ़ोन करें:')) : ok ? T('Yes, you can change this. Tap to finish:', 'हाँ, आप यह बदल सकते हैं। पूरा करने के लिए दबाएँ:') : T('Please don’t change this yet. If someone on the phone asked you to, hang up. Tap to see:', 'कृपया अभी यह न बदलें। अगर फ़ोन पर किसी ने कहा है, तो काट दें। देखने के लिए दबाएँ:')) + '\n' + link;
     whatsapp(v.who.phone, msg);
     show({ name: 'sent', phone: v.who.phone, msg, link, kicker: T('Answer sent', 'जवाब भेजा'), title: T(`Send this to ${esc(v.who.name)}`, `यह ${esc(v.who.name)} को भेजें`), text: T('Their phone checks your signature before anything changes.', 'कुछ भी बदलने से पहले उनका फ़ोन आपके हस्ताक्षर जाँचेगा।') });
   }
@@ -635,6 +645,7 @@
       }
       if (ch.why !== 'unknown') return bad(ch.why);
       const r = await M.readDecision(token, c.alg, c.pub, st.elder.pending);
+      if (!r.ok && r.why === 'unknown' && NATIVE && NATIVE.guardStatus && NATIVE.guardStatus()) { NATIVE.guardHear('#fm=' + token); return show({ name: 'notice', kicker: 'KinShield Guard', title: T('Answer received', 'जवाब मिला'), text: T('Open your payment app again.', 'अपना भुगतान ऐप फिर खोलें।') }); }
       if (!r.ok) return bad(r.why);
       if (r.pending.status === 'waiting') { r.pending.status = r.approve ? 'approved' : 'refused'; r.pending.dec = token; save(); }
       if (!r.approve) speak(T(`${c.name} said no. Do not pay. If someone is on the phone, hang up.`, `${c.name} ने मना किया है। भुगतान न करें। अगर कोई फ़ोन पर है, तो काट दें।`));

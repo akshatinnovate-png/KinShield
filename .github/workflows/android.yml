@@ -8,14 +8,19 @@ jobs:
   build-and-try:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { app: [KinShield, KinShield-Guard] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - name: Build the app and two pretend apps
-        run: sh shield/packaging/build-apk.sh && sh shield/packaging/android/test/apps.sh
+      - name: Build the app and three pretend apps
+        run: |
+          [ ${{ matrix.app }} = KinShield ] || export GUARD=1
+          sh shield/packaging/build-apk.sh build/${{ matrix.app }}.apk && sh shield/packaging/android/test/apps.sh
       - uses: actions/upload-artifact@v4
-        with: { name: KinShield-apk, path: shield/packaging/android/build/KinShield.apk }
+        with: { name: "${{ matrix.app }}-apk", path: "shield/packaging/android/build/${{ matrix.app }}.apk" }
       - name: Start Android 14
         run: |
           sudo chmod 666 /dev/kvm; export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
@@ -25,7 +30,7 @@ jobs:
           sleep 5; $ANDROID_HOME/emulator/emulator-check accel || true
           timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; settings put global window_animation_scale 0; settings put global transition_animation_scale 0' || { tail -60 emu.log; $ANDROID_HOME/platform-tools/adb devices; exit 1; }
       - name: Use it like a person would
-        run: ADB=$ANDROID_HOME/platform-tools/adb python3 shield/packaging/android/test/device.py
+        run: ADB=$ANDROID_HOME/platform-tools/adb python3 shield/packaging/android/test/${{ matrix.app == 'KinShield' && 'device' || 'guard' }}.py
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: screens, path: "shield/packaging/android/build/*.png" }
+        with: { name: "screens-${{ matrix.app }}", path: "shield/packaging/android/build/*.png" }

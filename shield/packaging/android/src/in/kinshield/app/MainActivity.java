@@ -42,10 +42,10 @@ import java.util.Map;
 
 /* KinShield for Android: the web app runs from the APK's assets on a private https origin. The app has no internet permission. */
 public class MainActivity extends Activity {
-    private static final String HOST = "appassets.androidplatform.net";
+    static final String HOST = "appassets.androidplatform.net";
     private static final long DAY = 24L * 60 * 60 * 1000;
     // Apps a scammer asks people to install to see or control their phone. Keep in step with <queries> in the manifest
-    private static final String[] REMOTE = {"com.anydesk.anydeskandroid", "com.anydesk.adcontrol.ad1", "com.teamviewer.quicksupport.market", "com.teamviewer.host.market",
+    static final String[] REMOTE = {"com.anydesk.anydeskandroid", "com.anydesk.adcontrol.ad1", "com.teamviewer.quicksupport.market", "com.teamviewer.host.market",
         "com.teamviewer.teamviewer.market.mobile", "com.carriez.flutter_hbb", "com.sand.airdroid", "com.sand.airmirror", "com.sand.aircasttv",
         "net.christianbeier.droidvnc_ng", "com.logmein.rescuemobile", "com.zoho.assist.agent", "com.islonline.isllight.mobile.android"};
     protected String start() { return "https://" + HOST + "/index.html"; }
@@ -84,18 +84,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                Uri u = r.getUrl();
-                if (!HOST.equals(u.getHost())) return null;
-                String p = u.getPath();
-                if (p == null || p.equals("/") || p.isEmpty()) p = "/index.html";
-                try {
-                    InputStream in = getAssets().open("www" + p);
-                    Map<String, String> h = new HashMap<>();
-                    h.put("Cache-Control", "no-cache");
-                    return new WebResourceResponse(mime(p), "utf-8", 200, "OK", h, in);
-                } catch (Exception e) {
-                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), null);
-                }
+                return asset(MainActivity.this, r.getUrl());
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -194,10 +183,10 @@ public class MainActivity extends Activity {
 
     /* Time that "set your phone's date to tomorrow" does not move. It counts the time the phone has been on, so it can fall behind
        while the phone is off but never runs ahead. */
-    private synchronized long steadyNow() {
-        SharedPreferences sp = getSharedPreferences("clock", MODE_PRIVATE);
+    static synchronized long steadyNow(android.content.Context c) {
+        SharedPreferences sp = c.getSharedPreferences("clock", MODE_PRIVATE);
         long up = SystemClock.elapsedRealtime(), t = sp.getLong("t", 0), at = sp.getLong("up", 0);
-        int boot = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+        int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
         t = t == 0 ? System.currentTimeMillis() : t + (boot == sp.getInt("boot", -1) && up >= at ? up - at : up);
         sp.edit().putLong("t", t).putLong("up", up).putInt("boot", boot).apply();
         return t;
@@ -293,6 +282,21 @@ public class MainActivity extends Activity {
         web.postDelayed(() -> { if (listening) beginListening(); }, ms);
     }
 
+    /* A page of ours, from inside the app. Anything else is not our host and gets no answer: there is no internet permission. */
+    static WebResourceResponse asset(android.content.Context c, Uri u) {
+        if (!HOST.equals(u.getHost())) return null;
+        String p = u.getPath();
+        if (p == null || p.equals("/") || p.isEmpty()) p = "/index.html";
+        try {
+            InputStream in = c.getAssets().open("www" + p);
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "no-cache");
+            return new WebResourceResponse(mime(p), "utf-8", 200, "OK", h, in);
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), null);
+        }
+    }
+
     private static String mime(String p) {
         String l = p.toLowerCase(Locale.ROOT);
         if (l.endsWith(".html")) return "text/html";
@@ -312,7 +316,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean ready() { return ttsReady; }
         @JavascriptInterface public String take() { return takeArrived(); }
         @JavascriptInterface public void pay(String link) { runOnUiThread(() -> payWith(link)); }
-        @JavascriptInterface public double now() { return steadyNow(); }
+        @JavascriptInterface public double now() { return steadyNow(MainActivity.this); }
         @JavascriptInterface public String remote() { return MainActivity.this.remote(); }
         @JavascriptInterface public void speak(String text, String lang, float rate, float pitch, boolean flush) {
             if (!ttsReady) return;
@@ -331,6 +335,10 @@ public class MainActivity extends Activity {
             return m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION;
         }
         @JavascriptInterface public boolean speaking() { return ttsReady && tts.isSpeaking(); }
+        // KinShield Guard: which of its three switches are on. Empty in the ordinary build, which does not contain it.
+        @JavascriptInterface public String guardStatus() { return Guard.status(MainActivity.this); }
+        @JavascriptInterface public void guardSetup(String which) { runOnUiThread(() -> Guard.setup(MainActivity.this, which)); }
+        @JavascriptInterface public void guardHear(String text) { runOnUiThread(() -> Guard.hear(text)); }
         @JavascriptInterface public void startListening(String lang) {
             runOnUiThread(() -> {
                 srLang = lang != null && lang.startsWith("hi") ? "hi-IN" : "en-IN";

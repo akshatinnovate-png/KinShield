@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- lets the app hide windows other apps draw on top of it -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+    <!--guard-permissions-->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
@@ -28,9 +29,10 @@
         <package android:name="com.logmein.rescuemobile" />
         <package android:name="com.zoho.assist.agent" />
         <package android:name="com.islonline.isllight.mobile.android" />
+        <!--guard-queries-->
     </queries>
     <application android:label="KinShield" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
-        android:theme="@style/AppTheme" android:hardwareAccelerated="true" android:usesCleartextTraffic="false">
+        android:theme="@style/AppTheme" android:hardwareAccelerated="true" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
@@ -57,5 +59,6 @@
                 <data android:scheme="upi" android:host="mandate" />
             </intent-filter>
         </activity>
+        <!--guard-app-->
     </application>
 </manifest>

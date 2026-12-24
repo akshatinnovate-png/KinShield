@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-export const PAGES = ['index.html', 'app.html', 'origin.html', 'lab/index.html', 'show/index.html'];
+export const PAGES = ['index.html', 'app.html', 'origin.html', 'lab/index.html', 'show/index.html', 'guard.html', 'guard/index.html'];
 const root = fileURLToPath(new URL('../', import.meta.url));
 const TAG = /\n<meta http-equiv="Content-Security-Policy"[^>]*>\n<meta name="referrer" content="no-referrer">/;
 

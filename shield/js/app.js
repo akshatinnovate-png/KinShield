@@ -637,7 +637,9 @@
     let j = null; try { j = JSON.parse(window.RakshakNative.take()); } catch (e) { }
     if (!j || !j.data) return false;
     const run = () => {
-      if (j.kind === 'photo') { go('scan'); readPhoto(j.data); }
+      const fam = j.kind === 'text' && RK.Mandate && RK.Mandate.extract(j.data); // a relative's signed link, shared from WhatsApp
+      if (fam) RK.Mandate.onIncoming(fam);
+      else if (j.kind === 'photo') { go('scan'); readPhoto(j.data); }
       else if (j.kind === 'pay') { const r = RK.analyzeQR(j.data); if (r.level === 'danger' || r.kind !== 'upi') showResult(r); else RKFamily.startPay({ ...r.upi, raw: j.data }, r.level, true); }
       else { go('check'); msgIn.value = j.data; showResult(RK.analyzeText(j.data, 'message')); }
     };

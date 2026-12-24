@@ -1,0 +1,16 @@
+/* The screen Guard puts in front of a payment app, and nothing else. Marigold asks, red stops. */
+.guard{--ink:#15171c;--on:#fff;display:flex;flex-direction:column;min-height:100%;padding:7% 6.5% 6%;color:var(--ink);background:#ffbf1f;font-family:'Anek Latin','Anek Devanagari',system-ui,sans-serif;line-height:1.35}
+.guard.stop{--ink:#fff;--on:#a3200e;background:#b92612}
+.guard *{box-sizing:border-box;margin:0}
+.g-top{display:flex;align-items:center;gap:.5em;font-weight:600;font-size:1em}.g-top i{width:1.1em;height:1.3em;background:currentColor;clip-path:polygon(50% 0,100% 16%,100% 56%,50% 100%,0 56%,0 16%)}
+.g-top em{font-style:normal;margin-left:auto;font-weight:500}
+.guard h1{font-size:2.65em;line-height:1.04;letter-spacing:-.025em;font-weight:750;margin:.75em 0 .5em;outline:0;text-wrap:balance;max-width:12em}
+.g-fact{padding:.85em 0;border-block:2px solid currentColor;margin-bottom:.95em}.g-fact b{display:block;font-size:1.4em;line-height:1.2;overflow-wrap:anywhere}.g-fact span{font-size:1.05em}
+.guard p{font-size:1.15em;max-width:26em}
+.g-act{margin-top:auto;padding-top:1.4em;display:grid;gap:.6em}
+.g-b,.g-on{font:inherit;font-size:1.15em;font-weight:650;min-height:3.1em;padding:.5em 1em;border-radius:1.1em;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.g-b.main{background:var(--ink);color:var(--on);border-color:var(--ink)}
+.g-wait{min-height:3.1em;display:grid;place-items:center;font-weight:650;font-size:1.15em;text-align:center;border:2px dashed currentColor;border-radius:1.1em;padding:.5em 1em}
+.g-on{border:0;font-weight:500;font-size:1.02em;min-height:2.8em;text-decoration:underline;text-underline-offset:.25em}.g-on:disabled{text-decoration:none;cursor:default}
+.g-b:focus-visible,.g-on:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (hover:hover){.g-b:hover{filter:brightness(1.12)}}

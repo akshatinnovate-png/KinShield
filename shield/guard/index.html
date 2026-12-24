@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KinShield Guard, on a pretend phone</title>
+<meta name="description" content="Send this phone a scam, start a long call, then open the payment app. The real KinShield Guard decides what happens.">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="../vendor/fonts/anek.css"><link rel="stylesheet" href="../css/guard.css"><link rel="stylesheet" href="sim.css"></head><body>
+<header><a href="../">KinShield</a><nav><a href="../app.html">Phone app</a><a href="../origin.html">Origin Check</a><a href="../show/">Story</a></nav></header>
+<main>
+<section class="say"><h1>The scammer is on the line. KinShield steps in before you pay.</h1>
+<p>KinShield Guard runs on Android and steps in front of any UPI or bank app while someone is being scammed. This phone is pretend, but the Guard inside it is the real one. Try to get past it.</p>
+<div class="stories" role="group" aria-label="Stories"><button data-story="arrest">Digital arrest<small>A 12-minute video call from “CBI”</small></button><button data-story="kyc">A scary message<small>Then a payment. Is it connected?</small></button><button data-story="remote">Screen sharing<small>“Install this so I can help you”</small></button><button data-story="day">An ordinary day<small>Nothing should happen</small></button></div>
+<details><summary>Or be the scammer yourself</summary>
+<form id="send"><label for="txt">Send this phone a message</label><textarea id="txt" rows="3">Your electricity will be cut tonight at 9:30 pm. Pay Rs 1,250 now to officer@ybl or call 98123 45670</textarea><div class="row"><button>Send</button><button type="button" data-do="call">Start a video call</button><button type="button" data-do="hang">Hang up</button><button type="button" data-do="later">5 minutes later</button></div></form></details></section>
+<section class="stage"><div class="phone" id="phone"><div class="bar"><b id="clock"></b><span id="oncall" hidden></span></div>
+<div class="home" id="home"><div class="notes" id="notes" aria-live="polite"></div><div class="big" id="big"></div><div class="apps"><button id="pay"><i>₹</i>PayApp</button><button id="chat"><i>☰</i>Chats</button></div></div>
+<div class="payapp" id="payapp" hidden><h2>PayApp</h2><p>The payment app is open.</p><button id="close">Close it</button></div>
+<div class="over" id="over" hidden></div></div></section>
+<section class="side"><div class="kin" id="kin" hidden><h2>Rohan’s phone</h2><p id="kinText"></p><div class="row"><button data-kin="1">Yes, it’s fine</button><button data-kin="0" class="no">No, stop</button></div><small>His answer is signed with his own key. A copy or a forgery does not open the phone.</small></div>
+<h2>What Guard kept</h2><ul id="log"></ul><p class="fine">Never the words of a message. Deleted after a day. The Android app has no internet permission, so it cannot send this anywhere.</p></section>
+</main>
+<script src="../js/scam-data.js"></script><script src="../js/scam-meaning.js"></script><script src="../js/script-core.js"></script><script src="../js/scam-learned.js"></script><script src="../js/scam-model.js"></script><script src="../js/scam-engine.js"></script>
+<script src="../js/mandate-core.js"></script><script src="../js/origin-core.js"></script><script src="../js/guard-core.js"></script><script src="../js/guard-brain.js"></script><script src="../js/guard-screen.js"></script><script src="sim.js"></script>
+</body></html>

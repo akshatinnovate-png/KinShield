@@ -16,3 +16,9 @@ test('someone else controlling the screen always holds the payment, whatever the
   const rules = { perPayment: 0, newPayee: 99999, onCall: false, lookalike: false, danger: false };
   const r = M.evaluate({ pa: 'shop@okaxis', am: 10 }, { rules, known: [{ pa: 'shop@okaxis', at: 0 }], remote: 'AnyDesk' }); assert.ok(r.hold); assert.deepEqual(r.reasons, [{ k: 'remote', v: 'AnyDesk' }]);
 });
+test('Guard is only in the Guard build, and that build still cannot reach the internet', () => {
+  const g = require('child_process').execFileSync('python3', [path.join(A, 'guard.py')], { encoding: 'utf8' }), svc = fs.readFileSync(path.join(A, 'src/in/kinshield/app/Guard.java'), 'utf8');
+  assert.ok(!/BIND_NOTIFICATION|PACKAGE_USAGE|SYSTEM_ALERT/.test(manifest)); assert.match(g, /BIND_NOTIFICATION_LISTENER_SERVICE/); assert.ok(!/<uses-permission[^>]*(?:INTERNET|READ_SMS|RECEIVE_SMS|READ_CONTACTS|READ_CALL_LOG|ACCESSIBILITY)/.test(g)); assert.ok(!g.includes('<!--guard'));
+  for (const b of g.match(/<package android:name="[^"]+"/g).map(x => x.split('"')[1])) assert.ok(svc.includes(`"${b}"`) || java.includes(`"${b}"`), b);
+});
+test('Guard never writes a message to Android\'s log', () => { const svc = fs.readFileSync(path.join(A, 'src/in/kinshield/app/Guard.java'), 'utf8'); for (const l of svc.match(/Log\.\w\(.*/g)) assert.ok(!/text|title|who|json/.test(l), l); });
