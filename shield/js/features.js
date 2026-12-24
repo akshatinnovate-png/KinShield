@@ -58,8 +58,22 @@
       if (done.size === steps.length) { FX.sfx('safe'); const [x, y] = FX.centerOf($('#sosList')); FX.burst(x, y, ['#0e9f6e', '#4338ca', '#f97316'], 80); }
       renderSOS();
     });
+    showBack();
     $('#fType').innerHTML = RK.FRAUD_TYPES[H() ? 'hi' : 'en'].map(x => `<option>${esc(x)}</option>`).join('');
   }
+  /* what they may get back, and by when: RBI's rule for losses up to ₹50,000 */
+  function showBack() {
+    const n = +$('#fAmt').value.replace(/[^\d.]/g, ''), t = Date.parse($('#fWhen').value), now = Date.now();
+    const d = x => new Date(x + 'T00:00:00').toLocaleDateString(H() ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long' }), r = n > 0 && t && t <= now ? RK.Refund.refund(n, t, now) : null;
+    const both = tx('Tell both 1930 and your bank', '1930 और अपने बैंक, दोनों को बताएँ');
+    const [head, body] = !r ? [tx('You may get money back', 'आपको पैसे वापस मिल सकते हैं'), tx(`For payments made in 2027, RBI lets you claim 85% of a loss up to ₹50,000, at most ₹25,000, once in your life. ${both} within 5 days. Fill in the date and amount to see yours.`, `2027 में किए गए भुगतान पर, ₹50,000 तक के नुकसान का 85%, ज़्यादा से ज़्यादा ₹25,000, जीवन में एक बार मिल सकता है। यह RBI का नियम है। ${both}, 5 दिन के अंदर। अपना हिसाब देखने के लिए तारीख़ और रक़म भरें।`)]
+      : r.state === 'yes' ? [tx(`You may get back up to ₹${r.back.toLocaleString('en-IN')}`, `आपको ₹${r.back.toLocaleString('en-IN')} तक वापस मिल सकते हैं`), tx(`${both} by ${d(r.by)}. RBI allows this once in your life, even if you were tricked into paying. Your bank checks the claim, so it is not a promise.`, `${both}, ${d(r.by)} तक। RBI जीवन में एक बार इसकी अनुमति देता है, चाहे ठग ने आपसे ही भुगतान करवाया हो। बैंक दावे की जाँच करता है, इसलिए यह पक्का वादा नहीं है।`)]
+      : r.state === 'big' ? [tx('Report it now', 'अभी शिकायत करें'), tx(`RBI's small-loss scheme stops at ₹50,000. But if you did nothing wrong, or the bank was careless, you may get all of it back. ${both} by ${d(r.by)}. The bank has to prove it was your fault, not you.`, `RBI की छोटे नुकसान वाली योजना ₹50,000 तक है। पर अगर आपकी ग़लती नहीं थी, या बैंक ने लापरवाही की, तो पूरा पैसा वापस मिल सकता है। ${both}, ${d(r.by)} तक। ग़लती आपकी थी, यह बैंक को साबित करना है।`)]
+      : r.state === 'late' ? [tx('Report it anyway', 'फिर भी शिकायत करें'), tx(`The 5 days for RBI's small-loss scheme have passed. ${both} today: money can still be frozen, and if the bank was careless it must pay you back.`, `RBI की छोटे नुकसान वाली योजना के 5 दिन निकल चुके हैं। ${both}, आज ही: पैसा अब भी रोका जा सकता है, और बैंक की लापरवाही हो तो उसे लौटाना होगा।`)]
+      : [tx('Report it now', 'अभी शिकायत करें'), tx(`RBI's small-loss scheme covers payments made in 2027, so not this one. ${both} at once: money can still be frozen.`, `RBI की छोटे नुकसान वाली योजना 2027 में किए गए भुगतान के लिए है, इसलिए इस पर लागू नहीं। ${both}, तुरंत: पैसा अब भी रोका जा सकता है।`)];
+    $('#cmpBack').innerHTML = `<b>${esc(head)}</b><p>${esc(body)}</p>`;
+  }
+  $('#fAmt').addEventListener('input', showBack); $('#fWhen').addEventListener('input', showBack);
   $('#cmpMake').onclick = () => {
     const v = id => $(id).value.trim(), when = v('#fWhen') ? new Date(v('#fWhen')).toLocaleString(H() ? 'hi-IN' : 'en-IN') : '—';
     const amt = v('#fAmt') ? '₹' + Number(v('#fAmt').replace(/\D/g, '')).toLocaleString('en-IN') : '—';

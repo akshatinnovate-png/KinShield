@@ -56,7 +56,7 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 | `flow.py` | Tracing, forecast and hold planning | Fick's laws of diffusion on a graph, greedy cover |
 | `pressure.py` | Choosing, or being told? | Hick–Hyman law, Fitts's law, Ville's inequality |
 | `access.py`, `backup.py`, `client.py` | API keys with roles, encrypted backup, and a client that fails safely | scrypt, AES-256-GCM |
-| `claim.py` | Proof pack and possible compensation | RBI/2026-27/167, from published summaries |
+| `claim.py` | Proof pack and possible compensation | RBI/2026-27/167, read in RBI's own text and tested on its worked examples |
 | `knowledge.py` | Quoted, sourced answers | [AegisEdge](../rag/README.md), our offline hybrid RAG |
 | `agents/` | Runtime with budgets and approvals, chase agent, case agent, red-team agent | |
 | `grounded.py` | Refuses any sentence whose amounts, IDs, dates or words are not in the evidence. Used on every complaint, whoever writes it | |

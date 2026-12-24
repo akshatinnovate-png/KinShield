@@ -42,7 +42,7 @@ def test_decide_receipt_claim_and_offline_check(c, tmp_path, capsys):
     k = c.get("/.well-known/kinshield.json").json()
     assert verify_receipt(r, unb64(k["log_key"]))
     p = c.post("/v1/claims", json={"decisions": [d["id"]], "reported_at": time.time()}).json()
-    assert p["signs_of_duress"] and "confirm" in p["rules"]["status"]
+    assert p["signs_of_duress"] and "Id=13543" in p["rules"]["url"]
     (tmp_path / "k").write_text(json.dumps(k)); (tmp_path / "p").write_text(json.dumps(p))
     assert cli.main(["verify", str(tmp_path / "p"), "--key", str(tmp_path / "k")]) == 0
     p["receipts"][0]["entry"]["act"] = "pay"; (tmp_path / "p").write_text(json.dumps(p))

@@ -59,6 +59,21 @@ def test_silence_is_a_no(e):
         e.answer(h["id"], "approve", e.fam.sign([1, 2], family_message(h | {"verdict": "approve"})), now=late)
 
 
+def test_compensation_matches_the_examples_in_rbis_own_text():
+    """RBI/2026-27/167, paragraph 76T, illustrations 1 and 2, and its limits."""
+    at = lambda *d: claim.datetime(*d, 12, tzinfo=claim.IST).timestamp()  # noqa: E731
+    t, rs = at(2027, 3, 1), lambda n: n * 100  # noqa: E731
+    one = claim.estimate(rs(40_000), t, t, recovered=rs(15_000))
+    assert one["paise"] == rs(21_250) and one["paid_by"] == {"rbi": rs(16_250), "customer_bank": rs(2_500), "receiving_bank": rs(2_500)}
+    two = claim.estimate(rs(40_000), t, t)
+    assert two["paise"] == rs(25_000) == sum(two["paid_by"].values()) and two["paid_by"]["rbi"] == rs(19_118)
+    assert claim.estimate(rs(29_411), t, t)["paise"] < rs(25_000) == claim.estimate(rs(29_412), t, t)["paise"]
+    assert claim.estimate(rs(70_000), t, t, recovered=rs(30_000))["paise"] == 0  # the limit is on the whole loss
+    assert claim.estimate(rs(50_000), t, at(2027, 3, 6))["paise"] and not claim.estimate(rs(50_000), t, at(2027, 3, 7))["paise"]
+    assert claim.estimate(rs(900), at(2027, 12, 31), at(2028, 1, 2))["paise"] and not claim.estimate(rs(900), at(2028, 1, 2), at(2028, 1, 2))["paise"]
+    assert not claim.estimate(rs(900), at(2026, 12, 31), at(2027, 1, 1))["paise"]
+
+
 def test_claim_pack(e):
     t = 1_798_800_000  # 2 January 2027
     d = e.decide({"owner": "asha", "pay": {"pa": "rbi.verify@ybl", "paise": 2000000}, "sources": CALL, "on_call": True}, now=t)

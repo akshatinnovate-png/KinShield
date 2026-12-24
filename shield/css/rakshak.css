@@ -322,3 +322,4 @@ html.lite .snake,html.lite .held,html.lite .eyes{animation:none}
 @media(max-width:560px){.dr-bar{grid-template-columns:1fr auto}.dr-bar i{display:none}}
 #trustBox{display:block;columns:2 400px;column-gap:14px}#trustBox .card{break-inside:avoid;margin-bottom:14px}#trustBox .btn{margin-top:14px}#trustBox .fm-big{margin:18px 0 12px}
 html:not([lang=hi]) #langBtn span,html:not([lang=hi]) #recLang{font-family:system-ui,sans-serif}/* don't fetch the 251 KB Hindi font just to draw the switch */
+.cmp-back{margin:12px 0;background:#ffbf1f;color:#15171c;border-radius:18px;padding:14px 18px}.cmp-back b{font-size:1.1rem}.cmp-back p{margin:4px 0 0;line-height:1.45}
