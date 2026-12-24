@@ -92,3 +92,9 @@ test('the relative who writes about the scammer is not taken for the scammer', a
 test('a stranger’s warning about the milkman is just another message', async () => {
   const p = guard('rohan', [as('asha')]); await p.msg('+91 90000 11111', await warn(phone('thief'), { ids: ['milk@okaxis'] })); assert.equal(p.a.payee('milk@okaxis'), null); assert.equal(p.B.log().some(l => l.k === 'alarm'), false);
 });
+test('it speaks up while the phone is still ringing, for that number only', async () => {
+  const p = guard('rohan', [as('asha')]), bell = (title, uri) => p.B.ring({ title, uri, app: 'Phone' }); assert.equal(bell('+91 98123 45670'), null); await p.msg('Asha', await warn(phone('asha')));
+  const v = bell('+91 98123 45670'); assert.equal(v.act, 'ring'); assert.equal(v.reasons[0].warned.by, 'asha'); assert.ok(bell('~ 98123 45670'));
+  for (const [t, u] of [['+91 98123 45671'], ['Maa'], ['+91 98123 45670', 'content://com.android.contacts/1'], [''], ['AD-HDFCBK']]) assert.equal(bell(t, u), null, t);
+  assert.equal(p.B.opened('PayApp').act, 'quiet', 'ringing alone does not close the payment app'); p.t += 31 * DAY; assert.equal(bell('+91 98123 45670'), null);
+});

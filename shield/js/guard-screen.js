@@ -6,7 +6,10 @@
   /** Every word on the screen, as plain text. This page draws them below; the Android app draws the same ones as real Android text and buttons,
       because a screen reader cannot be trusted to see into a web page in the one second that matters. v: from the brain. o: { hi, now } */
   RK.guardWords = function (v, o = {}) {
-    const T = (en, hi) => (o.hi ? hi : en), now = o.now || Date.now, r = v.reasons[0] || {}, c = v.checker, stop = v.act === 'stop';
+    const T = (en, hi) => (o.hi ? hi : en), now = o.now || Date.now, r = v.reasons[0] || {}, c = v.checker, b = (id, t, main) => ({ id, t, main: !!main });
+    if (v.act === 'ring') return { act: 'ring', before: T('incoming call', 'आने वाली कॉल'), head: T('Don’t answer', 'फ़ोन न उठाएँ'), fact: [r.who, `${r.app} · ${new Date(r.at).toLocaleTimeString(T('en-IN', 'hi-IN'), { hour: 'numeric', minute: '2-digit' })}`],
+      p: RK.Alarm.why(r.warned, o.hi) + T('. Let it ring, and don’t call back.', '। बजने दें, और वापस कॉल न करें।'), strong: '', keys: [b('close', T('OK', 'ठीक है'), 1), ...(c ? [b('call', T(`Call ${c.name}`, `${c.name} को फ़ोन करें`))] : [])], on: null };
+    const stop = v.act === 'stop';
     const mins = ms => Math.max(1, Math.round(ms / 6e4)), who = r.who || '', app = v.app || T('the payment app', 'भुगतान ऐप'), tac = r.why && RK.TACTICS[r.why];
     const ago = () => { const m = Math.round((now() - r.at) / 6e4); return m < 1 ? T('just now', 'अभी') : m < 60 ? T(`${m} min ago`, `${m} मिनट पहले`) : T(`${Math.round(m / 60)} h ago`, `${Math.round(m / 60)} घंटे पहले`); };
     const video = r.video ? T('video call', 'वीडियो कॉल') : T('call', 'कॉल'), talk = r.k === 'call' || r.k === 'both' ? mins(r.talk) : 0;
@@ -20,7 +23,7 @@
       : r.live ? T('Police, courts and banks never take money on a call. If it is real, it can wait ten minutes.', 'पुलिस, कोर्ट और बैंक कॉल पर कभी पैसे नहीं लेते। अगर बात सच है, तो दस मिनट रुक सकती है।')
       : T('You said they asked for this payment. No real officer, bank or company hurries you like this.', 'आपने बताया कि यह भुगतान उन्होंने माँगा। असली अफ़सर, बैंक या कंपनी ऐसी जल्दी नहीं करते।');
     const calm = fam ? fam + (r.live ? T('Don’t pay anything they ask for.', 'वे जो भी कहें, पैसे न भेजें।') : T('Whatever they asked for, don’t pay it.', 'उन्होंने जो भी माँगा, मत दें।')) : stop && !r.live && !r.told ? T('That was a long call with someone you don’t know. Take a moment before you pay.', 'अनजान व्यक्ति से यह लंबी कॉल थी। पैसे भेजने से पहले थोड़ा रुकें।') : body;
-    const cn = c && c.name, b = (id, t, main) => ({ id, t, main: !!main });
+    const cn = c && c.name;
     return { act: v.act, before: T(`before ${app}`, `${app} से पहले`), head, fact, p: calm, strong: calm === body && !stop && tac && r.why !== 'family_warning' ? T(tac.en, tac.hi) : '',
       keys: !stop ? [b('yes', T('Yes, they asked me to', 'हाँ, उन्होंने कहा'), 1), b('no', T('No, this is my own idea', 'नहीं, यह मेरा अपना फ़ैसला है'))]
         : [b('home', T(`Leave ${app}`, `${app} बंद करें`), 1), ...(!c ? [b('call', T('Call 1930, the fraud helpline', '1930 पर कॉल करें, ठगी हेल्पलाइन'))]
@@ -32,7 +35,7 @@
   /** on(action): home | no | yes | wait | ask | call. Returns a function that redraws the clock. */
   RK.guardScreen = function (el, v, on, o = {}) {
     const now = o.now || Date.now, t0 = now(), w = RK.guardWords(v, o);
-    el.classList.remove('ask', 'stop'); el.classList.add('guard', w.act);
+    el.classList.remove('ask', 'stop', 'ring'); el.classList.add('guard', w.act);
     el.innerHTML = `<div class="g-top"><i></i><span>KinShield</span><em>${esc(w.before)}</em></div>
       <h1 tabindex="-1">${esc(w.head)}</h1><div class="g-fact"><b>${esc(w.fact[0])}</b><span>${esc(w.fact[1])}</span></div><p>${w.strong ? esc(w.p).replace(esc(w.strong), x => `<b>${x}</b>`) : esc(w.p)}</p>
       <div class="g-act">${w.keys.map(k => k.id ? `<button class="g-b ${k.main ? 'main' : ''}" data-g="${k.id}">${esc(k.t)}</button>` : `<div class="g-wait">${esc(k.t)}</div>`).join('')}${w.on ? '<button class="g-on" data-g="wait" disabled></button>' : ''}</div>`;

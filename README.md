@@ -79,7 +79,7 @@ How much harm each step stops is our own judgement, not a measurement.
 ## New: one person's case protects the whole family
 
 A scammer who has cheated your mother will ring your uncle next. Now her case warns him. The message KinShield writes to the family carries a **signed warning** with the scammer's number and UPI ID, and nothing else.
-A paired phone with Guard reads it from the WhatsApp notification, and nobody has to open it. When that number first calls, Guard stops the payment app at once instead of waiting ten minutes. Without Guard, opening the link does the same for message, QR and payment checks.
+A paired phone with Guard reads it from the WhatsApp notification, and nobody has to open it. When that number rings, Guard says **"Don't answer"** before a word is spoken. If they answer anyway, it stops the payment app at once instead of waiting ten minutes. Without Guard, opening the link does the same for message, QR and payment checks.
 
 There is no server and no shared list. The risk in any shared list is a scammer writing in it, so the [tests](shield/tests/alarm.test.cjs) try to turn it against the family:
 

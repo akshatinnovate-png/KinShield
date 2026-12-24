@@ -8,6 +8,7 @@
   const view = (v, app) => { if (v && v.act !== 'quiet') { v.app = v.app || app || ''; v.say = RK.guardWords(v, { hi, now }); } return v; };
   const DO = {
     async event(e) { await B.event(e); return { watch: B.watch(), view: view(B.look(e.front), e.front) }; },
+    ring: e => ({ view: view(B.ring(e)) }),
     opened: a => ({ view: view(B.opened(a.app), a.app) }),
     async ask(a) {
       const m = await B.ask(a.app).catch(() => null), v = view(B.look(a.app), a.app); if (!m) return { view: v };

@@ -103,7 +103,7 @@ public class Guard extends NotificationListenerService {
                 JSONObject e = new JSONObject().put("k", "call").put("key", s.getKey()).put("app", app).put("title", title).put("uri", person(x)).put("video", (title + " " + text).toLowerCase().matches("(?s).*(video|वीडियो|विडियो).*"));
                 boolean clock = x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && m.when > wall - 6 * HOUR && m.when <= wall; // the call's own timer
                 if (clock || inCall()) { live.add(s.getKey()); tell(e.put("from", clock ? now - (wall - m.when) : now)); }
-                else { ringing.put(s.getKey(), e); loop(); }
+                else { if (!ringing.containsKey(s.getKey())) ask("ring", new JSONObject(e.toString()), r -> show(r.optJSONObject("view"))); ringing.put(s.getKey(), e); loop(); }
                 return;
             }
             Parcelable[] list = x.getParcelableArray(Notification.EXTRA_MESSAGES);
@@ -220,10 +220,13 @@ public class Guard extends NotificationListenerService {
             ask("opened", new JSONObject().put("app", name(pkg)), r -> {
                 JSONObject v = r.optJSONObject("view");
                 Log.i(TAG, "payment app opened: " + (v == null ? "?" : v.optString("act")));
-                if (v == null || "quiet".equals(v.optString("act"))) return;
-                startActivity(new Intent(this, GuardActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION).putExtra("v", v.toString()));
+                show(v);
             });
         } catch (Exception ignored) { }
+    }
+    private void show(JSONObject v) {
+        if (v == null || "quiet".equals(v.optString("act"))) return;
+        try { startActivity(new Intent(this, GuardActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION).putExtra("v", v.toString())); } catch (Exception ignored) { }
     }
 
     /* ---------- the three switches a person has to turn on ---------- */

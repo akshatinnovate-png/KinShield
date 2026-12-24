@@ -74,7 +74,7 @@ public class GuardActivity extends Activity {
         JSONObject w = v.optJSONObject("say"); if (w == null) { finish(); return; }
         if (w.toString().equals(drawn)) return; // nothing a person could notice has changed: a screen reader keeps its place
         drawn = w.toString();
-        boolean stop = "stop".equals(w.optString("act")); ink = stop ? WHITE : INK; back = stop ? 0xFFB92612 : 0xFFFFBF1F;
+        boolean stop = !"ask".equals(w.optString("act")); ink = stop ? WHITE : INK; back = stop ? 0xFFB92612 : 0xFFFFBF1F;
         ScrollView all = new ScrollView(this); all.setFillViewport(true); all.setBackgroundColor(back); all.setFitsSystemWindows(true);
         LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setPadding(dp(24), dp(20), dp(24), dp(16));
         all.addView(c, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -108,7 +108,7 @@ public class GuardActivity extends Activity {
     /* ---------- answers ---------- */
     /* Something changed while the screen is up: the call ended, or a relative answered */
     static void update(JSONObject now) {
-        if (up == null || now == null) return;
+        if (up == null || now == null || "ring".equals(up.v.optString("act"))) return; // "don't answer" stays until it is read
         if ("quiet".equals(now.optString("act"))) { up.finish(); return; }
         up.show(now.toString());
     }
@@ -116,6 +116,7 @@ public class GuardActivity extends Activity {
     private void act(String a) {
         try {
             if ("home".equals(a)) { home(); return; }
+            if ("close".equals(a)) { finish(); return; }
             if ("call".equals(a)) { JSONObject c = v.optJSONObject("checker"); startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + (c == null ? "1930" : "+" + c.optString("phone").replaceAll("\\D", ""))))); return; }
             if (Guard.me == null) { finish(); return; } // Guard was switched off meanwhile
             Guard.me.ask(a, new JSONObject().put("app", v.optString("app")), r -> {

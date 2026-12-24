@@ -1,7 +1,7 @@
 """KinShield Guard on a real Android system: real notifications, a payment app opened from its icon, a relative paired through the
    app's own screens, and signed answers.    python3 shield/packaging/android/test/guard.py   after GUARD=1 build-apk.sh and apps.sh"""
 import json, os, re, subprocess, sys, time
-from device import B, HERE, adb, check, fails, find, nodes, see, sh, shot, tap
+from device import B, HERE, adb, check, fails, find, nodes, peek, see, sh, shot, tap
 PKG, NUM = 'in.kinshield.app', '+91 98123 45670'
 SCAM = 'This is CBI. A case is registered on your Aadhaar. You are under digital arrest. Transfer Rs 98,000 to rbi.verify@ybl for verification and tell nobody.'
 kin = subprocess.Popen(['node', os.path.join(HERE, 'relative.cjs')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -37,7 +37,7 @@ check('Android runs Guard', 'Guard' in sh('dumpsys notification | grep -A12 "Liv
 chat('msg', 'Maa', 'Beta, please send 500 to the milkman'); pay(); time.sleep(4); ok = see('TestUPI home', 10); shot('g4-ordinary')
 check('an ordinary message changes nothing, and Guard does not even look', ok and 'payment app opened' not in adb('logcat', '-d', '-s', 'KSGUARD:I'))
 
-home(); chat('msg', NUM, SCAM); pay(); ok = see('Is this payment because of this message', 40); shot('g5-ask'); check('after a scam message, a payment app opened from its icon is met with a question', ok)
+home(); chat('msg', NUM, SCAM); pay(); ok = see('Is this payment because of this message', 40); shot('g5-ask'); print('PEEK ask ' + peek()); check('after a scam message, a payment app opened from its icon is met with a question', ok)
 b = see('No, this is my own idea', 10); time.sleep(1); b and tap(b); time.sleep(3); check('answering lets the owner in', see('TestUPI home', 15))
 
 chat('call', NUM, '', 12); sh('am start -n t.upi/t.Home'); ok = see('Hang up first', 40); shot('g6-stop'); check('twelve minutes of video with a stranger: stopped', ok)
@@ -52,7 +52,10 @@ if req:
     chat('msg', 'Rohan', a['yes']); pay(); time.sleep(3); ok = see('TestUPI home', 20); shot('g8-yes'); check('the relative’s signed yes opens it, straight from the notification', ok)
 
 # a family alarm: Rohan was cheated by another number. His signed warning arrives in WhatsApp, nobody opens it, and that number's first call is stopped at once
-BAD = '+91 97777 12345'; chat('hang'); chat('msg', 'Rohan', 'This man cheated me. ' + rohan('alarm', BAD)); chat('call', BAD, '', 0); pay(); ok = see('Rohan warned you about this scammer', 40); shot('g11-alarm')
+BAD = '+91 97777 12345'; chat('hang'); chat('msg', 'Rohan', 'This man cheated me. ' + rohan('alarm', BAD));
+chat('ring', BAD); ok = see('Let it ring, and don.t call back', 40); shot('g12-ring'); print('PEEK ring ' + peek()); check('it rings: Guard says not to answer, before a word is spoken', ok)
+b = find('^OK$', 3); time.sleep(1); b and tap(b); chat('hang'); chat('ring', '+91 90000 11111'); time.sleep(4); check('any other stranger may ring', not any('Don’t answer' in t for t, _ in nodes())); chat('hang')
+chat('call', BAD, '', 0); pay(); ok = see('Rohan warned you about this scammer', 40); shot('g11-alarm'); print('PEEK alarm ' + peek())
 check('a relative’s signed warning, read from the notification: the first call from that scammer is stopped at once', ok)
 
 # hang up, and what the app itself remembers

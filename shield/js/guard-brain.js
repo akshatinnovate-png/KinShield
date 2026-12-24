@@ -15,9 +15,10 @@
     const move = e => { st.S = G.event(st.S, e, now()); };
     const top = r => (r.tactics || []).filter(t => t.id !== 'wording')[0], word = r => (top(r) ? top(r).id : null);
 
+    const name = e => String(e.title || '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/^~\s*/, '').trim().slice(0, 60) || '?';
     /** e, from Android: {k:'msg', key, app, title, uri, texts:[{t, at}]} | {k:'call', key, app, title, uri, video, from} | {k:'remote', key, app} | {k:'end', key} */
     async function event(e) {
-      const kind = G.kindOf(e.title, e.uri), who = String(e.title || '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/^~\s*/, '').trim().slice(0, 60) || '?';
+      const kind = G.kindOf(e.title, e.uri), who = name(e);
       if (e.k === 'msg') for (const { t, at, n } of e.texts || []) {
         const when = Math.min(at || now(), now()), text = String(t || '').slice(0, 6000);
         if ((n || when) <= (seen[e.key] || 0)) continue; seen[e.key] = n || when; // Android shows the same message again whenever the chat changes
@@ -33,6 +34,12 @@
     }
     const watch = () => G.watch(st.S, now());
 
+    /** The phone is ringing, and the family has warned about this very number: the one moment when the whole scam can still not happen. null for any other call. */
+    function ring(e) {
+      const who = name(e), w = d.alarm && G.kindOf(e.title, e.uri) === 'number' && d.alarm.phone(who); if (!w) return null;
+      const c = (d.family ? d.family() : {}).checker; note('ring', { who }); save();
+      return { act: 'ring', now: now(), reasons: [{ k: 'ring', who, app: e.app, at: now(), warned: { by: w.by, hop: w.hop } }], checker: c ? { name: c.name, phone: c.phone } : null };
+    }
     /** A payment app came to the front. Returns what to show, or { act: 'quiet' }. */
     function opened(app) {
       move({ k: 'opened' }); const v = look(app);
@@ -75,7 +82,7 @@
       if (r.approve) { move({ k: 'family', ids: r.pending.ids }); st.asks = []; } else r.pending.refused = true;
       note(r.approve ? 'family-yes' : 'family-no', { who: c.name }); save(); return true;
     }
-    return { event, opened, look, said, ask, answer, watch, log: () => st.log, clear() { st = { S: G.blank(), asks: [], log: [] }; d.store.removeItem(KEY); } };
+    return { event, ring, opened, look, said, ask, answer, watch, log: () => st.log, clear() { st = { S: G.blank(), asks: [], log: [] }; d.store.removeItem(KEY); } };
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = make; return; }
   const RK = root.RK; RK.guardBrain = make;

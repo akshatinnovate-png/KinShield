@@ -7,7 +7,7 @@ import android.app.NotificationManager;
 import android.app.Person;
 import android.os.Bundle;
 
-/* Stands in for WhatsApp: shows the kinds of notifications a chat app shows. do = msg | call | hang | remote */
+/* Stands in for WhatsApp: shows the kinds of notifications a chat app shows. do = msg | ring | call | hang | remote */
 public class Chat extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -18,6 +18,7 @@ public class Chat extends Activity {
         if ("hang".equals(what)) m.cancel(1);
         else if ("call".equals(what)) m.notify(1, n.setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentTitle(who).setContentText("Ongoing video call")
             .setWhen(System.currentTimeMillis() - 60000L * getIntent().getIntExtra("mins", 0)).setUsesChronometer(true).setShowWhen(true).build());
+        else if ("ring".equals(what)) m.notify(1, n.setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentTitle(who).setContentText("Incoming video call").build());
         else m.notify(who.hashCode(), n.setCategory(Notification.CATEGORY_MESSAGE).setStyle(new Notification.MessagingStyle(new Person.Builder().setName("You").build())
             .addMessage(text, System.currentTimeMillis(), new Person.Builder().setName(who).build())).build());
         finish();
