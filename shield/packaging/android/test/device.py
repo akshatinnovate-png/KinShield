@@ -19,7 +19,9 @@ def see(want, secs=90):
         for t, b in n:
             if re.search(want, t, re.I): return b
         time.sleep(1)
-    print('   on screen instead:', seen[:700]); return None
+    print('   on screen instead:', seen[:700])
+    said = [l for l in adb('logcat', '-d', '-v', 'time', '-s', 'ActivityManager:I', 'ActivityTaskManager:I', 'PackageManager:I', 'AndroidRuntime:E').splitlines() if 'kinshield' in l or 'anydesk' in l]
+    print('   what Android did:\n      ' + '\n      '.join(l[:260] for l in said[-25:])); return None
 def tap(b): sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
 def log(want, secs=40):
     end = time.time() + secs
@@ -48,7 +50,10 @@ if b:
     check('the shop hears that it worked', log('shop got -1 Status=SUCCESS&txnRef=ORD991'))
 link('upi://pay?pa=9876500000@ybl&pn=SBI%20Refund%20Desk&am=4999&tn=Cashback%20refund'); ok = see('^DANGER$|matches known scam'); shot('3-refund'); check('a refund trap is stopped', ok)
 link('upi://mandate?pa=movies@okaxis&pn=Movie%20Club&am=99&amrule=MAX&recur=MONTHLY&validityend=31122036'); ok = see('up to ₹99 every month'); shot('4-autopay'); check('autopay is explained', ok)
-adb('install', '-r', os.path.join(B, 'test/anydesk.apk')); link(SHOP); ok = see('can see or control this screen.*AnyDesk'); shot('5-remote'); check('a remote-control app installed today is noticed', ok); adb('uninstall', 'com.anydesk.anydeskandroid')
+seen = 0
+for n in range(5):  # five times over: this one once ended on the home screen
+    adb('install', '-r', os.path.join(B, 'test/anydesk.apk')); link(SHOP); ok = see('can see or control this screen.*AnyDesk', 45); seen += bool(ok); shot(f'5-remote-{n + 1}'); adb('uninstall', 'com.anydesk.anydeskandroid')
+check(f'a remote-control app installed today is noticed ({seen} of 5)', seen == 5)
 fresh(); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' in.kinshield.app/.MainActivity"); ok = see('^DANGER$|matches known scam'); shot('6-share'); check('a shared message is checked', ok)
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
 print(f'{len(fails)} failed'); sys.exit(bool(fails))
