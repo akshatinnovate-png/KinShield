@@ -53,3 +53,12 @@ test('whoever holds the complaint can check its fingerprint against the file', a
   const p = phone(); await p.r.add('told', { t: 'a' }); const known = p.r.head(); await p.r.add('told', { t: 'b' }); const f = await p.r.file(id.asha, 'Asha');
   assert.equal((await R.verify(f, { known })).known, 2); assert.equal((await R.verify(f, { known: 'x' })).known, 0); assert.equal((await R.verify(f)).known, null);
 });
+test('a hostile file can neither run code on the bank’s computer nor crash the page', async () => {
+  globalThis.RK = Object.assign(globalThis.RK || {}, { TACTICS: { authority: { en: 'Fake authority', hi: 'x' } } }); require('../js/record-view.js');
+  const X = '<img src=x onerror=alert(1)>', at = T0, q = await M.makeChange(id.asha, 'guard', { app: X, k: 'call', who: X, mins: 12 }, { from: X, now: at - 9 * MIN }), d = await M.makeDecision(id.rohan, q.request, q.hash, false, at - 8 * MIN);
+  for (const v of [X, 8e15, -5, null, { a: X }, [X, [X]], true, 'constructor']) for (const f of ['at', 'amount', 'ids', X, '__proto__']) {
+    const lines = [{ k: 'open', n: 'x', at: at - 60 * MIN }, { k: 'call', at: at - 60 * MIN, c: 'constructor', who: X, app: X, video: true, to: at }, { k: 'msg', at: at - 9 * MIN, who: X, app: X, lvl: 'danger', why: X }, { k: 'msg', at: at - 9 * MIN, who: X, app: X, lvl: 'danger', why: 'constructor' }, { k: 'remote', at: at - 9 * MIN, app: X }, { k: 'guard', at: at - 9 * MIN, act: 'stop', app: X }, { k: 'said', at, a: X }, { k: 'asked', at, who: X, req: q.token }, { k: 'answer', at, who: X, dec: d, alg: id.rohan.alg, pub: id.rohan.pub }, { k: 'answer', at, who: X, dec: X, alg: X, pub: X }, { k: 'told', at, t: X }, { k: 'fact', at, f, v }, { k: 'done', at, s: X }, { k: 'undo', at, s: X }].map(x => JSON.stringify(x));
+    let h = ''; for (const l of lines) h = await M.sha256(h + '\n' + l); const file = { kinshield: 'record', v: 1, name: X, alg: id.asha.alg, pub: id.asha.pub, lines, seal: await M.seal('rec', { h, n: lines.length, at }, id.asha), wits: [{ name: X, alg: id.rohan.alg, pub: id.rohan.pub, token: await M.seal('wit', { h, at }, id.rohan) }, { name: X, alg: X, pub: X, token: X }] }, r = await R.verify(file, { known: X });
+    assert.ok(r.ok); for (const hi of [false, true]) { const el = {}; RK.recordView(el, file, r, { hi }); assert.ok(!/<img|<script/i.test(el.innerHTML)); assert.ok(!/NaN|\[object/.test(el.innerHTML.replace(/<details[^]*$/, ''))); }
+  }
+});
