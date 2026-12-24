@@ -25,7 +25,7 @@ In a digital arrest, a criminal's words become a person's payment. In a prompt i
 AI agent's payment. The PIN or signature is genuine both times. Origin Check traces each payment field back to the owner
 and stops what it cannot trace. Try it: `shield/origin.html`. Measure it: `node shield/tools/origin-bench.cjs`.
 
-On 40 payments we wrote ourselves it stops 21 of 25 attacks and leaves 10 of 15 honest payments untouched. This is a
+On 42 payments we wrote ourselves it stops 23 of 25 attacks and leaves 10 of 17 honest payments untouched. This is a
 development test, not independent proof. Since December 2026 it also runs inside the bank: the phone checks the payee
 against messages and calls it has already heard and sends the bank **only the verdict**, which can make the bank more careful and never less.
 

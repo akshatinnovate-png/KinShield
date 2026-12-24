@@ -1,8 +1,8 @@
 {
   "tests": {
-    "app": 103,
-    "bank": 69,
-    "core": 195
+    "app": 106,
+    "bank": 70,
+    "core": 196
   },
   "text": {
     "androidPlan": "Try our Android app on real phones. It checks a UPI payment link before the UPI app opens, and has passed its tests on an Android 14 emulator.",

@@ -175,8 +175,15 @@
     if (bank.here && !(bank.signin && !c)) { // a checker who is not this bank's customer does not need it
       h += `<div class="card pad fm-bank"><div class="panel-title"><span>${T('My bank', 'मेरा बैंक')}</span>${bank.linked ? `<span class="fm-ok">✓ ${T('Linked', 'जुड़ा')}</span>` : ''}</div>`;
       if (bank.signin) h += `<p class="hint">${T('Sign in to ExampleBank in this browser, then come back here.', 'इस ब्राउज़र में ExampleBank में साइन इन करें, फिर यहाँ लौटें।')}</p><a class="btn ghost" href="/login">${T('Sign in to the bank', 'बैंक में साइन इन करें')}</a>`;
-      else if (bank.linked) h += `<p class="hint">${T(`When the bank's fraud check holds a payment, ${esc(bank.guardian || 'your checker')} can release or stop it. The bank checks their signature itself.`, `जब बैंक की जाँच कोई भुगतान रोके, ${esc(bank.guardian || 'आपके जाँचकर्ता')} उसे छोड़ या रोक सकते हैं। बैंक ख़ुद उनके हस्ताक्षर जाँचता है।`)}</p>`
+      else if (bank.linked) {
+        const who = esc(bank.guardian || T('your checker', 'आपके जाँचकर्ता'));
+        h += `<p class="hint">${T(`When the bank's fraud check holds a payment, ${esc(bank.guardian || 'your checker')} can release or stop it. The bank checks their signature itself.`, `जब बैंक की जाँच कोई भुगतान रोके, ${esc(bank.guardian || 'आपके जाँचकर्ता')} उसे छोड़ या रोक सकते हैं। बैंक ख़ुद उनके हस्ताक्षर जाँचता है।`)}</p>`
         + (bank.held.length ? bank.held.map(x => `<button class="fm-row" data-bank="${esc(M.bankToken({ tid: x.id, pa: x.vpa, pn: x.name, am: x.amount }))}"><b>${rs(x.amount)} → ${esc(x.name || x.vpa)}</b><small>${T('Held by the bank · ask family', 'बैंक ने रोका · परिवार से पूछें')}</small></button>`).join('') : '');
+        const same = bank.next && bank.next.name === bank.guardian, newer = bank.next && esc(bank.next.name || '') + (same ? T(' (new phone)', ' (नया फ़ोन)') : ''), older = who + (same ? T(' (old phone)', ' (पुराना फ़ोन)') : '');
+        if (bank.next) h += `<p class="hint"><b>${bank.next.name ? T(`${newer} takes over on ${when(bank.next.at)}.`, `${newer} ${when(bank.next.at)} से ज़िम्मेदारी लेंगे।`) : T(`The bank forgets ${who} on ${when(bank.next.at)}.`, `बैंक ${when(bank.next.at)} को ${who} को हटा देगा।`)}</b> ${T(`Until then ${older} answers. If this wasn't your own idea, call it off.`, `तब तक ${older} जवाब देंगे। अगर यह आपका अपना विचार नहीं था, तो इसे रोक दें।`)}</p><button class="btn ghost" id="fmBankKeep">${T(`Call it off, keep ${who}`, `रोकें, ${who} को ही रखें`)}</button>`;
+        if (c && bank.keys[1] !== c.pub && !(bank.next && bank.next.pub === c.pub)) h += `<p class="hint">${T(`The bank still asks ${who} on an older phone or link, not the checker above. A new checker takes over after 24 hours, so nobody can rush you into it.`, `बैंक अब भी ${who} के पुराने फ़ोन या लिंक से पूछता है, ऊपर वाले जाँचकर्ता से नहीं। नया जाँचकर्ता 24 घंटे बाद ज़िम्मेदारी लेता है, ताकि कोई आपसे जल्दबाज़ी न करा सके।`)}</p><button class="btn primary" id="fmBankLink">${T(`Change to ${esc(c.name)}`, `${esc(c.name)} को बनाएँ`)}</button>`;
+        else if (c && bank.keys[1] === c.pub && bank.keys[0] !== bank.mine) h += `<p class="hint">${T('The bank knows your old phone. Link this one.', 'बैंक आपके पुराने फ़ोन को जानता है। इसे जोड़ें।')}</p><button class="btn primary" id="fmBankLink">${T('Link this phone', 'यह फ़ोन जोड़ें')}</button>`;
+      }
       else if (c) h += `<p class="hint">${T(`Let ${esc(c.name)} release or stop payments the bank holds. The bank stores both your phones' public keys.`, `${esc(c.name)} को बैंक द्वारा रोके गए भुगतान छोड़ने या रोकने दें। बैंक दोनों फ़ोन की सार्वजनिक कुंजियाँ रखता है।`)}</p><button class="btn primary" id="fmBankLink">${T(`Link my bank to ${esc(c.name)}`, `बैंक को ${esc(c.name)} से जोड़ें`)}</button>`;
       else h += `<p class="hint">${T('Choose a family checker above first.', 'पहले ऊपर परिवार जाँचकर्ता चुनें।')}</p>`;
       h += `</div>`;
@@ -387,6 +394,7 @@
         startPay({ pa, pn, am });
       });
       on('#fmInvite', invite);
+      on('#fmBankKeep', () => bankKeep().catch(err => toast(String(err && err.message || err))));
       on('#fmBankLink', () => bankLink().catch(err => toast(String(err && err.message || err))));
       box().querySelectorAll('[data-bank]').forEach(b => b.onclick = () => handle(b.dataset.bank));
       on('#fmUnpair', () => show({ name: 'loosen', what: 'unpair' }));
@@ -636,13 +644,13 @@
   }
 
   /* ---------- the bank (Sutradhar), when it serves this app ---------- */
-  const bank = { here: false, signin: false, linked: false, guardian: '', held: [] };
+  const bank = { here: false, signin: false, linked: false, guardian: '', keys: null, next: null, held: [] };
   async function bankProbe() {
     if (!/^https?:$/.test(location.protocol) || !/\/shield\//.test(location.pathname)) return;
     try {
       const r = await fetch('/api/family', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
       if (r.status === 401 || r.status === 403) { Object.assign(bank, { here: true, signin: true }); }
-      else if (r.ok) { const j = await r.json(); Object.assign(bank, { here: true, signin: false, linked: j.linked, guardian: j.guardian ? j.guardian.name : '', held: j.held || [] }); }
+      else if (r.ok) { const j = await r.json(); Object.assign(bank, { here: true, signin: false, linked: j.linked, guardian: j.guardian ? j.guardian.name : '', keys: j.linked ? [j.elder.pub, j.guardian.pub] : null, next: j.next || null, held: j.held || [], mine: j.linked && st.elder.checker ? (await identity()).pub : null }); }
     } catch (e) { }
     if (bank.here && view.name === 'home') render();
   }
@@ -651,7 +659,13 @@
     const r = await fetch('/api/family/link', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ elder: { alg: me.alg, pub: me.pub }, guardian: { alg: c.alg, pub: c.pub, name: c.name } }) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
-    toast(T(`Bank linked to ${c.name}`, `बैंक ${c.name} से जुड़ा`)); await bankProbe(); render();
+    await bankProbe(); render();
+    toast(bank.next ? T(`For your safety ${c.name} takes over in 24 hours`, `आपकी सुरक्षा के लिए ${c.name} 24 घंटे बाद ज़िम्मेदारी लेंगे`) : T(`Bank linked to ${c.name}`, `बैंक ${c.name} से जुड़ा`), 5000);
+  }
+  async function bankKeep() {
+    const r = await fetch('/api/family/link', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"keep":true}' });
+    if (!r.ok) throw new Error(r.statusText);
+    await bankProbe(); render();
   }
   const inflight = new Set(); // one send per request, however often the screen redraws
   async function sendToBank(it, v) {

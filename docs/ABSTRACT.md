@@ -8,7 +8,7 @@ In a "digital arrest", a criminal's words become a frightened person's payment. 
 
 KinShield adds the missing question. Its Origin Check traces the payee, amount and item of a payment back to the owner's own words. A payee that came from a stranger is never paid silently. Under pressure, the payment waits until a relative approves it with a digital signature on their own phone. Switching that protection off takes a day unless the relative agrees, so a scammer cannot talk it away in one call.
 
-We tested it by assuming the trick had already worked. On 40 payments we wrote ourselves, it stopped 21 of 25 attacks and left 10 of 15 honest payments untouched. On AgentDojo, a public test from ETH Zurich, the same idea stopped 531 of 552 replayed attacks on AI agents. We also measure what it misses: its message checker finds nothing wrong in about 1 of every 8 scam texts reported in India. KinShield is free, runs on phones families already own, and works today as a prototype.
+We tested it by assuming the trick had already worked. On 42 payments we wrote ourselves, it stopped 23 of 25 attacks and left 10 of 17 honest payments untouched. On AgentDojo, a public test from ETH Zurich, the same idea stopped 531 of 552 replayed attacks on AI agents. We also measure what it misses: its message checker finds nothing wrong in about 1 of every 8 scam texts reported in India. KinShield is free, runs on phones families already own, and works today as a prototype.
 
 ---
 

@@ -185,6 +185,26 @@ def test_linked_family_turns_a_step_up_into_a_family_hold():
     assert web.store.txn(t["id"])["status"] == "held"
 
 
+def test_a_new_checker_waits_a_day_and_the_old_one_stays_in_charge():
+    """A scammer on the phone says: "add my officer as your checker, he will approve it"."""
+    client = TestClient(web.app, base_url="http://bank.local")
+    _login(client)
+    link = lambda e, g=None, **m: client.post("/api/family/link", json={"elder": e.key(), "guardian": g.key(name=m["name"])} if g else m).json()  # noqa: E731
+    asha, new_phone, rohan, officer = Phone(), Phone(), Phone(), Phone()
+    pid = web.store._one("SELECT id FROM principals WHERE username='asha'")["id"]
+    assert link(asha, rohan, name="Rohan")["next"] is None
+    got = link(asha, officer, name="Officer")
+    assert got["guardian"]["name"] == "Rohan" and got["next"]["name"] == "Officer"
+    assert link(asha, officer, name="Officer")["next"]["at"] == got["next"]["at"]  # asking again changes nothing
+    assert link(asha, keep=True)["next"] is None
+    assert link(new_phone, rohan, name="Rohan")["elder"]["pub"] == new_phone.key()["pub"]  # same checker, customer's new phone: at once
+    assert link(asha, unlink=True)["linked"] and web.store.family_link(pid)["next"]["link"] is None  # removing waits too
+    now = time.time()
+    link(asha, officer, name="Officer")
+    assert web.store.family_link(pid, now + 86000)["guardian"]["name"] == "Rohan"
+    assert web.store.family_link(pid, now + 86500)["guardian"]["name"] == "Officer"
+
+
 def test_family_api_needs_a_login():
     client = TestClient(web.app, base_url="http://bank.local")
     assert client.get("/api/family").status_code in (401, 403)

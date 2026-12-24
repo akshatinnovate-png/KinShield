@@ -34,6 +34,9 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 | Doubt | What we found | Now |
 |---|---|---|
 | Will it take my customers for robots? | Yes. With real mouse movements from ten office workers, it called 24% of honest sessions robots. Our own report said 0%, because it was tested on people we had simulated | None of 400, including five people it was never tuned on. And a guess from rhythm alone no longer stops anyone below ₹2,000 a day. `bank/tools/real_mouse.py` |
+| "Add my officer as your family checker, he'll approve it" | The demo bank accepted a new checker at once | A new checker waits a day, the old one stays in charge, and one tap calls it off. The same checker on your new phone counts at once |
+| Does it say "nothing found" about a photo it can't read? | Yes. Grain was read as random letters and called safe | It says it couldn't read it, and that this doesn't mean safe. It also tries harder: grainy test photos that came back as nonsense are now read. `shield/tests/photos.cjs` |
+| What if I copy the UPI ID from a photo and one letter is off? | It counted as a payee nobody had mentioned | An ID that looks alike still counts as the stranger's |
 | Can one employee switch a customer's protection off? | Yes: swap the family key, then approve | New keys wait a day, the customer is told, the log names who did it |
 | "Add me as a beneficiary first" | It worked | A new saved payee is trusted after a day |
 | Can one leaked key do everything? | Yes | Keys have roles, can be replaced one at a time, and are stored only as hashes |

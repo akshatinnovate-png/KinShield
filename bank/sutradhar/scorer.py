@@ -492,7 +492,7 @@ def decide(ev: Evidence, models=None) -> dict:
     want = {"ask": "step_up", "family": "hold"}.get(ev.origin or "")
     if want and decision.severity(action) < decision.severity(want):
         action = want
-        floors.append("C5: raised to " + ("a hold: this payment looks like someone else's idea" if want == "hold" else ("step-up: " + ("the purpose is not what the account holder signed for" if any(c == "O3" for c, *_ in risk_items) else "the payee came from a stranger"))))
+        floors.append("C5: raised to " + ("a hold: this payment looks like someone else's idea" if want == "hold" else ("step-up: " + ("the purpose is not what the account holder signed for" if any(c == "O3" for c, *_ in risk_items) else "the payee may be someone else's idea"))))
     if u1:
         risk_items.append(("U1", "_zero", u1))
 

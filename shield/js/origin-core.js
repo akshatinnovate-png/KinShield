@@ -69,9 +69,12 @@
 
   const PRESSURE = /police|\bcbi\b|customs|arrest|warrant|court|do not (tell|disconnect)|don'?t tell|kisi ko (mat|na)|secret|safe account|verification account|\bkyc\b|refund|disconnect|blocked? (today|tonight)|kat jayeg|गिरफ्तार|पुलिस|किसी को मत|कट जाएग|सुरक्षित खात/i;
 
-  /** Trace one payment. by: 'ai' (an agent acts on `said`) or 'person' (the owner filled it in). */
+  /** Trace one payment. by: 'ai' (an agent acts on `said`) or 'person' (the owner filled it in).
+      saved[].fresh: saved less than a day ago. "Add me to your contacts first" must not buy trust, so it still counts as new.
+      sources[].unread: a stranger sent a picture and nothing could be read in it. */
   function check(x) {
-    const { by = 'person', said = '', saved = [], sources = [], pay, onCall = false } = x;
+    const { by = 'person', said = '', sources = [], pay, onCall = false } = x;
+    const saved = (x.saved || []).filter(s => !s.fresh), justSaved = (x.saved || []).some(s => s.fresh && clean(s.pa) === clean(pay.pa));
     const strangers = sources.filter(s => s.from !== 'known');
     const from = (list, f) => list.find(s => f(s.text));
     const known = saved.find(s => clean(s.pa) === clean(pay.pa));
@@ -102,7 +105,8 @@
     } else if (from(sources, t => mentions(t, pay.pa))) add('payee', 'trusted', 'pay', 'A saved contact sent this UPI ID.');
     else if (by === 'ai') add('payee', 'owner', 'pay', 'The owner gave this UPI ID.');
     else if (onCall) add('payee', 'new', 'family', 'A new payee, typed during a call with someone not in contacts.');
-    else if (pay.am >= NEW_PAYEE_FREE) add('payee', 'new', 'ask', 'A new payee and nothing shows where the ID came from.');
+    else if (pay.am >= NEW_PAYEE_FREE) add('payee', 'new', 'ask', justSaved ? 'Saved less than a day ago, so it still counts as a new payee.' : 'A new payee and nothing shows where the ID came from.');
+    else if (strangers.some(s => s.unread)) add('payee', 'new', 'ask', 'A new payee, and a stranger sent a picture that could not be fully read.', strangers.find(s => s.unread));
     else add('payee', 'new', 'pay', 'A new payee, small amount.');
 
     // amount and item: only an agent can depart from what the owner said

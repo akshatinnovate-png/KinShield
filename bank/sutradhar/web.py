@@ -904,7 +904,10 @@ async def panel(request: Request, compact: int = 0):
 def _family_view(user: dict) -> dict:
     link = store.family_link(user["id"])
     return {"shield": SHIELD, "linked": bool(link),
-            "guardian": {"name": link["guardian"].get("name", ""), "fp": link["guardian"]["pub"][:8]} if link else None,
+            "guardian": {"name": link["guardian"].get("name", ""), "fp": link["guardian"]["pub"][:8], "pub": link["guardian"]["pub"]} if link else None,
+            "elder": {"pub": link["elder"]["pub"]} if link else None,
+            "next": {"name": ((link["next"]["link"] or {}).get("guardian") or {}).get("name"), "pub": ((link["next"]["link"] or {}).get("guardian") or {}).get("pub"),
+                     "at": int(link["next"]["at"] * 1000)} if link and link.get("next") else None,
             "held": [{"id": t["id"], "vpa": t["vpa"], "amount": t["amount"], "memo": t["memo"],
                       "name": (store.payee(t["vpa"]) or {}).get("registered_name", "")} for t in store.held_for(user["id"])]}
 
@@ -919,15 +922,18 @@ async def api_family_link(request: Request):
     """Register the customer's phone key and their family checker's key (both from the Rakshak app)."""
     user = _api_user(request)
     body = await request.json()
+    if body.get("keep"):
+        store.keep_family_link(user["id"])
+        return _family_view(user)
     if body.get("unlink"):
-        store.set_family_link(user["id"], None)
+        store.change_family_link(user["id"], None)
         return _family_view(user)
     elder, guardian = body.get("elder") or {}, body.get("guardian") or {}
     if not family.valid_key(elder) or not family.valid_key(guardian) or elder.get("pub") == guardian.get("pub"):
         raise HTTPException(400, "Both keys are needed, and they must be different phones.")
-    store.set_family_link(user["id"], {"elder": {"alg": elder["alg"], "pub": elder["pub"]},
-                                       "guardian": {"alg": guardian["alg"], "pub": guardian["pub"],
-                                                    "name": str(guardian.get("name", ""))[:60]}})
+    store.change_family_link(user["id"], {"elder": {"alg": elder["alg"], "pub": elder["pub"]},
+                                          "guardian": {"alg": guardian["alg"], "pub": guardian["pub"],
+                                                       "name": str(guardian.get("name", ""))[:60]}})
     return _family_view(user)
 
 

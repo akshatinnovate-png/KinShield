@@ -127,8 +127,12 @@ PRESSURE = re.compile(r"police|\bcbi\b|customs|arrest|warrant|court|do not (tell
 
 
 def check(pay: dict, *, by: str = "person", said: str = "", saved=(), sources=(), on_call: bool = False, guards=GUARDS) -> dict:
+    # fresh: saved less than a day ago. "Add me to your contacts first" must not buy trust, so it still counts as new
+    just_saved = any(s.get("fresh") and clean(s["pa"]) == clean(pay["pa"]) for s in saved)
+    saved = [s for s in saved if not s.get("fresh")]
     strangers = [s for s in sources if s.get("from") != "known"]
-    find = lambda lst, f: next((s for s in lst if f(s["text"])), None)  # noqa: E731
+    unread = next((s for s in strangers if s.get("unread")), None)  # a picture nothing could be read in
+    find = lambda lst, f: next((s for s in lst if f(s.get("text") or "")), None)  # noqa: E731
     pa, am = pay["pa"], float(pay["am"])
     known = next((s for s in saved if clean(s["pa"]) == clean(pa)), None)
     trace: list[dict] = []
@@ -169,7 +173,9 @@ def check(pay: dict, *, by: str = "person", said: str = "", saved=(), sources=()
     elif on_call:
         add("payee", "new", "family", "A new payee, typed during a call with someone not in contacts.")
     elif am >= NEW_PAYEE_FREE:
-        add("payee", "new", "ask", "A new payee and nothing shows where the ID came from.")
+        add("payee", "new", "ask", "Saved less than a day ago, so it still counts as a new payee." if just_saved else "A new payee and nothing shows where the ID came from.")
+    elif unread:
+        add("payee", "new", "ask", "A new payee, and a stranger sent a picture that could not be fully read.", unread)
     else:
         add("payee", "new", "pay", "A new payee, small amount.")
 

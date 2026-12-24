@@ -71,6 +71,14 @@
     return c;
   };
 
+  /* grain averages out when a picture is blurred a little and halved */
+  LL.smooth = function (src) {
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, 700 / Math.max(w, h));
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) blur(1px) contrast(1.6)'; x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  };
+
   /* ---------- helpers: every tool comes from this app's own folder, so nothing is fetched from anyone else ---------- */
   const scripts = {};
   LL.script = src => scripts[src] || (scripts[src] = new Promise((ok, bad) => {
@@ -109,11 +117,13 @@
     OCR.langs = langs;
     if (OCR.worker) { await OCR.worker.reinitialize(langs, 1); await OCR.worker.setParameters({ preserve_interword_spaces: '1', user_defined_dpi: '300' }); }
   };
+  OCR.CLEAR = 60; // measured: photos a person can read score 90 or more, noise read as letters 12 to 25
   OCR.read = async function (canvas, psm = '3') {
     const w = await OCR.init();
     await w.setParameters({ tessedit_pageseg_mode: String(psm) });
     const { data } = await w.recognize(canvas);
-    return { text: data.text || '', conf: data.confidence || 0 };
+    // an empty page comes back "95% sure": without words there is nothing to be sure of
+    return { text: data.text || '', conf: /[\p{L}\p{N}]{2}/u.test(data.text || '') ? data.confidence || 0 : 0 };
   };
 
   /* Full pipeline: up to two passes, combined text for best recall */
@@ -125,14 +135,15 @@
     const a = await OCR.read(gray, quick ? '11' : '3');
     let text = a.text, conf = a.conf;
     let res = LL.analyze(text, mode);
-    const needMore = !quick && (conf < 75 || !res.expiry || (res.mode === 'food' && res.food && res.food.flags.length < 2));
-    if (needMore) {
-      step(0.6, 'read2');
-      const bw = LL.binarize(gray);
-      const b = await OCR.read(bw, '11');
-      text = a.text + '\n' + b.text;
-      conf = Math.max(a.conf, b.conf);
-      res = LL.analyze(text, mode);
+    if (!quick && conf < OCR.CLEAR) { // grainy or blurred: smooth it, shrink it and try again
+      step(0.5, 'read2');
+      const c = await OCR.read(LL.smooth(src), '6');
+      if (c.conf > conf) { text = c.text; conf = c.conf; res = LL.analyze(text, mode); }
+    }
+    if (!quick && (conf < 75 || !res.expiry || (res.mode === 'food' && res.food && res.food.flags.length < 2)) && !(a.conf < OCR.CLEAR && conf >= 75)) {
+      step(0.7, 'read3');
+      const b = await OCR.read(LL.binarize(gray), '11');
+      if (b.conf >= OCR.CLEAR || conf < OCR.CLEAR) { text += '\n' + b.text; conf = Math.max(conf, b.conf); res = LL.analyze(text, mode); }
     }
     step(1, 'done');
     res.conf = Math.round(conf);

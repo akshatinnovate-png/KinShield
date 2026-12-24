@@ -364,9 +364,35 @@ class Store:
         else:
             self._exec("INSERT OR REPLACE INTO family_links VALUES (?,?,?)", pid, json.dumps(link), time.time())
 
-    def family_link(self, pid: str) -> dict | None:
+    def family_link(self, pid: str, now: float | None = None) -> dict | None:
+        """The checker in charge now. A change that has waited its day takes over here."""
         r = self._one("SELECT body FROM family_links WHERE principal_id=?", pid)
-        return json.loads(r["body"]) if r else None
+        link = json.loads(r["body"]) if r else None
+        if link and (nxt := link.get("next")) and nxt["at"] <= (now or time.time()):
+            self.set_family_link(pid, nxt["link"])
+            link = nxt["link"]
+        return link
+
+    def change_family_link(self, pid: str, link: dict | None, now: float | None = None) -> None:
+        """A first checker, or the same one on a customer's new phone, counts at once. Swapping or removing the checker
+        waits a day with the old one in charge: "add my officer as your checker" is what a scammer would ask for."""
+        now = now or time.time()
+        was = self.family_link(pid, now)
+        if not was or (link and link["guardian"]["pub"] == was["guardian"]["pub"]):
+            self.set_family_link(pid, link)
+            return
+        nxt = was.get("next")
+        if nxt and (nxt["link"] or {}).get("guardian", {}).get("pub") == (link or {}).get("guardian", {}).get("pub"):
+            at = nxt["at"]  # asking again neither restarts nor skips the wait
+        else:
+            at = now + 86400
+        self.set_family_link(pid, {**was, "next": {"link": link, "at": at}})
+
+    def keep_family_link(self, pid: str) -> None:
+        """Call off a change that is still waiting."""
+        if was := self.family_link(pid):
+            was.pop("next", None)
+            self.set_family_link(pid, was)
 
     def held_for(self, pid: str) -> list[dict]:
         return self._all("SELECT * FROM transactions WHERE principal_id=? AND status='held' ORDER BY created_at DESC", pid)

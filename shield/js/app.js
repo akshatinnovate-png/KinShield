@@ -159,7 +159,7 @@
     if (!opts.noLog) {
       const k = r.kind === 'call' ? 'call' : r.kind === 'upi' || r.qr ? 'qr' : r.kind === 'label' ? 'label' : 'msg';
       addLog({ k, level: r.level, score: r.score, title: resultTitle(r), money: r.level === 'danger' ? moneyIn(r.text) : 0 });
-      RK.Heard?.add(r.kind === 'upi' ? r.upi.pa : r.text, k, r.level === 'danger' || r.tactics.some(t => t.id === 'debt'));
+      RK.Heard?.add(r.kind === 'upi' ? r.upi.pa : r.text, k, r.level === 'danger' || (r.tactics || []).some(t => t.id === 'debt'));
     }
     go('result', { force: true });
     renderResult(r, opts);
@@ -597,9 +597,9 @@
           const code = await findQR(snap);
           if (g !== liveGen) return;
           if (code && !busy) { const c = LL.snapshot(video); c._qr = code; runScan(c); return; }
-          const { text } = await LL.ocr.read(snap, '11');
+          const { text, conf } = await LL.ocr.read(snap, '11');
           if (g !== liveGen || busy) return;
-          liveUpdate(text || '');
+          liveUpdate(conf >= LL.ocr.CLEAR ? text : '');
         } catch (e) { if (LL.ocr.status === 'error') hud.querySelector('.lh-title').textContent = hi() ? 'पढ़ने वाला टूल नहीं मिला। एक बार इंटरनेट चालू करें।' : 'The reading tool is missing. Turn the internet on once.'; }
       }
       if (g === liveGen && stream) camT = setTimeout(tick, 350);
@@ -690,7 +690,11 @@
       pipeStep(3, 0.9); await sleep(350);
       const labelish = lr && lr.useful && ((lr.meds && lr.meds.length) || lr.expiry || (lr.food && lr.food.score != null));
       $('#hudMode').textContent = labelish && (sr.score < 28 || sr.learned) ? (lr.mode === 'medicine' ? 'MEDICINE' : 'FOOD') : 'TEXT';
-      if ((sr.score >= 28 && !(sr.learned && labelish)) || (!labelish && text.trim().length > 25)) finishScan(sr);
+      const clear = canvas._lines || (lr && lr.conf >= LL.ocr.CLEAR); // letters guessed out of grain must never become "nothing found"
+      const named = RK.Origin.ids(text).length > 0;
+      if (sr.score >= 28 && !named) RK.Heard?.unread(); // a scam photo whose UPI ID was too smudged to read
+      if (!clear && sr.score < 28) finishScan(noRead());
+      else if ((sr.score >= 28 && !(sr.learned && labelish)) || (!labelish && (named || text.trim().length > 25))) finishScan(sr);
       else if (labelish) finishScan(labelResult(lr));
       else finishScan(noRead());
     } finally {
@@ -699,7 +703,7 @@
     }
   }
   function finishScan(r) { pipeStep(4, 1); showResult(r); }
-  function noRead(title = S('noRead'), sub = S('noReadSub')) { return { kind: 'label', level: 'careful', gaugeValue: 0, gaugeLabel: '—', title, sub, html: '', todo: [sub], speech: title + '. ' + sub, text: '' }; }
+  function noRead(title = S('noRead'), sub = S('noReadSub')) { RK.Heard?.unread(); return { kind: 'label', level: 'careful', gaugeValue: null, gaugeLabel: '', title, sub, html: '', todo: [sub], speech: title + '. ' + sub, text: '', tactics: [] }; }
 
   /* label (medicine / food) → unified result */
   function labelResult(r) {

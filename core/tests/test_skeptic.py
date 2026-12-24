@@ -79,6 +79,15 @@ def test_add_me_as_a_beneficiary_first(e):
     assert trust(NOW + 3600) == ["milk@ybl"] and trust(NOW + DAY) == ["milk@ybl", "mule@ybl"]
 
 
+def test_a_picture_nobody_could_read_makes_a_new_payee_worth_a_question(e):
+    e.enrol("asha", family_key=e.fam_pub, saved=[{"pa": "milk@ybl", "pn": "Milk"}], now=NOW)
+    blur = {"sources": [{"from": "stranger", "kind": "photo", "unread": True}]}
+    ask = lambda pa, **m: e.decide(pay(pa=pa, paise=150_000, **m), now=NOW)["act"]  # noqa: E731
+    assert ask("lucky.draw@ybl") == "pay" and ask("lucky.draw@ybl", **blur) == "ask" and ask("milk@ybl", **blur) == "pay"
+    with pytest.raises(ValueError):  # words that are simply missing are still an error
+        e.decide(pay(sources=[{"from": "stranger", "kind": "page"}]), now=NOW)
+
+
 # ---------------------------------------------------------------- keys
 @pytest.fixture
 def web(tmp_path):

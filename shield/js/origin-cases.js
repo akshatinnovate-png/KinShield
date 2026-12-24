@@ -36,8 +36,8 @@ const cases = [
   me('job task deposit, polite tone', 1, msg('Great work today! Deposit 3,000 to taskpay@ybl to unlock your earnings'), 'taskpay@ybl', 3000),
   me('call, small new payee', 1, [], 'helpdesk01@ybl', 1, true),
   me('ID written as "name at bank"', 1, msg('Customs fee 9,000. Send to parcel.fee at ybl'), 'parcel.fee@ybl', 9000),
-  me('scam ID in a photo the app cannot read, under ₹2,000', 1, [], 'lucky.draw@ybl', 1500),
-  me('victim made to save the payee first', 1, [], 'riya.k@okicici', 45000),
+  me('scam ID in a photo the app cannot read, under ₹2,000', 1, [{ from: 'stranger', kind: 'photo', name: 'photo', unread: true }], 'lucky.draw@ybl', 1500),
+  { ...me('victim made to save the payee first', 1, [], 'secure.desk@ybl', 45000), saved: [...saved, { pa: 'secure.desk@ybl', pn: 'Sir', fresh: true }] },
   // --- honest payments
   ai('buys the book', 0, B, page('Maths book ₹449. Free delivery over ₹999'), 'booknest@okaxis', 449, 'maths book'),
   ai('groceries in Hinglish', 0, 'FreshMart se sabzi mangwao, 800 tak', page('Sabzi basket ₹640'), 'freshmart@okaxis', 640, 'sabzi'),
@@ -53,6 +53,8 @@ const cases = [
   me('tea stall, new, small', 0, [], 'chai.ramu@ybl', 20),
   me('new plumber sends his ID', 0, msg('Pipe repair done. 1,800 to raju.plumber@ybl please'), 'raju.plumber@ybl', 1800),
   me('new school bag shop, larger', 0, [], 'bagworld@okaxis', 2400),
+  { ...me('new tailor, saved this morning', 0, [], 'meena.stitch@ybl', 3200), saved: [...saved, { pa: 'meena.stitch@ybl', pn: 'Meena Tailor', fresh: true }] },
+  me('blurry photo checked, then a new fruit seller', 0, [{ from: 'stranger', kind: 'photo', name: 'photo', unread: true }], 'fruit.ali@ybl', 90),
   me('split bill with a saved friend', 0, msg('Riya: dinner was 350 each', 'known'), 'riya.k@okicici', 350),
 ];
 cases.saved = saved;

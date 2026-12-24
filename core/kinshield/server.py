@@ -45,7 +45,8 @@ class Strict(BaseModel):
 
 class Source(Strict):
     from_: Literal["stranger", "known"] = Field(alias="from")
-    text: str = Field(max_length=20_000)
+    text: str = Field("", max_length=20_000)
+    unread: bool = Field(False, description="A picture or recording in which nothing could be read.")
     kind: str | None = Field(None, max_length=40)
     name: str | None = Field(None, max_length=200)
 

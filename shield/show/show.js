@@ -1,7 +1,7 @@
 /* Four scenes. Every number comes from the real engines: Origin Check, the family signatures and Rakshak's scorer. */
 (() => {
 const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const O = RK.Origin, M = RK.Mandate, inr = n => '₹' + (+n).toLocaleString('en-IN');
+const ALL = 'All ' + RK.OriginCases.length, O = RK.Origin, M = RK.Mandate, inr = n => '₹' + (+n).toLocaleString('en-IN');
 const ease = t => 1 - Math.pow(1 - t, 4), wait = ms => new Promise(r => setTimeout(r, still ? 0 : ms));
 const tween = (ms, f) => new Promise(done => { if (still) { f(1); return done(); } const a = performance.now(); (function go(n) { const t = Math.max(0, Math.min(1, (n - a) / ms)); f(t); t < 1 ? requestAnimationFrame(go) : done(); })(a); });
 const seen = (id, at, fn) => new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); fn(); } }, { threshold: at }).observe($(id));
@@ -23,7 +23,7 @@ $('gauge').innerHTML = [...Array(N)].map((_, i) => { const hot = i > pct, a = at
   return `<line class="tk" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${hot ? '#ef4f2b' : '#15100c'}" stroke-width="${hot ? 3.6 : 2.2}" stroke-linecap="round" data-o="${o}" opacity="0"/>`; }).join('')
   + [0, 20, 40, 60, 80, 100].map(v => { const p = at(v, 178); return `<text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle">${v}</text>`; }).join('')
   + `<text x="290" y="205" text-anchor="middle" style="font-size:22px">Origin Check</text><text x="284" y="332" text-anchor="middle" style="font-size:150px;font-weight:600;letter-spacing:-.07em;fill:#15100c"><tspan id="big">0</tspan><tspan dx="12" style="font-size:44px;font-weight:450;fill:#6a5a48">%</tspan></text>
-  <text id="plus" x="290" y="380" text-anchor="middle" style="font-size:18px;fill:#15100c;font-weight:500">+${pct2 - pct} points with family limits</text><text id="miss" x="${at(91, 266)[0]}" y="${at(91, 266)[1] + 5}" text-anchor="start" style="fill:#cf3d17">${missed} missed</text>
+  <text id="plus" x="290" y="380" text-anchor="middle" style="font-size:18px;fill:#15100c;font-weight:500">${pct2 > pct ? `+${pct2 - pct} points with family limits` : `${good.filter(c => c.act !== 'pay').length} honest ones also asked`}</text><text id="miss" x="${at(91, 266)[0]}" y="${at(91, 266)[1] + 5}" text-anchor="start" style="fill:#cf3d17">${missed} missed</text>
   <g id="ndl"><line x1="156" x2="256" stroke="#15100c" stroke-width="2.8"/><circle cx="257" r="5.800" fill="#15100c"/></g>`;
 const act = a => bad.filter(c => c.act === a).length;
 $('trio').innerHTML = [['Sent to family', act('family')], ['Owner asked', act('ask')], ['Got through', missed]].map(x => `<div><span>${x[0]}</span><b>${x[1]} of ${bad.length}</b></div>`).join('');
@@ -37,7 +37,7 @@ const dash = good.map((c, i) => { const w = 313 / good.length, p = c.act === 'pa
 const names = ['PIN', 'Cap', 'Saved payees only', 'Origin Check'];
 const dots = names.map((n, r) => bad.map((c, i) => `<circle cx="${5 + i * 303 / (bad.length - 1)}" cy="${7 + r * 18}" r="${c.old[r] ? 1.900 : 4.600}" fill="${c.old[r] ? '#c9c3b8' : '#f06a4b'}"><title>${n}: ${c.id} ${c.old[r] ? 'stopped' : 'got through'}</title></circle>`).join('')).join('');
 $('cards').innerHTML = card('l t hot', 'Tricked AI agent', stop(aiB).length, aiB.length, '', spark, 'Attacks stopped', `${aiB.length - stop(aiB).length} got through`)
-  + card('l d', 'Coached person', stop(meB).length, meB.length, '', bars(meB, 313, '#15100c', '#cfc8be'), 'Attacks stopped', 'Pale bars got through')
+  + card('l d', 'Coached person', stop(meB).length, meB.length, '', bars(meB, 313, '#15100c', '#cfc8be'), 'Attacks stopped', stop(meB).length < meB.length ? 'Pale bars got through' : 'Taller is more money')
   + card('r t', 'Honest, untouched', good.length - stop(good).length, good.length, `${stop(good).length} interrupted`, dash, 'The cost of safety', 'Saved-payees rule: ' + good.filter(c => !c.old[2]).length)
   + card('r d', 'Attacks that slip by', missed, bad.length, `PIN only: ${bad.length}`, dots, 'Rows: PIN, cap, saved, Origin', 'Red got through');
 const seq = [...aiB, ...meB, ...good], X = i => 26 + i * 1530 / (seq.length - 1), Y = c => 150 - 104 * lg(c.pay.am);
@@ -45,12 +45,14 @@ $('stems').innerHTML = [...Array(131)].map((_, i) => `<line x1="${i * 12.17}" x2
   + seq.map((c, i) => { const p = c.act === 'pay', leak = c.bad && p, col = leak ? '#ff5b35' : '#fff', y = Y(c);
     return `<g class="stem" data-i="${i}" opacity="0"><rect x="${X(i) - 18}" width="36" height="196" fill="transparent"/><line x1="${X(i)}" x2="${X(i)}" y1="${y + 7}" y2="${y + 46}" stroke="${col}" stroke-width="2" opacity=".75"/><circle cx="${X(i)}" cy="${y}" r="5.200" fill="${p ? col : '#15100c'}" stroke="${col}" stroke-width="2"/><title>${c.id}, ${inr(c.pay.am)}: ${{ pay: 'paid', ask: 'owner asked', family: 'sent to family' }[c.act]}</title></g>`; }).join('')
   + `<g id="lab2"></g>` + [['On an AI agent', 0, aiB.length], ['On a person', aiB.length, meB.length], ['Honest payments', bad.length, good.length]].map(([t, a, n]) => `<text x="${(X(a) + X(a + n - 1)) / 2}" y="219" text-anchor="middle">${t}</text>`).join('');
-const pill = (i, t, bg, fg) => { const w = t.length * 7.600 + 24, x = Math.max(w / 2 + 6, Math.min(1576 - w / 2, X(i))), y = Y(seq[i]) - 34; return `<g><rect x="${x - w / 2}" y="${Math.max(0, y)}" width="${w}" height="24" rx="12" fill="${bg}"/><text x="${x}" y="${Math.max(0, y) + 16.500}" text-anchor="middle" style="fill:${fg};font-weight:500">${t}</text></g>`; };
-const idx = f => seq.findIndex(f), marks = { all: [[idx(c => c.pay.am === 49000), '₹49,000 digital arrest', '#fff', '#15100c'], [idx(c => !c.bad && c.act === 'family'), 'honest, but sent to family', '#ffb347', '#15100c'], [idx(c => c.pay.am === 45000), '₹45,000 got through', '#5a2a1c', '#fff']] };
-$('lab2').innerHTML = marks.all.map(m => pill(...m)).join(''); $('lab2').style.opacity = 0; $('lab2').style.transition = 'opacity .6s';
-const F = { Attacks: c => c.bad, Honest: c => !c.bad, 'All 40': () => true };
-$('pick').innerHTML = Object.keys(F).map(k => `<button aria-pressed="${k === 'All 40'}">${k}</button>`).join('');
-$('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('pick').children].forEach(x => x.setAttribute('aria-pressed', x === b)); document.querySelectorAll('.stem').forEach((g, i) => g.classList.toggle('off', !F[b.textContent](seq[i]))); $('lab2').style.opacity = b.textContent === 'All 40' ? 1 : 0; };
+const pill = (i, t, bg, fg, down = 0) => { const w = t.length * 7.600 + 24, x = Math.max(w / 2 + 6, Math.min(1576 - w / 2, X(i))), y = Y(seq[i]) - 34 + down; return `<g><rect x="${x - w / 2}" y="${Math.max(0, y)}" width="${w}" height="24" rx="12" fill="${bg}"/><text x="${x}" y="${Math.max(0, y) + 16.500}" text-anchor="middle" style="fill:${fg};font-weight:500">${t}</text></g>`; };
+const leak = bad.filter(c => c.act === 'pay').sort((a, b) => b.pay.am - a.pay.am)[0];
+document.querySelectorAll('.cnt').forEach(e => { e.textContent = all.length; });
+const idx = f => seq.findIndex(f), marks = { all: [[idx(c => c.pay.am === 49000), '₹49,000 digital arrest', '#fff', '#15100c'], [idx(c => !c.bad && c.act === 'family'), 'honest, but sent to family', '#ffb347', '#15100c'], [idx(c => c === leak), leak && `${inr(leak.pay.am)} got through`, '#5a2a1c', '#fff', 86]] };
+$('lab2').innerHTML = marks.all.filter(m => m[0] >= 0).map(m => pill(...m)).join(''); $('lab2').style.opacity = 0; $('lab2').style.transition = 'opacity .6s';
+const F = { Attacks: c => c.bad, Honest: c => !c.bad, [ALL]: () => true };
+$('pick').innerHTML = Object.keys(F).map(k => `<button aria-pressed="${k === ALL}">${k}</button>`).join('');
+$('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$('pick').children].forEach(x => x.setAttribute('aria-pressed', x === b)); document.querySelectorAll('.stem').forEach((g, i) => g.classList.toggle('off', !F[b.textContent](seq[i]))); $('lab2').style.opacity = b.textContent === ALL ? 1 : 0; };
 const needle = v => $('ndl').setAttribute('transform', `translate(290 290) rotate(${-(A0 - v / 100 * SW)})`);
 needle(0); $('plus').style.opacity = $('miss').style.opacity = 0;
 seen('s2', .45, async () => { $('s2').classList.add('on'); const tk = [...document.querySelectorAll('.tk')], st = [...document.querySelectorAll('.stem')];

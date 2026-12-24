@@ -219,7 +219,7 @@ class Engine:
     def decide(self, req: dict, now: float | None = None) -> dict:
         t0, now = time.perf_counter(), time.time() if now is None else now
         o, pay, by = self._parse(req, now)
-        saved = [{k: v for k, v in s.items() if k != "at"} for s in o["saved"] if now - s.get("at", 0) >= DAY]
+        saved = [{k: v for k, v in s.items() if k != "at"} | {"fresh": now - s.get("at", 0) < DAY} for s in o["saved"]]
         found: list[dict] = []
         add = lambda check, act, why, **more: found.append({"check": check, "act": act, "why": why, **more})  # noqa: E731
 
@@ -280,7 +280,7 @@ class Engine:
         if type(paise) is not int or not 0 < paise <= 10**10:
             raise BadRequest("pay.paise must be a whole number of paise")
         src = req.get("sources") or []
-        if len(src) > MAX_SOURCES or any(not isinstance(s.get("text"), str) or len(s["text"]) > MAX_TEXT for s in src) or len(req.get("said") or "") > MAX_TEXT:
+        if len(src) > MAX_SOURCES or any(not isinstance(s.get("text", "" if s.get("unread") else None), str) or len(s.get("text", "")) > MAX_TEXT for s in src) or len(req.get("said") or "") > MAX_TEXT:
             raise BadRequest("too much text")  # refused, never cut: a cut could hide the part that matters
         return o, {"pa": pa.strip().lower(), "paise": paise, "item": p.get("item")}, by
 

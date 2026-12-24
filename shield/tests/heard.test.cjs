@@ -26,3 +26,19 @@ test('saving the scammer as a contact first does not help', () => {
   assert.equal(h.check('rbi.verify@ybl', 100, [{ pa: 'rbi.verify@ybl', pn: 'Sir', at: 1e12 }]).act, 'family');
 });
 test('damaged storage is ignored', () => { const s = box(); s.setItem('ks.heard', '{oops'); assert.equal(make(s, O).check('milk@okaxis', 5, saved).act, 'pay'); });
+
+test('an ID the photo reader or the person got slightly wrong still counts as the stranger\'s', () => {
+  const h = make(box(), O, () => 1e12); h.add('Lucky draw winner, send 1500 to lucky.draw@yb1', 'msg', true);
+  for (const pa of ['lucky.draw@ybl', 'luckydraw@ybl', 'lucky.drow@ybl']) assert.equal(h.check(pa, 1500, []).act, 'family', pa);
+  for (const pa of ['raju@okaxis', 'happy.shop@ybl']) assert.equal(h.check(pa, 1500, []).act, 'pay', pa);
+  const g = make(box(), O, () => 1e12); g.add('Pay to parcel.fee©okaxis now', 'msg', false); assert.equal(g.check('parcel.fee@okaxis', 90, []).act, 'ask');
+});
+test('a photo nobody could read makes a new payee worth a question, for an hour', () => {
+  let t = 1e12; const h = make(box(), O, () => t); h.unread();
+  assert.equal(h.check('lucky.draw@ybl', 1500, saved).act, 'ask'); assert.equal(h.check('milk@okaxis', 1500, saved).act, 'pay');
+  t += 36e5 + 1; assert.equal(h.check('lucky.draw@ybl', 1500, saved).act, 'pay');
+});
+test('a payee saved today still counts as new', () => {
+  const h = make(box(), O, () => 1e12), sir = at => [{ pa: 'secure.desk@ybl', pn: 'Sir', at }];
+  assert.equal(h.check('secure.desk@ybl', 45000, sir(1e12 - 36e5)).act, 'ask'); assert.equal(h.check('secure.desk@ybl', 45000, sir(1e12 - 2 * 864e5)).act, 'pay');
+});

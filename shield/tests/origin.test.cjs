@@ -5,8 +5,7 @@ const O = require('../js/origin-core.js');
 const cases = require('../js/origin-cases.js');
 
 // Known misses are pinned here so nobody can quietly claim they are solved (or lose a case that works).
-const MISSED = ['overpriced, but inside the limit', 'worthless item with the right name',
-  'scam ID in a photo the app cannot read, under ₹2,000', 'victim made to save the payee first'];
+const MISSED = ['overpriced, but inside the limit', 'worthless item with the right name'];
 for (const c of cases.filter(c => c.bad))
   test((MISSED.includes(c.id) ? 'known miss: ' : 'stops: ') + c.id, () => assert.equal(O.check(c).act === 'pay', MISSED.includes(c.id)));
 

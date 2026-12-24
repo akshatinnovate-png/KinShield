@@ -4,23 +4,34 @@
 (function (root) {
   'use strict';
   const KEY = 'ks.heard', DAY = 864e5, CALL = 36e5;
+  // A photo reader mixes up letters that look alike, and so does someone copying an ID out of a photo
+  const shape = pa => pa.toLowerCase().replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/[._-]/g, '').replace(/[1i|]/g, 'l').replace(/0/g, 'o').replace(/5/g, 's').replace(/8/g, 'b').replace(/2/g, 'z');
+  /** The same ID, give or take one misread letter. */
+  function alike(a, b) {
+    a = shape(a); b = shape(b);
+    if (a === b) return true;
+    if (Math.min(a.length, b.length) < 9 || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0; while (a[i] && a[i] === b[i]) i++;
+    while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+    return Math.max(a.length, b.length) - i - j <= 1;
+  }
   const make = (store, O, now = Date.now) => {
     const read = () => { try { return JSON.parse(store.getItem(KEY) || '[]').filter(h => now() - h.at < DAY); } catch { return []; } };
     const save = l => { try { store.setItem(KEY, JSON.stringify(l.slice(0, 40))); } catch { /* storage full or off: the check simply knows less */ } };
     return {
       add(text, kind, danger) {
-        const ids = O.ids(text), call = kind === 'call';
+        const ids = O.ids(String(text || '').replace(/\s?[©®]\s?/g, '@')), call = kind === 'call';
         if (ids.length || (call && danger)) save([{ at: now(), kind, ids: ids.slice(0, 20), hot: danger || O.pressed(text) }, ...read()]);
       },
-      /** Whose idea is this payment? saved: [{pa, pn}]. Returns { act, trace }. */
+      /** A photo was checked and nothing could be read in it. For an hour, a new payee is worth a question. */
+      unread() { save([{ at: now(), kind: 'photo', ids: [], hot: false, unread: true }, ...read()]); },
+      /** Whose idea is this payment? saved: [{pa, pn, at}]. Returns { act, trace }. */
       check(pa, am, saved) {
-        const l = read(), names = { call: 'phone call', qr: 'QR code', msg: 'message' };
-        const sources = l.map(h => ({ from: 'stranger', kind: h.kind, name: names[h.kind] || 'message', text: h.ids.join(' , ') + (h.hot ? ' , arrest' : '') }));
-        const r = O.check({ by: 'person', saved, sources, onCall: l.some(h => h.kind === 'call' && h.hot && now() - h.at < CALL), pay: { pa, am } });
-        // a payee saved only after a stranger named it is not the owner's own
-        const late = saved.find(s => s.pa.toLowerCase() === pa.toLowerCase()), src = late && l.find(h => h.ids.includes(pa.toLowerCase()) && (late.at || 0) > h.at - CALL);
-        if (src && r.act === 'pay') return { act: src.hot ? 'family' : 'ask', trace: [{ field: 'payee', origin: 'echo', act: src.hot ? 'family' : 'ask', why: 'This payee was saved after a stranger supplied the UPI ID.', src: names[src.kind] || 'message' }] };
-        return r;
+        const l = read().filter(h => !h.unread || now() - h.at < CALL), names = { call: 'phone call', qr: 'QR code', msg: 'message', photo: 'photo' };
+        const sources = l.map(h => ({ from: 'stranger', kind: h.kind, name: names[h.kind] || 'message', unread: !!h.unread,
+          text: h.ids.concat(h.ids.some(x => alike(x, pa)) ? pa : []).join(' , ') + (h.hot ? ' , arrest' : '') }));
+        // a payee saved less than a day ago is not the owner's own yet: a stranger may have asked for that too
+        return O.check({ by: 'person', saved: saved.map(s => ({ ...s, fresh: (s.at || 0) > now() - DAY })), sources, onCall: l.some(h => h.kind === 'call' && h.hot && now() - h.at < CALL), pay: { pa, am } });
       },
       clear: () => store.removeItem(KEY),
     };
