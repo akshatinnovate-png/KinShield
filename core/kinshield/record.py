@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
 from .codec import b64, unb64
+from .link import is_print
 
 MIN, DAY, LINES = 60_000, 86_400_000, 400
 _TYPES = ("req", "chg", "dec", "wit", "rec")
@@ -78,7 +79,7 @@ _SHAPE = {
     "msg": lambda e: _str(e.get("who")) and _str(e.get("app")) and e.get("lvl") in ("danger", "careful") and _str(e.get("why")),
     "remote": lambda e: _str(e.get("app")), "guard": lambda e: e.get("act") in ("stop", "ask") and _str(e.get("app")), "said": lambda e: _str(e.get("a")),
     "asked": lambda e: _str(e.get("who")) and _str(e.get("req"), 6000), "answer": lambda e: _str(e.get("who")) and _str(e.get("dec"), 6000) and _str(e.get("alg")) and _str(e.get("pub")),
-    "told": lambda e: _str(e.get("t"), 2000), "got": lambda e: _str(e.get("who")) and _str(e.get("f")) and _str(e.get("v")),
+    "told": lambda e: _str(e.get("t"), 2000), "script": lambda e: _str(e.get("who")) and is_print(e.get("p")), "got": lambda e: _str(e.get("who")) and _str(e.get("f")) and _str(e.get("v")),
     "decoy": lambda e: _str(e.get("who")) and _str(e.get("app")) and _int(e.get("from")) and 0 <= e["from"] <= e["at"] and _int(e.get("n")) and e["n"] > 0, "fact": lambda e: _str(e.get("f")), "done": lambda e: _str(e.get("s")), "undo": lambda e: _str(e.get("s")), "warned": lambda e: True,
 }
 
@@ -197,6 +198,11 @@ def verify(f, paid_at: int | None = None, known: str | None = None) -> dict:
             x = {"who": e["who"], "app": e["app"], "from": e["from"], "minutes": (e["at"] - e["from"]) // MIN, "answers": e["n"]}
             d = next((d for d in decoy if d["who"] == x["who"] and d["from"] == x["from"]), None)
             decoy.append(x) if d is None else d.update(x)
+    scripts = []
+    for i, e in enumerate(L):
+        if e["k"] == "script" and not any(s["p"] == e["p"] for s in scripts):
+            scripts.append({"who": e["who"], "p": e["p"], "at": e["at"], "seen": i < seen})
+    told = {k: [v for v in facts[k]["v"] if _str(v)][:20] if k in facts and isinstance(facts[k]["v"], list) else [] for k in ("ids", "phones")}
     kinds = {s["k"] for s in signs}
     if not wits:
         doubt("nowitness", "")
@@ -207,5 +213,5 @@ def verify(f, paid_at: int | None = None, known: str | None = None) -> dict:
     if p is not None and L[0]["at"] - p > 2 * DAY:
         doubt("late", (L[0]["at"] - p) // DAY)
     return {"ok": True, "why": "", "line": None, "name": f["name"], "lines": len(L), "sealed": sealed, "key": _fp(f["pub"]), "fingerprint": h, "witnesses": wits, "answers": answers,
-            "doubts": doubts, "calls": calls, "signs": signs, "got": got, "decoy": decoy, "paid": paid, "during": during, "strength": "strong" if "remote" in kinds or len(kinds) >= 2 else "some" if kinds else "none",
+            "doubts": doubts, "calls": calls, "signs": signs, "got": got, "decoy": decoy, "scripts": scripts, "told": told, "paid": paid, "during": during, "strength": "strong" if "remote" in kinds or len(kinds) >= 2 else "some" if kinds else "none",
             "known": (heads.index(known.strip()) + 1 if known.strip() in heads else 0) if _str(known) and known else None}

@@ -156,11 +156,15 @@ def test_a_victims_record_over_http(c, tmp_path):
     from pathlib import Path
     if not shutil.which("node"):
         pytest.skip("needs Node")
-    made = json.loads(subprocess.run(["node", str(Path(__file__).with_name("record_files.cjs")), "12"], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
-    x = next(x for x in made if x["harm"] == -1)
+    made = json.loads(subprocess.run(["node", str(Path(__file__).with_name("record_files.cjs")), "24"], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
+    x = next(x for x in made["files"] if x["harm"] == -1)
     at = x["says"]["sealed"] / 1000 - 600
     r = c.post("/v1/records", json={"record": x["file"], "paid_at": at, "lost_paise": 4_000_000, "reported_at": at + 3600}).json()
     assert r["ok"] and r["paid"]["by"] == "bank" and "possible_compensation" in r and "not a legal finding" in r["note"]
+    group = next(g for g in made["sets"] if g["says"]["links"])
+    r = c.post("/v1/records/link", json={"records": [made["files"][i]["file"] for i in group["of"]]}).json()
+    assert (r["groups"], r["links"]) == (group["says"]["groups"], group["says"]["links"]) and "Leads, not proof" in r["note"]
+    assert c.post("/v1/records/link", json={"records": [{}, {}]}).json()["left_out"][0]["why"] == "format"
     x["file"]["lines"].pop()
     assert c.post("/v1/records", json={"record": x["file"]}).json()["why"] == "changed"
     assert c.post("/v1/records", json={"record": {}}).json()["ok"] is False
@@ -174,7 +178,7 @@ def test_what_the_decoy_got_reaches_the_bank_circle_only_from_a_good_record(tmp_
     if not shutil.which("node"):
         pytest.skip("needs Node")
     made = json.loads(subprocess.run(["node", str(Path(__file__).with_name("record_files.cjs")), "60"], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
-    f = next(x for x in made if x["harm"] == -1 and x["says"]["got"])["file"]
+    f = next(x for x in made["files"] if x["harm"] == -1 and x["says"]["got"])["file"]
     app, told = create(tmp_path), []
     s = app.state.ks
     c = TestClient(app, headers={"Authorization": f"Bearer {s.fresh_key}"})

@@ -80,6 +80,10 @@ home(); chat('msg', CROOK, 'Your son has been arrested, he is with us'); ok = se
 
 # hang up, and what the app itself remembers
 chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 34); shot('g9-log'); check('the app shows what Guard noticed', ok)
+# same script, new number: Rohan was cheated by "a friend with a new number". The scam checker finds nothing wrong with that message. Only its print crosses, and the next number that says it is known before it speaks
+AGAIN = '+91 94444 12345'; home(); chat('msg', 'Rohan', 'I was cheated. ' + rohan('script', 'Namaste ji, main Suresh bol raha hun, pehchana? Mummy ke hospital ka bill bharna hai, dost ka naya number hai, thoda madad kar do, shaam tak lauta dunga'))
+chat('msg', AGAIN, 'Pranam ji, main Ramesh bol raha hun, pehchana? Mummy ke hospital ka bill bharna hai aaj hi, dost ka naya number hai, thodi madad kar do, kal tak lauta dunga'); time.sleep(4)
+chat('ring', AGAIN); ok = see('same script as the scammer Rohan warned you about', 40); shot('g18-script'); print('PEEK script ' + peek()); check('a new number with a script the family warned about is known when it rings', ok); b = find('^OK$', 3); time.sleep(1); b and tap(b); chat('hang')
 sh(f"am start -a android.intent.action.VIEW -d 'upi://pay?pa=rbi.verify@ybl&pn=RBI&am=98000&cu=INR' {PKG}/.PayActivity"); ok = see('stranger|told|message|scam|DANGER', 30); shot('g10-payee'); check('the payee from the scam message is recognised when a payment link names it', ok)
 # cheated after all: the case seals what Guard noticed, and the file saved by Android is checked on this computer, not by the app
 sh(f"am force-stop {PKG}"); sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' {PKG}/.MainActivity"); see('^DANGER$|matches known scam', 60)
@@ -87,6 +91,7 @@ b = find('^I sent money$'); b and tap(b); time.sleep(3); b = find('^See what it 
 b = find('^Save the file$', 20); got = b and saved(b, 'kinshield-record', 'g14-save')
 r = json.loads(subprocess.run(['node', '-e', "require(process.argv[1]).verify(JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'))).then(r=>console.log(JSON.stringify(r)))", os.path.join(HERE, '../../../js/record-core.js'), got], capture_output=True, text=True).stdout or '{}') if got else {}
 print('   the Decoy got:', [g['v'] for g in r.get('got', [])]); check('what the Decoy got is sealed in the file', any(g['v'] == 'cbi.verify@okaxis' for g in r.get('got', [])))
+check('the script is sealed as a print, without its words', any(s['who'] == AGAIN for s in r.get('scripts', [])) and 'hospital' not in open(got).read())
 print('   the file says:', r.get('ok'), r.get('strength'), [s['k'] for s in r.get('signs', [])], [a['yes'] for a in r.get('answers', [])], [d['k'] for d in r.get('doubts', [])])
 check('the saved file is whole, and shows the scam message, the long call and the relative’s signed answer', r.get('ok') and {'msg', 'call', 'stopped'} <= {s['k'] for s in r['signs']} and r['answers'])
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))

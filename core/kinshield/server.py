@@ -33,6 +33,7 @@ from .curve import enc_scalar, scalar
 from .engine import BadRequest, Engine
 from .flow import Chase, Rates, Transfer, trace
 from .knowledge import Knowledge
+from .link import link
 from .ring import MAX_BYTES, Node
 from .signer import HybridKey, Key
 from .translog import hand_over
@@ -121,6 +122,10 @@ class RecordReq(Strict):
     customer: str | None = Field(None, max_length=200, description="The bank's own id for this customer. With it, UPI IDs the scammer gave the Decoy go to the bank circle, which acts only when several people at more than one bank name the same one.")
     lost_paise: int | None = Field(None, gt=0)
     reported_at: float | None = None
+
+
+class LinkReq(Strict):
+    records: list[dict] = Field(min_length=2, max_length=100)
 
 
 class CaseReq(Strict):
@@ -434,6 +439,11 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
                 s.ring.suspect(pa, c.customer)
             r["sent_to_circle"] = len(ids)
         return {**r, "note": "Recorded signals, not a legal finding. The keys show which phones signed, not whose they are: ring the relative on a number you already have."}
+
+    @app.post("/v1/records/link", dependencies=desk, tags=["proof"], summary="Which of these complaints describe the same gang?")
+    def records_link(c: LinkReq) -> dict:
+        rs = [record.verify(x) for x in c.records]
+        return {**link(rs), "left_out": [{"record": i, "why": r["why"]} for i, r in enumerate(rs) if not r["ok"]], "note": "Leads, not proof. Scripts are compared by their print, so no message was read. A scammer can name an innocent person's account."}
 
     @app.post("/v1/cases", dependencies=desk, tags=["proof"], summary="A complaint where every sentence cites its evidence")
     def cases(c: CaseReq) -> dict:

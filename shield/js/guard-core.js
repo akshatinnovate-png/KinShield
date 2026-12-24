@@ -31,7 +31,7 @@
       S.calls = [{ key: e.key, who: e.who, app: e.app, video: !!e.video, from: Math.min(e.from || now, now), to: null, ...(e.warned ? { warned: e.warned } : {}) }, ...S.calls].slice(0, 30);
     } else if (e.k === 'call') { for (const c of S.calls) if (c.key === e.key && c.to == null && e.video) c.video = true; } // a voice call that became a video call
     else if (e.k === 'warn') { // the family's warning arrived while this was already going on. whos: { name as shown: who warned }
-      for (const c of S.calls) if (e.whos[c.who]) c.warned = e.whos[c.who]; for (const m of S.msgs) if (e.whos[m.who]) { m.lvl = 'danger'; m.why = 'family_warning'; }
+      for (const c of S.calls) if (e.whos[c.who]) c.warned = e.whos[c.who]; for (const m of S.msgs) if (e.whos[m.who]) { m.lvl = 'danger'; m.why = e.whos[m.who].via ? 'family_script' : 'family_warning'; }
     }
     else if (e.k === 'end') { for (const c of S.calls) if (c.key === e.key && c.to == null) c.to = now; S.remote = S.remote.filter(r => r.key !== e.key); }
     else if (e.k === 'sync') { for (const c of S.calls) if (c.to == null && !e.keys.includes(c.key)) c.to = now; S.remote = S.remote.filter(x => e.keys.includes(x.key)); } // after a restart: only what is still there is live

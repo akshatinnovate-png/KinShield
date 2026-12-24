@@ -6,6 +6,11 @@
 window.RK = window.RK || {};
 
 RK.TACTICS = {
+  family_script: { icon: '👪', color: '#ff2e63',
+    en: 'The same script as a scam in your family', hi: 'वही बातें, जिनसे परिवार में ठगी हुई',
+    head: { en: 'Your family has met this script before', hi: 'आपके परिवार ने यही बातें पहले सुनी हैं' },
+    why: { en: 'A scammer said almost the same thing to someone you are paired with. The number is new, the script is not. Do not pay, and do not reply.',
+           hi: 'एक ठग आपसे जुड़े किसी व्यक्ति से लगभग यही बातें कह चुका है। नंबर नया है, बातें वही हैं। पैसे न भेजें, जवाब न दें।' } },
   family_warning: { icon: '👪', color: '#ff2e63',
     en: 'Your family warned you about this', hi: 'आपके परिवार ने इससे सावधान किया है',
     head: { en: 'This scammer is already known to your family', hi: 'आपका परिवार इस ठग को पहले से जानता है' },

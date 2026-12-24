@@ -17,7 +17,7 @@
     if (chats.length) h += `<div class="panel-title spaced"><span>${T('Today', 'आज')}</span></div>` + chats.slice(0, 5).map(([k, c], i) => {
       const pay = c.got.filter(x => RK.Decoy.PAYEE.has(x.f)), live = !c.end && !((o.stop || {})[k] >= c.from) && o.on, m = Math.max(1, Math.round((c.at - c.from) / 6e4));
       return `<div class="fm-row static"><b>${esc(c.who)}</b><small>${live ? T('Keeping them busy', 'उलझाए हुए है') : c.end ? END[c.end.why](T) : T('Stopped', 'रुका हुआ')} · ${T(`${c.turns} answers, ${m} min`, `${c.turns} जवाब, ${m} मिनट`)}</small>${pay.length ? `<span class="mono" style="overflow-wrap:anywhere;flex-basis:100%">${pay.map(x => esc(x.v)).join('<br>')}</span>` : ''}
-        <span class="row gap wrap">${live ? `<button class="tlink" data-stop="${i}">${T('I’ll take over', 'अब मैं देखूँगा/देखूँगी')}</button>` : ''}${c.got.length ? `<button class="tlink" data-warn="${i}">${T('Warn my family', 'परिवार को सावधान करें')}</button>` : ''}</span></div>`; }).join('');
+        <span class="row gap wrap">${live ? `<button class="tlink" data-stop="${i}">${T('I’ll take over', 'अब मैं देखूँगा/देखूँगी')}</button>` : ''}<button class="tlink" data-warn="${i}">${T('Warn my family', 'परिवार को सावधान करें')}</button></span></div>`; }).join('');
     if (sent) h += `<p class="hint" role="status">${esc(sent)}</p>`;
     if (h === was) return; was = h; at.innerHTML = h;
     const DO = { ask: () => { asking = true; }, no: () => { asking = false; }, on: () => { asking = false; put({ ...o, on: true }); }, off: () => put({ ...o, on: false }) };
@@ -25,7 +25,7 @@
     at.querySelectorAll('[data-stop]').forEach(b => { b.onclick = () => { const [k] = chats[b.dataset.stop]; put({ ...o, stop: { ...o.stop, [k]: Date.now() } }); draw(); }; });
     at.querySelectorAll('[data-warn]').forEach(b => { b.onclick = async () => { // the same signed warning a case makes
       const [, c] = chats[b.dataset.warn], a = await RK.sound(c.got.filter(x => x.f === 'upi').map(x => x.v), [c.who, ...c.got.filter(x => x.f === 'phone' || x.f === 'wallet').map(x => x.v)]), p = RKFamily.people()[0];
-      if (a && p) RKFamily.whatsapp(p.phone, T('KinShield warning: a scammer used these. Your phone will watch for them:\n', 'किनशील्ड चेतावनी: एक ठग ने ये इस्तेमाल किए। आपका फ़ोन इन पर नज़र रखेगा:\n') + a.link); else sent = T('Choose a family checker on this screen first.', 'पहले इसी स्क्रीन पर परिवार जाँचकर्ता चुनें।'); draw(); }; });
+      if (a && p) RKFamily.whatsapp(p.phone, T('KinShield warning: a scammer wrote to me. Your phone will know their number, accounts and script:\n', 'किनशील्ड चेतावनी: एक ठग ने मुझे लिखा। आपका फ़ोन उसका नंबर, खाते और बातें पहचानेगा:\n') + a.link); else sent = T('Choose a family checker on this screen first.', 'पहले इसी स्क्रीन पर परिवार जाँचकर्ता चुनें।'); draw(); }; });
   }
   draw(); setInterval(() => { if (!document.hidden && document.getElementById('s-family').classList.contains('on')) draw(); }, 1500); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();

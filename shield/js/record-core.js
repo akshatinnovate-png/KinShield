@@ -36,6 +36,7 @@
           if (l.k === 'stop' || l.k === 'ask') out.push({ k: 'guard', at: l.at, act: l.k, app: l.app || '', id: 'g' + l.k + l.at }); if (l.k === 'said') out.push({ k: 'said', at: l.at, a: l.a, id: 's' + l.at });
           if (l.token && l.k === 'asked') out.push({ k: 'asked', at: l.at, who: l.who, req: l.token, id: 'q' + l.at }); if (l.token && l.pub) out.push({ k: 'answer', at: l.at, who: l.who, dec: l.token, alg: l.alg, pub: l.pub, id: 'a' + l.at });
         }
+        for (const x of (guard && guard.prints) || []) if (x.hot && young(x.at)) out.push({ k: 'script', at: x.at, who: x.who, p: x.p, id: 'n' + x.at + x.p.slice(0, 16) }); // the print of a script, not its words
         for (const c of Object.values((guard && guard.chats) || {})) if (young(c.at) && c.turns) { // what a scammer gave away to the Decoy
           for (const g of c.got) out.push({ k: 'got', at: g.at, who: c.who, f: g.f, v: g.v, id: 'w' + c.from + g.f + g.v }); out.push({ k: 'decoy', at: c.at, who: c.who, app: c.app || '', from: c.from, n: c.turns, id: 'y' + c.from });
         }
@@ -73,7 +74,7 @@
   const SIZE = { Ed25519: 32, P256: 65 }, signed = async (alg, pub, e) => { try { const b = M.unb64u(pub); if (M.b64u(b) !== pub || b.length !== SIZE[alg]) return false; } catch { return false; } return M.verify(alg, pub, e.signed, e.sig); };
   const token = (t, type) => { const e = str(t, 6000) && canon(t) ? M.open(t) : null; return e && e.type === type && plain(e.body) && whole(e.body) ? e : null; };
   const SHAPE = { open: e => str(e.n), call: e => str(e.c) && str(e.who) && str(e.app) && typeof e.video === 'boolean' && (e.to === null || (isInt(e.to) && e.to >= e.at)), msg: e => str(e.who) && str(e.app) && ['danger', 'careful'].includes(e.lvl) && str(e.why), remote: e => str(e.app),
-    guard: e => ['stop', 'ask'].includes(e.act) && str(e.app), said: e => str(e.a), asked: e => str(e.who) && str(e.req, 6000), answer: e => str(e.who) && str(e.dec, 6000) && str(e.alg) && str(e.pub), told: e => str(e.t, 2000), got: e => str(e.who) && str(e.f) && str(e.v), decoy: e => str(e.who) && str(e.app) && isInt(e.from) && e.from >= 0 && e.from <= e.at && isInt(e.n) && e.n > 0, fact: e => str(e.f), done: e => str(e.s), undo: e => str(e.s), warned: () => true };
+    guard: e => ['stop', 'ask'].includes(e.act) && str(e.app), said: e => str(e.a), asked: e => str(e.who) && str(e.req, 6000), answer: e => str(e.who) && str(e.dec, 6000) && str(e.alg) && str(e.pub), told: e => str(e.t, 2000), script: e => str(e.who) && typeof e.p === 'string' && /^[\w-]{128}$/.test(e.p), got: e => str(e.who) && str(e.f) && str(e.v), decoy: e => str(e.who) && str(e.app) && isInt(e.from) && e.from >= 0 && e.from <= e.at && isInt(e.n) && e.n > 0, fact: e => str(e.f), done: e => str(e.s), undo: e => str(e.s), warned: () => true };
   /** x: { paidAt } when the bank knows the moment of the payment better than the owner; { known }, a fingerprint someone already holds, such as the one in the complaint.
       known comes back as how many lines it vouches for (0: not from this record). Returns what the file shows, and everything wrong with it. */
   async function verify(f, x = {}) {
@@ -83,7 +84,7 @@
     for (const [i, s] of f.lines.entries()) { let e; try { if (!str(s, 12000)) throw 0; e = JSON.parse(s); if (!whole(e)) throw 0; } catch { return no('line', i + 1); }
       if (!plain(e) || !Object.hasOwn(SHAPE, String(e.k)) || !isInt(e.at) || e.at < 0 || !SHAPE[e.k](e) || (e.k === 'open') !== (i === 0)) return no('line', i + 1); h = await link(h, s); heads.push(h); L.push(e); }
     const S = token(f.seal, 'rec'); if (!S || !isInt(S.body.at)) return no('seal'); if (!(await signed(f.alg, f.pub, S))) return no('seal'); if (S.body.n !== L.length || S.body.h !== h) return no('changed');
-    const covered = () => Math.max(0, ...out.witnesses.map(w => w.lines)), out = { ok: true, why: '', line: null, name: f.name, lines: L.length, sealed: S.body.at, key: await M.fingerprint(f.pub), fingerprint: h, witnesses: [], answers: [], doubts: [], calls: [], signs: [], got: [], decoy: [], paid: null, during: null, strength: 'none', known: str(x.known) && x.known ? heads.indexOf(x.known.trim()) + 1 : null }, doubt = (k, v) => out.doubts.push({ k, v });
+    const covered = () => Math.max(0, ...out.witnesses.map(w => w.lines)), out = { ok: true, why: '', line: null, name: f.name, lines: L.length, sealed: S.body.at, key: await M.fingerprint(f.pub), fingerprint: h, witnesses: [], answers: [], doubts: [], calls: [], signs: [], got: [], decoy: [], scripts: [], told: { ids: [], phones: [] }, paid: null, during: null, strength: 'none', known: str(x.known) && x.known ? heads.indexOf(x.known.trim()) + 1 : null }, doubt = (k, v) => out.doubts.push({ k, v });
     for (const w of f.wits) { const e = plain(w) && str(w.name) && str(w.alg) && str(w.pub) ? token(w.token, 'wit') : null, i = e ? heads.indexOf(e.body.h) : -1;
       if (!e || i < 0 || !isInt(e.body.at) || !(await signed(w.alg, w.pub, e))) doubt('witness', plain(w) && str(w.name) ? w.name : ''); else if (w.pub === f.pub) doubt('self', w.name); else out.witnesses.push({ name: w.name, key: await M.fingerprint(w.pub), at: e.body.at, lines: i + 1 }); }
     // family answers: the owner's phone signed the question, the relative's phone signed the answer to exactly that question
@@ -105,6 +106,8 @@
     for (const a of out.answers) if (!a.yes && before(a.at)) sign('refused', a.who, a.line - 1);
     // what a scammer gave the Decoy, and how long it kept them
     L.forEach((e, i) => { if (e.k === 'got') { const g = out.got.find(g => g.f === e.f && g.v === e.v); if (!g) out.got.push({ f: e.f, v: e.v, who: e.who, at: e.at, seen: i < seen }); } if (e.k === 'decoy') { const d = out.decoy.find(d => d.who === e.who && d.from === e.from), x = { who: e.who, app: e.app, from: e.from, minutes: Math.floor((e.at - e.from) / MIN), answers: e.n }; if (d) Object.assign(d, x); else out.decoy.push(x); } });
+    for (const [i, e] of L.entries()) if (e.k === 'script' && !out.scripts.some(s => s.p === e.p)) out.scripts.push({ who: e.who, p: e.p, at: e.at, seen: i < seen });
+    for (const k of ['ids', 'phones']) if (F[k] && Array.isArray(F[k].v)) out.told[k] = F[k].v.filter(v => str(v)).slice(0, 20);
     const kinds = new Set(out.signs.map(s => s.k)); out.strength = kinds.has('remote') || kinds.size >= 2 ? 'strong' : kinds.size ? 'some' : 'none';
     if (!out.witnesses.length) doubt('nowitness', ''); else if (seen < L.length) doubt('later', L.length - seen);
     if (L[0].at > S.body.at + 10 * MIN || out.witnesses.some(w => w.at + 10 * MIN < L[0].at)) doubt('clock', '');

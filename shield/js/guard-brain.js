@@ -8,9 +8,9 @@
   /** d: { G, M, analyze, heard, store, now, sign(): identity, family(): {me, checker} } */
   function make(d) {
     const { G, M } = d, now = d.now || Date.now, seen = {};
-    let st = { S: G.blank(), asks: [], log: [], chats: {} };
-    try { const x = JSON.parse(d.store.getItem(KEY)); if (x && x.S && x.log) st = { chats: {}, ...x }; } catch { /* first run, or unreadable: start clean */ }
-    const save = () => { st.log = st.log.filter(l => now() - l.at < G.T.keep).slice(0, 60); st.asks = st.asks.filter(a => now() < a.request.exp).slice(0, 10); for (const [k, c] of Object.entries(st.chats)) if (now() - c.at > G.T.keep) delete st.chats[k]; try { d.store.setItem(KEY, JSON.stringify(st)); } catch { /* full: it still works until restarted */ } };
+    let st = { S: G.blank(), asks: [], log: [], chats: {}, prints: [] };
+    try { const x = JSON.parse(d.store.getItem(KEY)); if (x && x.S && x.log) st = { chats: {}, prints: [], ...x }; } catch { /* first run, or unreadable: start clean */ }
+    const save = () => { st.prints = st.prints.filter(x => now() - x.at < G.T.keep).sort((a, b) => b.hot - a.hot || b.at - a.at).slice(0, 16); st.log = st.log.filter(l => now() - l.at < G.T.keep).slice(0, 60); st.asks = st.asks.filter(a => now() < a.request.exp).slice(0, 10); for (const [k, c] of Object.entries(st.chats)) if (now() - c.at > G.T.keep) delete st.chats[k]; try { d.store.setItem(KEY, JSON.stringify(st)); } catch { /* full: it still works until restarted */ } };
     const note = (k, x = {}) => { st.log.unshift({ k, at: now(), ...x }); };
     const move = e => { st.S = G.event(st.S, e, now()); };
     const top = r => (r.tactics || []).filter(t => t.id !== 'wording')[0], word = r => (top(r) ? top(r).id : null);
@@ -24,17 +24,20 @@
         if ((n || when) <= (seen[e.key] || 0)) continue; seen[e.key] = n || when; // Android shows the same message again whenever the chat changes
         if (d.D && d.D.mine(text)) continue; // our own answer, shown again by the chat app
         if (await answer(text)) continue;
-        const w = d.alarm && d.alarm.phone(who), r = plainly(d.analyze(text), kind), hot = r.level === 'danger' || !!w, why = w ? 'family_warning' : word(r);
+        const p = d.P && kind === 'number' && !kin(who) ? d.P.make(text) : null, byNumber = d.alarm && d.alarm.phone(who), known = p && d.alarm && !(byNumber && !byNumber.via) ? d.alarm.script(p) : null; // a relative may pass a scam message on
+        if (known && !byNumber) { d.alarm.learn(who, known); note('script', { who, by: known.by }); warned(); }
+        const w = byNumber || known, r = plainly(d.analyze(text), kind), hot = r.level === 'danger' || !!w, why = known || (w && w.via) ? 'family_script' : w ? 'family_warning' : word(r);
+        if (p) { const bad = hot || !!st.chats[e.chat], had = st.prints.find(x => x.who === who && d.P.same(x.p, p)); if (had) had.hot = had.hot || bad; else st.prints.unshift({ who, at: when, p, hot: bad }); } // the print, never the words. Kept for a day even if nothing looked wrong: a relative's warning may come later
         if (hot || kind === 'number') d.heard && d.heard.add(text, 'msg', hot);
         if (hot || (r.level === 'careful' && kind === 'number')) { const had = st.S.msgs.length; move({ k: 'msg', kind, who, app: e.app, at: when, n, lvl: hot ? 'danger' : r.level, why }); if (st.S.msgs.length > had || had === 30) note('msg', { who, app: e.app, lvl: hot ? 'danger' : r.level, why }); }
         bait(e, who, kind, text, hot);
       }
-      else if (e.k === 'call') { const had = st.S.calls.length; const w = d.alarm && d.alarm.phone(who); move({ ...e, who, kind, ...(w ? { warned: { by: w.by, hop: w.hop } } : {}) }); if (st.S.calls.length > had) note('call', { who, app: e.app, video: !!e.video, ...(w ? { warned: w.by || true } : {}) }); }
+      else if (e.k === 'call') { const had = st.S.calls.length; const w = d.alarm && d.alarm.phone(who); move({ ...e, who, kind, ...(w ? { warned: brief(w) } : {}) }); if (st.S.calls.length > had) note('call', { who, app: e.app, video: !!e.video, ...(w ? { warned: w.by || true } : {}) }); }
       else if (e.k === 'remote') { const had = st.S.remote.length; move(e); if (st.S.remote.length > had) note('remote', { app: e.app }); }
       else if (e.k === 'end' || e.k === 'sync') move(e);
       save(); return watch();
     }
-    const watch = () => G.watch(st.S, now());
+    const watch = () => G.watch(st.S, now()), prints = () => st.prints.filter(x => now() - x.at < G.T.keep);
 
     /* ---------- the Decoy (decoy-core.js): it answers a scammer in the owner's place ---------- */
     // due: chats with an answer to send, and when. people: a chat that needs a person, to be shown once
@@ -68,7 +71,7 @@
     function ring(e) {
       const who = name(e), w = d.alarm && G.kindOf(e.title, e.uri) === 'number' && d.alarm.phone(who); if (!w) return null;
       const c = (d.family ? d.family() : {}).checker; note('ring', { who }); save();
-      return { act: 'ring', now: now(), reasons: [{ k: 'ring', who, app: e.app, at: now(), warned: { by: w.by, hop: w.hop } }], checker: c ? { name: c.name, phone: c.phone } : null };
+      return { act: 'ring', now: now(), reasons: [{ k: 'ring', who, app: e.app, at: now(), warned: brief(w) }], checker: c ? { name: c.name, phone: c.phone } : null };
     }
     /** A payment app came to the front. Returns what to show, or { act: 'quiet' }. */
     function opened(app) {
@@ -89,19 +92,22 @@
     /** Ask the family checker. Returns the signed request to send them. */
     async function ask(app) {
       const f = d.family(), v = G.verdict(st.S, now()); if (!f.checker || v.act === 'quiet') return null;
-      const r = v.reasons[0], val = { app, k: r.k, who: r.who || r.app, mins: Math.round((r.talk || 0) / 6e4), video: !!r.video, ...(r.warned || r.why === 'family_warning' ? { warned: true } : {}) };
+      const r = v.reasons[0], val = { app, k: r.k, who: r.who || r.app, mins: Math.round((r.talk || 0) / 6e4), video: !!r.video, ...(r.warned || /^family_/.test(r.why || '') ? { warned: true } : {}) };
       const made = await M.makeChange(await d.sign(), 'guard', val, { from: f.me, now: now(), wait: G.T.wait, ret: d.ret });
       st.asks.unshift({ request: { ...made.request, exp: now() + M.REQ_TTL }, hash: made.hash, ids: v.reasons.map(x => x.id) }); note('asked', { who: f.checker.name, token: made.token }); save();
       return { token: made.token, val, checker: f.checker };
     }
     // a son who writes "don't pay scam@ybl" is not the scammer
-    const plainly = (r, kind) => (r.warned && kind === 'saved' ? { ...r, level: r.unwarned, tactics: r.tactics.filter(t => t.id !== 'family_warning') } : r);
+    const plainly = (r, kind) => (r.warned && kind === 'saved' ? { ...r, level: r.unwarned, tactics: r.tactics.filter(t => t.id !== 'family_warning' && t.id !== 'family_script') } : r);
+    const brief = w => ({ by: w.by, hop: w.hop, ...(w.via ? { via: 1 } : {}) }), end10 = s => String(s || '').replace(/\D/g, '').slice(-10), kin = who => { const f = d.family ? d.family() : {}, t = end10(who); return t.length === 10 && [...(f.people || (f.checker ? [f.checker] : [])).map(p => p.phone), ...(f.phones || [])].some(p => end10(p) === t); };
+    /** What is already going on with a number that has just turned out to be a known scammer's */
+    const warned = () => { const whos = {}; for (const x of [...st.S.calls, ...st.S.msgs]) { const w = d.alarm.phone(x.who); if (w) whos[x.who] = brief(w); } move({ k: 'warn', whos }); };
     /** A signed warning from someone in the family. Taken in at once, even in the middle of a call with that very scammer. */
     async function warning(token) {
       if (!d.alarm) return false; const f = d.family ? d.family() : {}, r = await d.alarm.accept(token, f.people || (f.checker ? [f.checker] : []), f.phones || []); if (!r.ok) return false;
       if (r.off) { note('calm', { who: r.by }); save(); return true; }
-      const whos = {}; for (const x of [...st.S.calls, ...st.S.msgs]) { const w = d.alarm.phone(x.who); if (w) whos[x.who] = { by: w.by, hop: w.hop }; }
-      move({ k: 'warn', whos }); if (r.n) note('alarm', { who: r.by, n: r.n }); save(); return true;
+      for (const x of st.prints) { const s = d.alarm.phone(x.who) ? null : d.alarm.script(x.p); if (s) { d.alarm.learn(x.who, s); note('script', { who: x.who, by: s.by }); } } // the same script reached this phone earlier today
+      warned(); if (r.n) note('alarm', { who: r.by, n: r.n }); save(); return true;
     }
     /** Is this message the checker's signed answer to something this phone asked? */
     async function answer(text) {
@@ -114,19 +120,20 @@
       // the signed answer itself is kept, in case it is needed as proof
       note(r.approve ? 'family-yes' : 'family-no', { who: c.name, token, alg: c.alg, pub: c.pub }); save(); return true;
     }
-    return { event, reply, waits, needsPeople, chats: () => st.chats, ring, opened, look, said, ask, answer, watch, log: () => st.log, clear() { st = { S: G.blank(), asks: [], log: [], chats: {} }; d.store.removeItem(KEY); } };
+    return { event, prints, reply, waits, needsPeople, chats: () => st.chats, ring, opened, look, said, ask, answer, watch, log: () => st.log, clear() { st = { S: G.blank(), asks: [], log: [], chats: {}, prints: [] }; d.store.removeItem(KEY); } };
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = make; return; }
   const RK = root.RK; RK.guardBrain = make;
 
   /** What the relative reads, both in the message and on KinShield's own screen. */
   RK.guardWhy = (v, hi) => { const T = (en, h) => (hi ? h : en), call = v.video ? T('video call', 'वीडियो कॉल') : T('call', 'कॉल');
+    if (v.warned && v.warned.via && v.k !== 'remote') return T(`${v.who} is using the same script as a scammer the family warned about`, `${v.who} वही बातें कह रहा है, जिनसे परिवार सावधान कर चुका है`);
     if (v.warned && v.k !== 'remote') return T(`${v.who} got in touch, a scammer the family already warned about`, `${v.who} ने संपर्क किया, इस ठग से परिवार पहले ही सावधान कर चुका है`);
     return v.k === 'remote' ? T(`${v.who} is running and can share the screen`, `${v.who} चल रहा है और स्क्रीन दिखा सकता है`) : v.k === 'msg' ? T(`${v.who} sent a message that looks like a scam`, `${v.who} ने ठगी जैसा मैसेज भेजा`) : T(`${v.mins} min ${call} with ${v.who}, a number not saved`, `${v.who} से ${v.mins} मिनट की ${call}, नंबर सेव नहीं है`); };
   RK.guardAsk = (m, hi) => (hi ? `किनशील्ड: मैं ${m.val.app} खोलना चाहता/चाहती हूँ और मेरे फ़ोन ने मुझे रोका है। ${RK.guardWhy(m.val, true)}। कृपया मुझे फ़ोन करें, फिर यह खोलें:` : `KinShield stopped me before I opened ${m.val.app}. ${RK.guardWhy(m.val, false)}. Please call me, then open this:`);
 
   /** On a real phone: this phone's own key and family, straight from Family Mandate's storage. */
-  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, D: RK.Decoy, analyze: t => RK.analyzeText(t, 'message'), heard: RK.Heard, record: RK.Record && RK.Record({ store, now }), alarm: RK.Alarm && RK.Alarm({ store, now, record: RK.Record && RK.Record({ store, now }) }), store, now,
+  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, D: RK.Decoy, P: RK.Print, analyze: t => RK.analyzeText(t, 'message'), heard: RK.Heard, record: RK.Record && RK.Record({ store, now }), alarm: RK.Alarm && RK.Alarm({ store, now, record: RK.Record && RK.Record({ store, now }) }), store, now,
     ret: (document.querySelector('meta[name="rk-public"]') || {}).content || 'https://akshatinnovate-png.github.io/KinShield/app.html',
     family() { try { const f = JSON.parse(store.getItem('rk.fm')); return { me: f.me.name || 'Family member', checker: f.elder.checker, people: [f.elder.checker, ...(f.protects || [])].filter(Boolean), phones: [f.me.phone] }; } catch { return {}; } },
     sign: () => new Promise((ok, bad) => { const r = indexedDB.open('rk-fm', 1); r.onerror = () => bad(r.error); r.onupgradeneeded = () => r.result.createObjectStore('keys');

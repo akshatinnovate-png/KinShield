@@ -1,0 +1,12 @@
+// Does a script print recognise real scams again, and leave honest messages alone?   node shield/tools/print-check.mjs <data folder> [held]
+// The threshold (print-core.js, SAME) was chosen on the "dev" half. The other half was looked at once, as numbers only. Data: see corpus.mjs.
+import fs from 'node:fs'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { corpus, fill, csv, RK } from './corpus.mjs';
+const P = createRequire(import.meta.url)('../js/print-core.js'), [, , dir, HALF = 'dev'] = process.argv, MONTH = 30 * 864e5, all = corpus(dir).filter(x => x.half === HALF).map(x => ({ ...x, p: P.make(fill(x.raw)) }));
+const scams = all.filter(x => x.scam && x.p), honest = all.filter(x => !x.scam), top = honest.map(o => (o.p ? Math.max(...scams.map(s => P.like(o.p, s.p))) : 0)).sort((a, b) => b - a);
+console.log(`${HALF} half. Long enough for a print: ${scams.length} of ${all.length - honest.length} scams.\nOrdinary messages that match any of them: ${top.filter(x => x >= P.SAME).length} of ${honest.length} (closest ${top.slice(0, 3).map(x => Math.round(x * 100) + '%').join(', ')}; it takes ${P.SAME * 100}%)`);
+// Scam texts people in India reported, in the order they were reported: how often had someone already reported that script in the month before?
+const LOCAL = ['Hindi', 'Tamil', 'Telugu', 'Bengali', 'Marathi', 'Gujarati', 'Kannada', 'Malayalam', 'Punjabi'], key = t => t.toLowerCase().replace(/[^\p{L}]+/gu, '').slice(0, 90);
+const L = csv(fs.readFileSync(dir + '/imc/dataset/final_dataset_output.csv', 'utf8')).filter(r => !['spam', 'wrong number', ''].includes(r.scam_type) && (r.original_network_country === 'IND' || LOCAL.includes(r.language))).map(r => ({ at: Date.parse(r.time), t: fill(r.text), k: key(r.text) }))
+  .filter(x => x.k.length >= 15 && x.at && (parseInt(createHash('sha256').update(x.k).digest('hex').slice(-1), 16) % 2 ? 'dev' : 'held') === HALF).sort((a, b) => a.at - b.at).map(x => ({ ...x, p: P.make(x.t), missed: RK.analyzeText(x.t, 'message').level === 'safe' }));
+const known = L.map((x, i) => !!x.p && L.slice(0, i).some(y => x.at - y.at <= MONTH && P.same(x.p, y.p))), n = f => L.filter(f).length;
+console.log(`Reports in order: ${L.length}. Script already reported in the 30 days before: ${n((_, i) => known[i])} (${Math.round(100 * n((_, i) => known[i]) / L.length)}%)\nMissed by the scam checker: ${n(x => x.missed)}. Of those, known by their script: ${n((x, i) => x.missed && known[i])}`);

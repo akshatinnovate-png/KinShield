@@ -84,6 +84,29 @@ We wrote those scammers, so this compares plans with each other and says nothing
 We didn't invent scam-baiting. [A five-month study](https://arxiv.org/abs/2509.08493) used AI models on real scammers, and O2 built [an AI granny](https://www.npr.org/2024/12/10/nx-s1-5220362/daisy-ai-granny-o2-fraud-spam-prevention). Ours works inside the victim's own chat, offline, and can't be talked into leaking anything.
 Code: [`decoy-core.js`](shield/js/decoy-core.js). Tests: [`decoy.test.cjs`](shield/tests/decoy.test.cjs).
 
+## New: same script, new number
+
+Scammers change their number and UPI ID all the time. They rarely change what they say. So KinShield now recognises them by their **script**.
+
+**Try it:** scam Asha on the [Decoy page](https://akshatinnovate-png.github.io/KinShield/decoy/), then come back from a new number and try her brother Rohan.
+
+1. **A message becomes a print.** Details that change (numbers, links, accounts, spelling tricks) are dropped, and the rest becomes 128 letters and digits. No words are in it.
+2. **The family's phones compare it.** A victim's signed warning carries the print. When a new number sends the same script, Guard says so, and from then on that number is known too: it says "Don't answer" when it rings. This works even if the message came before the warning.
+3. **The police or a bank can compare complaints.** Two sealed records that share an account, a number or a script are linked, and nobody has to read a victim's messages. [Try it with four complaints](https://akshatinnovate-png.github.io/KinShield/record/#four), or run `kinshield link a.json b.json`, or `POST /v1/records/link`.
+
+| On messages we held back and looked at only as totals | Result |
+|---|---|
+| Real scam reports from India that used a script already reported in the 30 days before | **250 of 471 (53%)** |
+| Scam reports our checker finds nothing wrong in | 34, and the script gives away **8** of them |
+| Ordinary messages that match any of 933 scam scripts | **0 of 2,448** (on the half we tuned on, 1 of 2,383) |
+
+Those reports come from people all over India, so a family would see a repeat far less often. A bank or the police would see it about this often. Data and method: [`print-check.mjs`](shield/tools/print-check.mjs).
+
+**What it can't do:** a script that is truly new, translated or fully rewritten won't match. A print is also [not encryption](https://arxiv.org/abs/2302.13635): someone who already has the message can check that it fits. So one leaves the phone only for a sender the owner names as a scammer. A match is a lead, not proof.
+
+Spam filters have [shared message digests since 2004](https://spdp.di.unimi.it/papers/pdcs04.pdf). What we add is where it goes: signed, between family phones with no server, and into evidence a victim can hand over.
+Code: [`print-core.js`](shield/js/print-core.js), [`link-core.js`](shield/js/link-core.js), [`link.py`](core/kinshield/link.py). Tests: [`print.test.cjs`](shield/tests/print.test.cjs).
+
 ## New: Share straight to KinShield
 
 On Android, install the app from the browser. Then press **Share** on any message or photo and choose KinShield: the verdict opens at once,
@@ -107,7 +130,7 @@ How much harm each step stops is our own judgement, not a measurement.
 
 The bank says "you entered your PIN". From 1 January 2027 [RBI's rules](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543) count a payment approved "under coercion or duress" as fraud, but a victim has nothing to show for it. Now their phone does.
 
-**Try it:** open the [checker page](https://akshatinnovate-png.github.io/KinShield/record/), press **Show me an example**, then try to forge it.
+**Try it:** open the [checker page](https://akshatinnovate-png.github.io/KinShield/record/), press **Show me one**, then try to forge it.
 
 1. **The phone seals it.** When a case starts, KinShield copies what Guard noticed in the last day: calls from unsaved numbers, scam messages (who and when, never the words), remote-control apps, and what the relative answered. Each line is chained to the one before, and the phone signs the end.
 2. **A relative's phone is the witness.** The family warning carries the record's fingerprint. Their phone signs when it received it, so not even the owner can rewrite those lines later.
@@ -119,7 +142,7 @@ The two checkers were written separately, in [JavaScript](shield/js/record-core.
 
 ## New: one person's case protects the whole family
 
-A scammer who has cheated your mother will ring your uncle next. Now her case warns him. The message KinShield writes to the family carries a **signed warning** with the scammer's number and UPI ID, and nothing else.
+A scammer who has cheated your mother will ring your uncle next. Now her case warns him. The message KinShield writes to the family carries a **signed warning** with the scammer's number, UPI ID and the [print of their script](#new-same-script-new-number), and nothing about her.
 A paired phone with Guard reads it from the WhatsApp notification, and nobody has to open it. When that number rings, Guard says **"Don't answer"** before a word is spoken. If they answer anyway, it stops the payment app at once instead of waiting ten minutes. Without Guard, opening the link does the same for message, QR and payment checks.
 
 There is no server and no shared list. The risk in any shared list is a scammer writing in it, so the [tests](shield/tests/alarm.test.cjs) try to turn it against the family:
@@ -128,7 +151,7 @@ There is no server and no shared list. The risk in any shared list is a scammer 
 - It can only make a phone more careful, and it can never name a family member's own number
 - It ends after 30 days, however often it is passed on, and goes three people deep at most. Only its sender can take it back for everyone, and even that takes a day
 
-**Try it:** the "A family warning" story on the [pretend phone](https://akshatinnovate-png.github.io/KinShield/guard/). It knows exact numbers and UPI IDs, so a scammer who changes both starts fresh. Code: [`alarm-core.js`](shield/js/alarm-core.js).
+**Try it:** the "A family warning" story on the [pretend phone](https://akshatinnovate-png.github.io/KinShield/guard/). A scammer who changes number, account and script starts fresh. Code: [`alarm-core.js`](shield/js/alarm-core.js).
 
 ## New: KinShield Guard steps in before the payment app
 
