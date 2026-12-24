@@ -63,6 +63,19 @@ On Android, install the app from the browser. Then press **Share** on any messag
 with no copying or pasting. The message is answered on the phone ([`sw.js`](shield/sw.js)), works with no internet, and is deleted as it is read.
 iPhones don't let web apps join the Share menu. Not yet tried on a real phone.
 
+## New: KinShield Guard steps in before the payment app
+
+The biggest hole in every scam warning, ours included: the victim opens Google Pay and types the payment in themselves. Guard closes it on Android.
+It notices a scam message, a long call with a number you haven't saved, or AnyDesk running. If a UPI or bank app is opened then, Guard gets in front of it.
+Usually it asks one question. In the middle of a "digital arrest" it stops, and only hanging up and waiting, or a relative's **signed yes**, gets past it.
+Guard reads that answer from the WhatsApp notification and lets the owner through by itself.
+
+- **Try it in a browser:** https://akshatinnovate-png.github.io/KinShield/guard/ is a pretend phone running the same decision code
+- **Checked, not sampled:** the [tests](shield/tests/guard.test.cjs) walk through every situation it can reach in six moves. In each one, nothing the owner is coached to press gets past a live call, new evidence never makes it less careful, and nobody is locked out for good
+- **Private:** messages are checked on the phone and forgotten. It has no internet permission, and looks at which app is open only while something suspicious is going on
+- **Real Android:** every push [pairs two phones, stages the scam and sends a forged and a genuine answer](shield/packaging/android/test/guard.py) on emulators. Not yet tried on a real phone
+- **Install it from a computer:** `GUARD=1 sh shield/packaging/build-apk.sh build/KinShield-Guard.apk`, then `adb install`. Google blocks downloaded apps that read notifications in India, and we don't ask anyone to switch that off
+
 ## New: the Android app checks a payment before your UPI app opens
 
 Tap a UPI link anywhere and choose KinShield. It checks the payee, explains autopay, asks family if needed, then hands the untouched link to your

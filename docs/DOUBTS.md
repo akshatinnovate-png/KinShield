@@ -45,13 +45,16 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 | Can you erase a customer? | No, the log kept their details for ever | Yes, and every receipt still verifies |
 | Can the bank quietly rewrite its log? | Only someone holding an old receipt would notice | Other banks countersign it and keep proof if it changes. Try it yourself: Lab → Now be the crooked bank |
 | What if KinShield is down? | Nobody had said | The bank's payment system falls back to a simple safe rule |
+| What if the scammer has me type the payment into Google Pay myself? | KinShield never saw it. This was our biggest gap | [KinShield Guard](https://akshatinnovate-png.github.io/KinShield/guard/) steps in front of UPI and bank apps after a scam message, during a long call with a number you haven't saved, or while AnyDesk runs. On the call, only hanging up or a relative's signed yes gets past it |
+| Will Guard nag me every day? | It could have | It speaks up only after one of those three things. Of 2,214 ordinary texts, none counts as a scam message, and 0.5% would bring one question if they came from an unsaved number |
+| It reads my notifications? | It has to, to notice a scam | Checked on the phone and forgotten. It keeps who, when and the score for a day, never the words, and the app has no internet permission. Android asks you for each of its three permissions |
 | Is there a backup? | No | Encrypted, taken while running, checked entry by entry when restored |
 
 ## Still open
 
 - It misses about 1 scam text in 8, and about half of those with truly new wording. Part of that is the test: in the half we may read, close to half of the misses with new wording aren't scams at all by our reading (recharge offers, delivery PINs, news), but people had reported them. Checks for loan threats, doubled money and "send your documents" didn't move the score on the half we don't read, so we don't claim they did.
-- The website can't stop a payment made in another app. The Android app can check a UPI link tapped anywhere, if the person picks KinShield when Android asks. It can't see a payment typed or scanned inside another UPI app. Only a bank that uses KinShield can.
-- The Android app has passed its tests on an Android 14 emulator, not yet on a real phone, and it isn't on the Play Store. Until it is, installing it means trusting a file, which is just what we tell people not to do.
+- The website can't stop a payment made in another app. The Android app can check a UPI link tapped anywhere, if the person picks KinShield when Android asks. Guard steps in front of other payment apps while a scam is going on, but it can't see who is being paid inside them, or a payment made inside WhatsApp. If the scammer's name shows up instead of a number, as with some caller-ID apps, Guard takes them for a contact. And whoever holds the phone can switch Guard off in Android's settings.
+- The Android app has passed its tests on an Android 14 emulator, not yet on a real phone, and it isn't on the Play Store. Until it is, installing it means trusting a file, which is just what we tell people not to do. Guard is a separate build for the same reason: in India, [Google Play Protect blocks](https://blog.google/intl/en-in/products/launching-enhanced-fraud-protection-pilot-in-india/) downloaded apps that read notifications, and that is a good rule. It goes on from a computer until it is on the Play Store.
 - Clearing the browser's data removes the family protection on that phone.
 - Listening to a call may send sound to the phone's speech service.
 - It hasn't been tried on many real phones, or by elderly people.

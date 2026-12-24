@@ -29,8 +29,9 @@
     const tick = () => {
       if (!on2) return; const left = v.until == null ? null : v.until - now();
       on2.disabled = left == null || left > 0;
-      on2.textContent = left == null ? (r.k === 'remote' ? T(`You can go on once ${r.app} is closed`, `${r.app} बंद होने पर आगे बढ़ सकते हैं`) : T('You can go on after you hang up', 'फ़ोन काटने के बाद आगे बढ़ सकते हैं'))
+      const t = left == null ? (r.k === 'remote' ? T(`You can go on once ${r.app} is closed`, `${r.app} बंद होने पर आगे बढ़ सकते हैं`) : T('You can go on after you hang up', 'फ़ोन काटने के बाद आगे बढ़ सकते हैं'))
         : left > 0 ? T(`You can go on in ${Math.floor(left / 6e4)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`, `${Math.floor(left / 6e4)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')} में आगे बढ़ सकते हैं`) : T('I’ve thought about it. Go on', 'मैंने सोच लिया। आगे बढ़ें');
+      if (on2.textContent !== t) on2.textContent = t; // a screen that keeps still is easier on a screen reader
     };
     tick(); el.querySelector('h1').focus({ preventScroll: true }); return tick;
   };

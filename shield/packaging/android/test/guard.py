@@ -21,6 +21,7 @@ def find(want, tries=14):  # on the screen, not just on the page
         for t, b in nodes():
             if re.search(want, t, re.I) and b[3] - b[1] > 20 and 150 < (b[1] + b[3]) // 2 < h - 330: return b
         sh(f'input swipe 500 {h * 6 // 10} 500 {h * 35 // 100} 300'); time.sleep(.7)
+    print(f'   could not find {want}. The page says:', ' | '.join(f'{t[:40]} {b[1]}-{b[3]}' for t, b in nodes() if t)[:900])
 def write(label, text):
     b = find(label); b and tap(b); time.sleep(1.5); sh(f"input text '{text}'"); time.sleep(.7); sh('input keyevent 4'); time.sleep(1); return bool(b)
 
@@ -30,7 +31,7 @@ sh('pm set-app-links --package com.whatsapp 2 all; pm set-app-links-user-selecti
 
 # pair with a relative, through the app. Android's "remove animations" is on: the test tool can only read a screen that keeps still
 sh('settings put global animator_duration_scale 0'); print('Android', sh('getprop ro.build.version.release').strip())
-sh(f'am start -n {PKG}/.MainActivity'); b = see(r'^Family$|Family Mandate', 60); shot('g1-app'); b and tap(b); time.sleep(3)
+sh(f'am start -n {PKG}/.MainActivity'); ok = see('KinShield', 60); time.sleep(3); shot('g1-app'); b = see('^Family$', 60); b and tap(b); time.sleep(3)
 ok = write('^Your name', 'Asha') and write("^Checker.s name", 'Rohan'); shot('g2-pair'); b = ok and find('Send invitation on WhatsApp'); b and tap(b)
 inv = sent(); check('the invitation goes out through WhatsApp', inv)
 if inv:
@@ -56,7 +57,7 @@ if req:
     chat('msg', 'Rohan', a['yes']); pay(); time.sleep(3); ok = see('TestUPI home', 20); shot('g8-yes'); check('the relative’s signed yes opens it, straight from the notification', ok)
 
 # hang up, and what the app itself remembers
-chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see(r'^Family$|Family Mandate', 30); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 20); shot('g9-log'); check('the app shows what Guard noticed', ok)
+chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see('^Family$', 60); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 20); shot('g9-log'); check('the app shows what Guard noticed', ok)
 sh(f"am start -a android.intent.action.VIEW -d 'upi://pay?pa=rbi.verify@ybl&pn=RBI&am=98000&cu=INR' {PKG}/.PayActivity"); ok = see('stranger|told|message|scam|DANGER', 30); shot('g10-payee'); check('the payee from the scam message is recognised when a payment link names it', ok)
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))
 if fails: print('\n'.join(adb('logcat', '-d', '-s', 'KSGUARD', 'chromium', 'AndroidRuntime:E').splitlines()[-40:]))

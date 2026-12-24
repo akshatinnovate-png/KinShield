@@ -6,7 +6,8 @@ ADB = os.environ.get('ADB', 'adb'); fails = []; SHOP = 'upi://pay?pa=shop@okaxis
 def adb(*a, t=120): return subprocess.run([ADB, *a], capture_output=True, text=True, timeout=t, errors='replace').stdout
 def sh(c, t=120): return adb('shell', c, t=t)
 def nodes():
-    sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
+    sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); # never an old screen
+    x = sh('cat /sdcard/u.xml')
     out = []
     for n in re.findall(r'<node [^>]*>', x):
         t = re.search(r' text="([^"]*)"', n).group(1) or re.search(r'content-desc="([^"]*)"', n).group(1)
