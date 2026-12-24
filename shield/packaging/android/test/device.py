@@ -51,9 +51,14 @@ if __name__ == '__main__':
         check('the shop hears that it worked', log('shop got -1 Status=SUCCESS&txnRef=ORD991'))
     link('upi://pay?pa=9876500000@ybl&pn=SBI%20Refund%20Desk&am=4999&tn=Cashback%20refund'); ok = see('^DANGER$|matches known scam'); shot('3-refund'); check('a refund trap is stopped', ok)
     link('upi://mandate?pa=movies@okaxis&pn=Movie%20Club&am=99&amrule=MAX&recur=MONTHLY&validityend=31122036'); ok = see('up to ₹99 every month'); shot('4-autopay'); check('autopay is explained', ok)
-    seen = 0
-    for n in range(5):  # five times over: this one once ended on the home screen
-        adb('install', '-r', os.path.join(B, 'test/anydesk.apk')); link(SHOP); ok = see('can see or control this screen.*AnyDesk', 45); seen += bool(ok); shot(f'5-remote-{n + 1}'); adb('uninstall', 'com.anydesk.anydeskandroid')
+    # Android closes an app when Google Play services crashes while the app uses its fonts. That happens on the emulator now and then,
+    # it is written in Android's log, and only then is a round played again
+    died = lambda: re.search(r'Killing \d+:in\.kinshield\.app.*in dying proc com\.google\.android\.gms', adb('logcat', '-d', '-s', 'ActivityManager:I'))
+    seen = again = n = 0
+    while n < 5:  # five times over
+        adb('install', '-r', os.path.join(B, 'test/anydesk.apk')); link(SHOP); ok = see('can see or control this screen.*AnyDesk', 45); shot(f'5-remote-{n + 1}'); gone = not ok and died(); adb('uninstall', 'com.anydesk.anydeskandroid')
+        if gone and again < 3: again += 1; print('   Google Play services crashed and took the app with it. Playing this round again.'); continue
+        n += 1; seen += bool(ok)
     check(f'a remote-control app installed today is noticed ({seen} of 5)', seen == 5)
     fresh(); sh("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your\\ KYC\\ is\\ pending,\\ update\\ http://sbi-kyc.xyz/a' in.kinshield.app/.MainActivity"); ok = see('^DANGER$|matches known scam'); shot('6-share'); check('a shared message is checked', ok)
     crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))

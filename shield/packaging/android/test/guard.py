@@ -28,7 +28,8 @@ for f in ('KinShield-Guard.apk', 'test/upi.apk', 'test/chat.apk'): print(adb('in
 check('Android still gives it no internet', 'android.permission.INTERNET' not in sh(f'dumpsys package {PKG}'))
 sh('pm set-app-links --package com.whatsapp 2 all; pm set-app-links-user-selection --user 0 --package com.whatsapp true all; pm set-app-links-allowed --user 0 --package com.whatsapp true')
 
-# pair with a relative, through the app
+# pair with a relative, through the app. Android's "remove animations" is on: the test tool can only read a screen that keeps still
+sh('settings put global animator_duration_scale 0'); print('Android', sh('getprop ro.build.version.release').strip())
 sh(f'am start -n {PKG}/.MainActivity'); b = see(r'^Family$|Family Mandate', 60); shot('g1-app'); b and tap(b); time.sleep(3)
 ok = write('^Your name', 'Asha') and write("^Checker.s name", 'Rohan'); shot('g2-pair'); b = ok and find('Send invitation on WhatsApp'); b and tap(b)
 inv = sent(); check('the invitation goes out through WhatsApp', inv)
@@ -58,5 +59,5 @@ if req:
 chat('hang'); sh(f'am start -n {PKG}/.MainActivity'); time.sleep(3); b = see(r'^Family$|Family Mandate', 30); b and tap(b); time.sleep(2); ok = find('Rohan said yes', 20); shot('g9-log'); check('the app shows what Guard noticed', ok)
 sh(f"am start -a android.intent.action.VIEW -d 'upi://pay?pa=rbi.verify@ybl&pn=RBI&am=98000&cu=INR' {PKG}/.PayActivity"); ok = see('stranger|told|message|scam|DANGER', 30); shot('g10-payee'); check('the payee from the scam message is recognised when a payment link names it', ok)
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))
-if fails: print('\n'.join(adb('logcat', '-d', '-s', 'KSGUARD', 'chromium', 'AndroidRuntime').splitlines()[-40:]))
+if fails: print('\n'.join(adb('logcat', '-d', '-s', 'KSGUARD', 'chromium', 'AndroidRuntime:E').splitlines()[-40:]))
 kin.kill(); print(f'{len(fails)} failed'); sys.exit(bool(fails))

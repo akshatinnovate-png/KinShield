@@ -172,7 +172,7 @@ def test_backup_opens_only_with_the_passphrase_and_comes_back_whole(web, tmp_pat
     assert b"asha" not in raw and b"api_sha256" not in raw and f.stat().st_mode & 0o77 == 0
     with pytest.raises(ValueError, match="wrong passphrase"):
         B.restore(f, tmp_path / "x", "correct horse staple")
-    (tmp_path / "cut").write_bytes(raw[:-9] + b"\0" + raw[-8:])
+    (tmp_path / "cut").write_bytes(raw[:-9] + bytes([raw[-9] ^ 1]) + raw[-8:])
     with pytest.raises(ValueError, match="changed"):
         B.restore(tmp_path / "cut", tmp_path / "x", word)
     with pytest.raises(ValueError, match="empty"):

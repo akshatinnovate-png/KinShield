@@ -10,7 +10,8 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { app: [KinShield, KinShield-Guard] }
+      matrix:
+        include: [{ app: KinShield, api: 34 }, { app: KinShield-Guard, api: 34 }, { app: KinShield-Guard, api: 36 }]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,12 +21,12 @@ jobs:
           [ ${{ matrix.app }} = KinShield ] || export GUARD=1
           sh shield/packaging/build-apk.sh build/${{ matrix.app }}.apk && sh shield/packaging/android/test/apps.sh
       - uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.app }}-apk", path: "shield/packaging/android/build/${{ matrix.app }}.apk" }
-      - name: Start Android 14
+        with: { name: "${{ matrix.app }}-apk-${{ matrix.api }}", path: "shield/packaging/android/build/${{ matrix.app }}.apk" }
+      - name: Start Android
         run: |
           sudo chmod 666 /dev/kvm; export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
-          echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "emulator" "platform-tools" "system-images;android-${{ matrix.api }};google_apis;x86_64" > /dev/null
+          echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n t -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_6
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emu.log 2>&1 &
           sleep 5; $ANDROID_HOME/emulator/emulator-check accel || true
           timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; settings put global window_animation_scale 0; settings put global transition_animation_scale 0' || { tail -60 emu.log; $ANDROID_HOME/platform-tools/adb devices; exit 1; }
@@ -33,4 +34,4 @@ jobs:
         run: ADB=$ANDROID_HOME/platform-tools/adb python3 shield/packaging/android/test/${{ matrix.app == 'KinShield' && 'device' || 'guard' }}.py
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "screens-${{ matrix.app }}", path: "shield/packaging/android/build/*.png" }
+        with: { name: "screens-${{ matrix.app }}-${{ matrix.api }}", path: "shield/packaging/android/build/*.png" }
