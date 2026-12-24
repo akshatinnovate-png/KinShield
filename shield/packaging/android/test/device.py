@@ -85,5 +85,11 @@ if __name__ == '__main__':
     check(f'the case asks what it needs ({asked} questions), then says to call 1930', asked == 3 and see('^Call 1930$', 20)); shot('7-case')
     n = nodes(); at = next((i for i, (t, _) in enumerate(n) if t.endswith('told them')), 0); b = [b for t, b in n[:at] if t == 'Call 1930'][-1:]  # the button, not the heading or the plan
     print('   tapping', b); b and tap(b[0]); time.sleep(4); check('and the dialler opens with 1930 in it', see('^1930$', 20) and 'kinshield' not in sh("dumpsys activity activities | grep -m1 -i ResumedActivity"))
+    # the sealed record: look at it, save it through Android's own file picker, then check the saved file on this computer
+    sh('rm -f /sdcard/Download/kinshield-record-*'); sh('am start -n in.kinshield.app/.MainActivity'); time.sleep(2); b = find('^See what it shows$|confirmed it. See it$', 20); b and tap(b)
+    check('the sealed record opens in the app', see('unchanged since it was sealed', 30)); b = find('^Save the file$', 20) if b else None; b and tap(b); b = b and see('^SAVE$', 30); shot('8-save'); b and tap(b); time.sleep(4)
+    name = sh('ls /sdcard/Download/').split(); name = next((n for n in name if n.startswith('kinshield-record-')), None); print('   saved', name); got = os.path.join(B, 'record.json'); name and adb('pull', '/sdcard/Download/' + name, got)
+    said = subprocess.run(['node', '-e', "require(process.argv[1]).verify(JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'))).then(r=>console.log(r.ok,r.lines,r.strength))", os.path.join(HERE, '../../../js/record-core.js'), got], capture_output=True, text=True).stdout.strip() if name else ''
+    check(f'the saved file is whole and its seal is genuine ({said})', said.startswith('true'))
     crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if 'kinshield' in l]; check('no crashes', not crash); print('\n'.join(crash[:15]))
     print(f'{len(fails)} failed'); sys.exit(bool(fails))

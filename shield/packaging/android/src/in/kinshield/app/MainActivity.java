@@ -235,9 +235,14 @@ public class MainActivity extends Activity {
             fileCb = null;
         }
         if (code == 11) paid(result, data);
+        if (code == 12 && file != null) {
+            if (result == RESULT_OK && data != null && data.getData() != null) try (java.io.OutputStream o = getContentResolver().openOutputStream(data.getData())) { o.write(file); } catch (Exception e) { android.widget.Toast.makeText(this, "Could not save the file", android.widget.Toast.LENGTH_LONG).show(); }
+            file = null;
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
+    private volatile byte[] file; // waiting for a place to be saved
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
     @Override protected void onDestroy() { listening = false; if (sr != null) sr.destroy(); if (tts != null) tts.shutdown(); web.destroy(); super.onDestroy(); }
 
@@ -316,6 +321,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean ready() { return ttsReady; }
         @JavascriptInterface public String take() { return takeArrived(); }
         @JavascriptInterface public void pay(String link) { runOnUiThread(() -> payWith(link)); }
+        /* a WebView has no downloads: Android asks the person where the file should go */
+        @JavascriptInterface public void save(String name, String type, String b64) {
+            file = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            runOnUiThread(() -> { try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name), 12); } catch (Exception e) { file = null; } });
+        }
         @JavascriptInterface public double now() { return steadyNow(MainActivity.this); }
         @JavascriptInterface public String remote() { return MainActivity.this.remote(); }
         @JavascriptInterface public void speak(String text, String lang, float rate, float pitch, boolean flush) {

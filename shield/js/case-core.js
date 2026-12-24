@@ -167,6 +167,7 @@
     if (F.remote === true) out.push(T('They had access to my phone through an app.', 'उनके पास एक ऐप के ज़रिए मेरे फ़ोन की पहुँच थी।'));
     if (C.words.length) out.push('', T('In my own words:', 'मेरे अपने शब्दों में:'), ...C.words.map(w => w.t));
     if (did.length) out.push('', T('What I have done:', 'मैंने अब तक क्या किया:'), ...did);
+    if (extra.record) out.push('', T('My phone sealed a record of the calls and messages it noticed. The file is attached. It can be checked at akshatinnovate-png.github.io/KinShield/record. Its fingerprint: ', 'मेरे फ़ोन ने जो कॉल और मैसेज देखे, उनका सील किया रिकॉर्ड साथ है। इसे akshatinnovate-png.github.io/KinShield/record पर जाँचा जा सकता है। इसकी छाप: ') + extra.record);
     out.push('', F.paid === true ? T('Please freeze the money and take the necessary action.', 'कृपया रकम रोकें और ज़रूरी कार्रवाई करें।') : T('Please take the necessary action.', 'कृपया ज़रूरी कार्रवाई करें।'), '', T('Name:', 'नाम:') + ' ' + (extra.name || '')); return out.join('\n');
   }
 

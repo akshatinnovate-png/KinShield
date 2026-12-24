@@ -1,0 +1,48 @@
+// The sealed record. core/tests/test_record.py compares this checker with the bank's on 1,500 genuine and altered files; here is what it means.
+const { test, before } = require('node:test'), assert = require('node:assert'), M = require('../js/mandate-core.js'), R = require('../js/record-core.js'), Alarm = require('../js/alarm-core.js'), G = require('../js/guard-core.js'), brainOf = require('../js/guard-brain.js');
+const MIN = 6e4, T0 = 1.8e12, N = '+91 98123 45670'; let id; before(async () => { id = {}; for (const k of ['asha', 'rohan', 'thief']) id[k] = await M.generateIdentity(); });
+const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; }, all: () => JSON.stringify(m) }; }, P = (k, name) => ({ name, phone: '91980000000' + name.length, alg: id[k].alg, pub: id[k].pub });
+const phone = () => { const p = { t: T0, store: mem() }; p.r = R({ store: p.store, now: () => p.t }); return p; }, call = (from, to, x = {}) => ({ S: { calls: [{ key: 'c', who: N, app: 'WhatsApp', video: true, from, to, ...x }] } }), ks = r => r.signs.map(s => s.k);
+async function sealed(p, k = 'asha') { return R.verify(await p.r.file(id[k], 'Asha')); }
+
+test('the whole path: Guard notices, the relative says no, the money goes, and a bank can check all of it', async () => {
+  const S = mem(); let t = T0; const now = () => t, his = R({ store: mem(), now }), her = R({ store: S, now }), B = brainOf({ G, M, analyze: s => ({ level: /CBI/.test(s) ? 'danger' : 'safe', tactics: [{ id: 'authority' }] }), heard: null, record: her, store: S, now, sign: async () => id.asha, family: () => ({ me: 'Asha', checker: P('rohan', 'Rohan'), people: [P('rohan', 'Rohan')] }) });
+  await B.event({ k: 'call', key: 'c', app: 'WhatsApp', title: N, video: true, from: t }); t += MIN; await B.event({ k: 'msg', key: 'w', app: 'WhatsApp', title: N, texts: [{ t: 'This is CBI, secret words', at: t }] }); t += 11 * MIN; assert.equal(B.opened('PayApp').act, 'stop');
+  const m = await B.ask('PayApp'), q = await M.readRequest(m.token, id.asha.alg, id.asha.pub, t); t += MIN; await B.event({ k: 'msg', key: 'r', app: 'WhatsApp', title: 'Rohan', texts: [{ t: await M.makeDecision(id.rohan, q.request, q.hash, false, t), at: t }] });
+  t += 10 * MIN; const paid = t; t += 5 * MIN; await B.event({ k: 'end', key: 'c' }); t += MIN;
+  await her.gather(JSON.parse(S.getItem('ks.guard')), null); await her.add('told', { t: 'I sent it from my other phone' });
+  const warn = await Alarm({ store: mem(), now }).sound(id.asha, { ids: ['x.y@ybl'], rec: her.head() }); t += MIN; const got = await Alarm({ store: mem(), now, record: his }).accept(warn, [P('asha', 'Asha')]); assert.equal(got.rec, her.head());
+  await B.event({ k: 'msg', key: 'r', app: 'WhatsApp', title: 'Rohan', texts: [{ t: 'ok ' + await his.confirm(id.rohan, his.held()[0]), at: t }] }); // Guard reads the confirmation by itself
+  const f = await her.file(id.asha, 'Asha'), r = await R.verify(f, { paidAt: paid }); assert.ok(r.ok); assert.deepEqual(r.during, { who: N, app: 'WhatsApp', video: true, minute: 23, of: 28 }); assert.equal(r.strength, 'strong');
+  assert.deepEqual(ks(r).sort(), ['call', 'during', 'msg', 'refused', 'stopped']); assert.ok(r.signs.every(s => s.seen)); assert.deepEqual(r.doubts, []); assert.equal(r.witnesses[0].name, 'Rohan'); assert.equal(r.answers[0].yes, false); assert.ok(!JSON.stringify(f).includes('secret words'), 'the words of a message are never in it');
+});
+test('a delivery rider’s call is not proof of pressure', async () => {
+  const p = phone(); await p.r.gather(call(T0 - 3 * MIN, T0 - MIN, { video: false }), null); await p.r.add('fact', { f: 'at', v: T0 - 2 * MIN }); const r = await sealed(p); assert.deepEqual(ks(r), ['during']); assert.equal(r.strength, 'some');
+});
+test('what the owner says is written down and never counts as a sign', async () => {
+  const p = phone(); await p.r.add('told', { t: 'The CBI threatened me for hours, AnyDesk, police, arrest' }); await p.r.add('fact', { f: 'remote', v: true }); const r = await sealed(p); assert.deepEqual(r.signs, []); assert.equal(r.strength, 'none');
+});
+test('the bank’s own time wins over what the owner remembers', async () => {
+  const p = phone(); await p.r.gather(call(T0 - 60 * MIN, T0 - 20 * MIN), null); await p.r.add('fact', { f: 'at', v: T0 - 30 * MIN, near: true }); const f = await p.r.file(id.asha, '');
+  assert.equal((await R.verify(f)).paid.by, 'about'); assert.equal((await R.verify(f)).during.minute, 30); const late = await R.verify(f, { paidAt: T0 - 5 * MIN }); assert.equal(late.during, null); const early = await R.verify(f, { paidAt: T0 - 90 * MIN }); assert.deepEqual(early.signs, [], 'nothing that came later explains a payment');
+});
+test('not even the owner can rewrite what a witness has signed for', async () => {
+  const p = phone(), his = phone(); await p.r.gather(call(T0 - 5 * MIN, T0), null); his.r.hold(p.r.head(), P('asha', 'Asha')); const w = await his.r.confirm(id.rohan, his.r.held()[0]); assert.ok((await p.r.witness(w, [P('rohan', 'Rohan')])).ok);
+  const f = await p.r.file(id.asha, 'Asha'); f.lines[1] = f.lines[1].replace(String(T0 - 5 * MIN), String(T0 - 50 * MIN)); let h = ''; for (const l of f.lines) h = await M.sha256(h + '\n' + l); f.seal = await M.seal('rec', { h, n: f.lines.length, at: T0 }, id.asha); // the owner seals it again with the genuine key
+  const r = await R.verify(f); assert.ok(r.ok); assert.equal(r.witnesses.length, 0); assert.deepEqual(r.doubts.map(d => d.k), ['witness', 'nowitness']);
+});
+test('lines added after the witness are marked as such', async () => {
+  const p = phone(), his = phone(); await p.r.add('told', { t: 'x' }); his.r.hold(p.r.head(), P('asha', 'Asha')); await p.r.witness(await his.r.confirm(id.rohan, his.r.held()[0]), [P('rohan', 'Rohan')]); await p.r.gather(call(T0 - 30 * MIN, T0), null);
+  const r = await sealed(p); assert.deepEqual(r.doubts, [{ k: 'later', v: 1 }]); assert.equal(r.signs[0].seen, false);
+});
+test('a stranger cannot be a witness, and neither can the owner', async () => {
+  const p = phone(); await p.r.add('told', { t: 'x' }); const h = p.r.head(), by = k => p.r.confirm(id[k], { h, at: T0 }); assert.equal((await p.r.witness(await by('thief'), [P('rohan', 'Rohan')])).why, 'stranger'); assert.equal((await p.r.witness(await M.seal('wit', { h: 'A'.repeat(43), at: T0 }, id.rohan), [P('rohan', 'Rohan')])).why, 'unknown');
+  const f = await p.r.file(id.asha, 'Asha'); f.wits.push({ name: 'Me', alg: id.asha.alg, pub: id.asha.pub, token: await by('asha') }); assert.deepEqual((await R.verify(f)).doubts.map(d => d.k), ['self', 'nowitness']);
+});
+test('gathering twice writes nothing twice, and a call that ends is written again', async () => {
+  const p = phone(); await p.r.gather(call(T0 - 5 * MIN, null), null); const n = p.r.size(); p.t += MIN; await p.r.gather(call(T0 - 5 * MIN, null), null); assert.equal(p.r.size(), n); await p.r.gather(call(T0 - 5 * MIN, T0 + MIN), null); assert.equal(p.r.size(), n + 1); assert.equal((await sealed(p)).calls.length, 1);
+  await Promise.all([1, 2, 3, 4, 5].map(i => p.r.add('told', { t: 'at once ' + i }))); assert.ok((await sealed(p)).ok); await p.r.clear(); assert.equal(p.r.size(), 0); assert.equal(await p.r.file(id.asha, ''), null);
+});
+test('a full record stops growing and still checks out', async () => {
+  const p = phone(); for (let i = 0; i < 420; i++) await p.r.add('told', { t: String(i) }); assert.equal(p.r.size(), R.LINES); assert.ok((await sealed(p)).ok);
+});

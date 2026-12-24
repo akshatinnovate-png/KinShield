@@ -31,7 +31,7 @@ jobs:
         working-directory: shield
         run: |
           mkdir -p ../_site
-          cp -r index.html app.html home.css home.js origin.html show lab guard manifest.webmanifest sw.js assets css js data vendor ../_site/
+          cp -r index.html app.html home.css home.js origin.html show lab guard record manifest.webmanifest sw.js assets css js data vendor ../_site/
           node tools/fetch-alerts.mjs ../_site/data/alerts.json || echo "alerts fetch failed, using committed copy"
           touch ../_site/.nojekyll
       - uses: actions/configure-pages@v5

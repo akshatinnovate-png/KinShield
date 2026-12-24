@@ -109,6 +109,7 @@
     unknown: T('This reply is for a payment this phone did not ask about.', 'यह जवाब ऐसे भुगतान का है जो इस फ़ोन ने नहीं माँगा।'),
     format: T('This does not look like a KinShield family link.', 'यह किनशील्ड परिवार लिंक नहीं लगता।'),
     stranger: T('This request is from a phone you have not agreed to protect.', 'यह अनुरोध ऐसे फ़ोन से है जिसकी आपने ज़िम्मेदारी नहीं ली।'),
+    norecord: T('This phone no longer has the record it belongs to.', 'जिस रिकॉर्ड का यह है, वह अब इस फ़ोन पर नहीं है।'),
     nochecker: T('This phone has no family checker yet.', 'इस फ़ोन पर अभी कोई परिवार जाँचकर्ता नहीं है।')
   }[w] || w);
   const minsLeft = exp => Math.max(0, Math.ceil((exp - Date.now()) / 60000));
@@ -381,13 +382,13 @@
       <div class="row gap wrap"><button class="btn primary" id="fmSendAgain"><svg><use href="#i-share"/></svg><span>${T('Open WhatsApp again', 'WhatsApp फिर खोलें')}</span></button><button class="btn ghost" id="fmCopyLink"><svg><use href="#i-copy"/></svg><span>${T('Copy link', 'लिंक कॉपी करें')}</span></button><button class="btn ghost" data-fm="home">${T('Done', 'हो गया')}</button></div></div>`;
   }
   function vNotice(v) {
-    return `<div class="card pad fm-focus"><p class="fm-kicker">${esc(v.kicker || '')}</p><h3 class="fm-big">${esc(v.title)}</h3><p class="fm-lead">${esc(v.text)}</p><button class="btn ghost" data-fm="home">${T('Back', 'वापस')}</button></div>`;
+    return `<div class="card pad fm-focus"><p class="fm-kicker">${esc(v.kicker || '')}</p><h3 class="fm-big">${esc(v.title)}</h3><p class="fm-lead">${esc(v.text)}</p>${v.act ? `<button class="btn primary xl" id="fmAct">${esc(v.act.t)}</button> ` : ''}<button class="btn ghost" data-fm="home">${T('Back', 'वापस')}</button></div>`;
   }
 
   /* ---------- events ---------- */
   function bind(v) {
     const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
-    box().querySelectorAll('[data-fm]').forEach(b => b.onclick = () => show({ name: b.dataset.fm }));
+    box().querySelectorAll('[data-fm]').forEach(b => b.onclick = () => show({ name: b.dataset.fm })); on('#fmAct', () => v.act.run());
     if (v.name === 'home') {
       on('#fmCheck', () => {
         const pa = $('#fmPa').value.trim(), pn = $('#fmPn').value.trim(), am = $('#fmAm').value.replace(/[,₹\s]/g, '');
@@ -639,7 +640,12 @@
     if (env.type === 'alm') {
       const r = await RK.alarm.accept(token, people(), [st.me.phone]); if (!r.ok) return bad(r.why);
       if (RK.alarmDraw) RK.alarmDraw(); if (r.off) return show({ name: 'notice', kicker: '✓', title: T(`${r.by} took a warning back`, `${r.by} ने चेतावनी वापस ली`), text: T('It stops counting in a day.', 'यह एक दिन में हट जाएगी।') });
-      return show({ name: 'notice', kicker: '✓ ' + T('Warning received', 'चेतावनी मिली'), title: RK.Alarm.why(r, H()), text: T(`KinShield will step in if they contact you: ${[...r.pa, ...r.ph].join(', ')}`, `वे संपर्क करें तो किनशील्ड बीच में आएगा: ${[...r.pa, ...r.ph].join(', ')}`) });
+      return show({ name: 'notice', kicker: '✓ ' + T('Warning received', 'चेतावनी मिली'), title: r.pa.length + r.ph.length ? RK.Alarm.why(r, H()) : T(`${r.by} needs you as a witness`, `${r.by} को आपकी गवाही चाहिए`), act: r.rec ? { t: T(`Confirm to ${r.by}`, `${r.by} को पुष्टि भेजें`), run: () => RK.confirmRecord(r.rec) } : null,
+        text: (r.pa.length + r.ph.length ? T(`KinShield will step in if they contact you: ${[...r.pa, ...r.ph].join(', ')}. `, `वे संपर्क करें तो किनशील्ड बीच में आएगा: ${[...r.pa, ...r.ph].join(', ')}। `) : '') + (r.rec ? T(`${r.by} is keeping a sealed record. Your confirmation helps prove it was not made up later.`, `${r.by} एक सील किया रिकॉर्ड रख रहे हैं। आपकी पुष्टि से साबित होगा कि यह बाद में नहीं बनाया गया।`) : '') });
+    }
+    if (env.type === 'wit') {
+      const r = RK.record ? await RK.record.witness(token, people()) : { ok: false, why: 'format' }; if (!r.ok) return bad(r.why === 'unknown' ? 'norecord' : r.why); if (RK.caseDraw) RK.caseDraw();
+      return show({ name: 'notice', kicker: '✓ ' + T('Confirmed', 'पुष्टि हुई'), title: T(`${r.by}’s phone is a witness to your record`, `${r.by} का फ़ोन आपके रिकॉर्ड का गवाह है`), text: T('It is part of the proof file now.', 'यह अब सबूत की फ़ाइल का हिस्सा है।') });
     }
     if (env.type === 'dec') {
       const c = st.elder.checker; if (!c) return bad('nochecker');

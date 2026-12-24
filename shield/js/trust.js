@@ -31,6 +31,7 @@
       [(e.known || []).length, T('people you have paid', 'जिन्हें आपने भुगतान किया')],
       [(e.pending || []).length + (fm.decisions || []).length, T('family payment requests and answers', 'परिवार के भुगतान अनुरोध और जवाब')],
       [set.gName || set.gPhone ? 1 : 0, T('family guardian’s name and number', 'परिवार के अभिभावक का नाम और नंबर')],
+      [read('ks.alarm', []).length, T('scammers your family watches for', 'ठग जिन पर परिवार की नज़र है')], [(read('ks.record', {}).lines || []).length, T('lines in your sealed record', 'आपके सील किए रिकॉर्ड की पंक्तियाँ')],
       [read('ks.drill', null) ? 1 : 0, T('practice call results', 'अभ्यास कॉल के नतीजे')]];
     return rows.filter(r => r[0]);
   }
@@ -38,7 +39,7 @@
   function wipe() { // family protection is left alone, so "tap delete everything" is not a way round it
     const safe = (read('rk.fm', {}).elder || {}).checker;
     if (!confirm(safe ? T('Delete your history and settings? Family protection stays on. To leave it, use Family.', 'इतिहास और सेटिंग मिटाएँ? परिवार की सुरक्षा चालू रहेगी। उसे हटाने के लिए परिवार स्क्रीन पर जाएँ।') : T('Delete everything KinShield keeps on this phone? This can’t be undone.', 'इस फ़ोन पर किनशील्ड का सब कुछ मिटाएँ? यह वापस नहीं आएगा।'))) return;
-    Object.keys(localStorage).filter(k => /^(rk|ks)\./.test(k) && !(safe && k === 'rk.fm')).forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k => /^(rk|ks)\./.test(k) && !(safe && (k === 'rk.fm' || k === 'ks.alarm'))).forEach(k => localStorage.removeItem(k));
     Object.keys(sessionStorage).filter(k => /^(rk|ks)\./.test(k)).forEach(k => sessionStorage.removeItem(k));
     const done = () => { location.hash = ''; location.reload(); };
     if (safe) return done();
@@ -75,7 +76,7 @@
       <div class="card pad"><div class="panel-title"><span>${T('What it can’t do', 'यह क्या नहीं कर सकता')}</span></div><ul class="todo">${LIMITS().map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
     $('#trTry').onclick = async e => { e.target.disabled = true; tried = await steal(); draw(); };
     const sv = $('#trSave'); if (sv) sv.onclick = async () => { const show = t => { saving = t; const b = $('#trSave'); if (b) { b.disabled = !!t; b.textContent = t || b.textContent; } }; show(T('Saving…', 'सहेज रहे हैं…')); try { await LL.ocr.save((i, n) => show(T(`Saving ${i} of ${n}`, `${n} में से ${i} सहेजा`))); saving = ''; } catch (e) { saving = ''; draw(); const t = $('#toast'); t.textContent = T('Couldn’t save. Check your internet and storage.', 'सहेजा नहीं जा सका। इंटरनेट और जगह जाँचें।'); t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 4000); return; } draw(); };
-    $('#trCopy').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(copy(), null, 1)], { type: 'application/json' })); a.download = 'kinshield-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    $('#trCopy').onclick = () => { RK.saveFile('kinshield-data.json', 'application/json', JSON.stringify(copy(), null, 1)); };
     $('#trWipe').onclick = wipe;
   }
   fetch('data/accuracy.json').then(r => r.json()).then(j => { score = j; draw(); }).catch(() => { });

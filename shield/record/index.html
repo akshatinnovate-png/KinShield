@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check a KinShield record</title>
+<meta name="description" content="For banks and the police. Check the sealed record a victim's phone made during a scam. The file never leaves your computer.">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="../vendor/fonts/anek.css"><link rel="stylesheet" href="../css/record.css"><link rel="stylesheet" href="page.css"></head><body>
+<header><a href="../">KinShield</a><nav><a href="../app.html">Phone app</a><a href="../guard/">Guard</a><a href="../lab/">Lab</a></nav></header>
+<main>
+<section class="top"><h1>Was this payment made under pressure?</h1>
+<div><p>A PIN log can’t say. A victim’s phone can. KinShield seals what it noticed during a scam, and this page checks that nobody has changed it since. The file stays on your computer.</p>
+<div class="go"><label class="btn main" for="file">Open a record</label><input id="file" type="file" accept=".json,application/json"><button class="btn" id="demo">Show me an example</button></div></div></section>
+<p id="note" role="status"></p>
+<section id="done" hidden><div id="view"></div>
+<div class="tools"><form id="time"><label for="paid">Your bank’s own time for the payment</label><div><input type="datetime-local" id="paid"><button class="btn">Use it</button></div></form>
+<div><b>Now be the forger</b><p>Change something in this file and see what happens.</p><div class="go"><button class="btn" id="forge">Move the payment out of the call</button><button class="btn" id="back" hidden>Put it back</button></div></div></div></section>
+<section class="limits"><div><h2>What it shows</h2><ul><li>These lines were sealed by one phone, and nobody has changed, moved or removed one since.</li><li>A relative’s phone already had their fingerprint at the time it signed.</li><li>The relative really gave that answer to that question.</li></ul></div>
+<div><h2>What it can’t show</h2><ul><li>That the owner is telling the truth. A person and a relative could stage a scam together.</li><li>Whose phones these are. Ring the relative on a number you already have, and compare the key.</li><li>What was said. The words of calls and messages are never kept.</li></ul></div></section>
+<p class="fine">Banks can run the same check without this page: <span class="mono">kinshield proof record.json</span>, or <span class="mono">POST /v1/records</span>. RBI’s rule on payments made “under coercion or duress” starts on 1 January 2027 (<a href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543" rel="noopener">RBI/2026-27/167</a>). A record is evidence for a person to weigh, not a legal finding.</p>
+</main>
+<script src="../js/scam-data.js"></script><script src="../js/mandate-core.js"></script><script src="../js/origin-core.js"></script><script src="../js/record-core.js"></script><script src="../js/record-view.js"></script><script src="../js/alarm-core.js"></script><script src="page.js"></script>
+</body></html>

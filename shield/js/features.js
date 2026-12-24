@@ -156,9 +156,9 @@
     x.fillStyle = '#fff'; x.font = '800 44px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(tx('Scammed? Call 1930', 'ठगी हुई? 1930 पर कॉल करें'), 80, 1235);
     x.font = '600 34px "Anek Latin", "Anek Devanagari", sans-serif'; x.fillText(tx('Check yours free: ', 'मुफ़्त जाँचें: ') + 'akshatinnovate-png.github.io/KinShield', 80, 1295);
     c.toBlob(async b => {
-      const file = new File([b], 'rakshak-warning.png', { type: 'image/png' });
+      const file = new File([b], 'kinshield-warning.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'KinShield' }); return; } catch (e) { } }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'rakshak-warning.png'; a.click(); toast(tx('Warning image saved. Share it in your family group!', 'चेतावनी फ़ोटो सेव हुई। परिवार ग्रुप में शेयर करें!'));
+      RK.saveFile('kinshield-warning.png', 'image/png', b); toast(tx('Warning image saved. Share it in your family group!', 'चेतावनी फ़ोटो सेव हुई। परिवार ग्रुप में शेयर करें!'));
     }, 'image/png');
   }
   new MutationObserver(() => {

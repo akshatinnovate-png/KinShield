@@ -7,7 +7,7 @@ test('links to our website in the documents lead to published pages', () => {
   assert.ok(n > 3, String(n));
 });
 test('links and files inside the published pages are published too', () => {
-  let n = 0; for (const f of ['index.html', 'app.html', 'origin.html', 'guard/index.html', 'lab/index.html', 'show/index.html']) if (fs.existsSync(path.join(ROOT, 'shield', f))) for (const m of read('shield/' + f).matchAll(/(?:href|src)="([^"#?][^"]*)"/g)) {
+  let n = 0; for (const f of ['index.html', 'app.html', 'origin.html', 'guard/index.html', 'record/index.html', 'lab/index.html', 'show/index.html']) if (fs.existsSync(path.join(ROOT, 'shield', f))) for (const m of read('shield/' + f).matchAll(/(?:href|src)="([^"#?][^"]*)"/g)) {
     if (/^(?:[a-z]+:|\/\/|\$)/i.test(m[1]) || m[1].includes('${')) continue; n++; assert.ok(live(path.posix.join(path.posix.dirname(f), m[1])), `${f} points to ${m[1]}`); }
   assert.ok(n > 40, String(n));
 });

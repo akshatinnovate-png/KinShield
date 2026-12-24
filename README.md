@@ -76,6 +76,20 @@ It never calls, sends or pays by itself. It stays silent while the scammer can h
 Code: [`case-core.js`](shield/js/case-core.js). Tests: [`case.test.cjs`](shield/tests/case.test.cjs) checks its plan against every other allowed order in all 1,152 situations.
 How much harm each step stops is our own judgement, not a measurement.
 
+## New: proof that a payment was made under pressure
+
+The bank says "you entered your PIN". From 1 January 2027 [RBI's rules](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543) count a payment approved "under coercion or duress" as fraud, but a victim has nothing to show for it. Now their phone does.
+
+**Try it:** open the [checker page](https://akshatinnovate-png.github.io/KinShield/record/), press **Show me an example**, then try to forge it.
+
+1. **The phone seals it.** When a case starts, KinShield copies what Guard noticed in the last day: calls from unsaved numbers, scam messages (who and when, never the words), remote-control apps, and what the relative answered. Each line is chained to the one before, and the phone signs the end.
+2. **A relative's phone is the witness.** The family warning carries the record's fingerprint. Their phone signs when it received it, so not even the owner can rewrite those lines later.
+3. **The bank checks it without us.** On the page, where the file never leaves the computer, or with `kinshield proof record.json` or `POST /v1/records`. The bank can enter its own time for the payment, and that beats the victim's memory.
+
+The two checkers were written separately, in [JavaScript](shield/js/record-core.js) and [Python](core/kinshield/record.py). [A test](core/tests/test_record.py) gives both 1,500 genuine and altered files, and they must agree on every one.
+
+**What it can't show:** that the owner is honest (a person and a relative could stage a scam together), or whose phones signed. The bank should ring the relative. What the owner types is included but never counts as a sign. Without Guard the phone notices nothing by itself, so the file says so. And the case has to be started within a day of the call. No bank or court has seen one yet.
+
 ## New: one person's case protects the whole family
 
 A scammer who has cheated your mother will ring your uncle next. Now her case warns him. The message KinShield writes to the family carries a **signed warning** with the scammer's number and UPI ID, and nothing else.

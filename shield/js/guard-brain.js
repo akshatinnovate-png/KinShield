@@ -61,7 +61,7 @@
       const f = d.family(), v = G.verdict(st.S, now()); if (!f.checker || v.act === 'quiet') return null;
       const r = v.reasons[0], val = { app, k: r.k, who: r.who || r.app, mins: Math.round((r.talk || 0) / 6e4), video: !!r.video, ...(r.warned || r.why === 'family_warning' ? { warned: true } : {}) };
       const made = await M.makeChange(await d.sign(), 'guard', val, { from: f.me, now: now(), wait: G.T.wait, ret: d.ret });
-      st.asks.unshift({ request: { ...made.request, exp: now() + M.REQ_TTL }, hash: made.hash, ids: v.reasons.map(x => x.id) }); note('asked', { who: f.checker.name }); save();
+      st.asks.unshift({ request: { ...made.request, exp: now() + M.REQ_TTL }, hash: made.hash, ids: v.reasons.map(x => x.id) }); note('asked', { who: f.checker.name, token: made.token }); save();
       return { token: made.token, val, checker: f.checker };
     }
     // a son who writes "don't pay scam@ybl" is not the scammer
@@ -75,12 +75,14 @@
     }
     /** Is this message the checker's signed answer to something this phone asked? */
     async function answer(text) {
-      const token = M.extract(text); if (token && token.startsWith('alm.')) return warning(token); if (!token || !token.startsWith('dec.')) return false;
+      const token = M.extract(text); if (token && token.startsWith('alm.')) return warning(token);
+      if (token && token.startsWith('wit.')) { if (!d.record) return false; const f = d.family ? d.family() : {}, r = await d.record.witness(token, f.people || []); if (r.ok) { note('witness', { who: r.by }); save(); } return r.ok; } if (!token || !token.startsWith('dec.')) return false;
       const c = (d.family ? d.family() : {}).checker; if (!c || !st.asks.length) return false;
       const r = await M.readDecision(token, c.alg, c.pub, st.asks, now()); if (!r.ok) return false;
       r.pending.used = true;
       if (r.approve) { move({ k: 'family', ids: r.pending.ids }); st.asks = []; } else r.pending.refused = true;
-      note(r.approve ? 'family-yes' : 'family-no', { who: c.name }); save(); return true;
+      // the signed answer itself is kept, in case it is needed as proof
+      note(r.approve ? 'family-yes' : 'family-no', { who: c.name, token, alg: c.alg, pub: c.pub }); save(); return true;
     }
     return { event, ring, opened, look, said, ask, answer, watch, log: () => st.log, clear() { st = { S: G.blank(), asks: [], log: [] }; d.store.removeItem(KEY); } };
   }
@@ -94,7 +96,7 @@
   RK.guardAsk = (m, hi) => (hi ? `किनशील्ड: मैं ${m.val.app} खोलना चाहता/चाहती हूँ और मेरे फ़ोन ने मुझे रोका है। ${RK.guardWhy(m.val, true)}। कृपया मुझे फ़ोन करें, फिर यह खोलें:` : `KinShield stopped me before I opened ${m.val.app}. ${RK.guardWhy(m.val, false)}. Please call me, then open this:`);
 
   /** On a real phone: this phone's own key and family, straight from Family Mandate's storage. */
-  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, analyze: t => RK.analyzeText(t, 'message'), heard: RK.Heard, alarm: RK.Alarm && RK.Alarm({ store, now }), store, now,
+  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, analyze: t => RK.analyzeText(t, 'message'), heard: RK.Heard, record: RK.Record && RK.Record({ store, now }), alarm: RK.Alarm && RK.Alarm({ store, now, record: RK.Record && RK.Record({ store, now }) }), store, now,
     ret: (document.querySelector('meta[name="rk-public"]') || {}).content || 'https://akshatinnovate-png.github.io/KinShield/app.html',
     family() { try { const f = JSON.parse(store.getItem('rk.fm')); return { me: f.me.name || 'Family member', checker: f.elder.checker, people: [f.elder.checker, ...(f.protects || [])].filter(Boolean), phones: [f.me.phone] }; } catch { return {}; } },
     sign: () => new Promise((ok, bad) => { const r = indexedDB.open('rk-fm', 1); r.onerror = () => bad(r.error); r.onupgradeneeded = () => r.result.createObjectStore('keys');

@@ -148,3 +148,19 @@ def test_webhook_carries_the_hold_only_sealed(tmp_path):
     body = sent[-1][2]["data"]
     assert "rbi.verify" not in json.dumps(body) and "2000000" not in json.dumps(body)
     assert json.loads(unseal(unb64(body["sealed"]), box, "hold:" + body["hold"]))["pa"] == "rbi.verify@ybl"
+
+
+def test_a_victims_record_over_http(c, tmp_path):
+    import shutil
+    import subprocess
+    from pathlib import Path
+    if not shutil.which("node"):
+        pytest.skip("needs Node")
+    made = json.loads(subprocess.run(["node", str(Path(__file__).with_name("record_files.cjs")), "12"], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
+    x = next(x for x in made if x["harm"] == -1)
+    at = x["says"]["sealed"] / 1000 - 600
+    r = c.post("/v1/records", json={"record": x["file"], "paid_at": at, "lost_paise": 4_000_000, "reported_at": at + 3600}).json()
+    assert r["ok"] and r["paid"]["by"] == "bank" and "possible_compensation" in r and "not a legal finding" in r["note"]
+    x["file"]["lines"].pop()
+    assert c.post("/v1/records", json={"record": x["file"]}).json()["why"] == "changed"
+    assert c.post("/v1/records", json={"record": {}}).json()["ok"] is False

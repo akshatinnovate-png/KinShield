@@ -24,7 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, claim, grounded, oprf, writer
+from . import __version__, claim, grounded, oprf, record, writer
 from .access import ROLES, Access
 from .agents.case import prepare
 from .circle import CircleError
@@ -112,6 +112,13 @@ class ClaimReq(Strict):
     reported_at: float
     recovered_paise: int = Field(0, ge=0)
     complaint: str | None = Field(None, max_length=100)
+
+
+class RecordReq(Strict):
+    record: dict = Field(description="The file the customer sent, as it is.")
+    paid_at: float | None = Field(None, description="The bank's own time for the payment. It wins over what the customer remembers.")
+    lost_paise: int | None = Field(None, gt=0)
+    reported_at: float | None = None
 
 
 class CaseReq(Strict):
@@ -413,6 +420,13 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
             return claim.pack([s.engine.receipt(d) for d in c.decisions], s.key.public, reported_at=c.reported_at, recovered=c.recovered_paise, complaint=c.complaint)
         except ValueError as e:
             raise BadRequest(str(e)) from None
+
+    @app.post("/v1/records", dependencies=desk, tags=["proof"], summary="Check the sealed record a customer sent after a scam")
+    def records(c: RecordReq) -> dict:
+        r = record.verify(c.record, None if c.paid_at is None else round(c.paid_at * 1000))
+        if r["ok"] and c.lost_paise and r["paid"]:
+            r["possible_compensation"] = claim.estimate(c.lost_paise, r["paid"]["at"] / 1000, c.reported_at or time.time())
+        return {**r, "note": "Recorded signals, not a legal finding. The keys show which phones signed, not whose they are: ring the relative on a number you already have."}
 
     @app.post("/v1/cases", dependencies=desk, tags=["proof"], summary="A complaint where every sentence cites its evidence")
     def cases(c: CaseReq) -> dict:
