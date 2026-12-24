@@ -162,7 +162,8 @@
       if (only && tac.bait && !mistake && RK.isReceipt(text) && /\b(?:salary|payroll|payslip)\b|वेतन|सैलरी/i.test(text)) delete tac.bait;
     }
     // a receipt ("Rs 500 debited", "Deposit Rs 12,500 to A/c") reports money, it does not ask for it
-    if (RK.isReceipt && RK.isReceipt(text) && tac.money && Object.keys(tac).length === 1) delete tac.money;
+    // unless the same message asks: "collecting the refundable deposit, kindly send 2000" is no receipt
+    if (RK.isReceipt && RK.isReceipt(text) && !/\b(?:please|kindly|pls|plz|must|collecting)\b[^.!?\n]{0,40}\b(?:send|pay|transfer|deposit|remit)\b/i.test(text) && tac.money && Object.keys(tac).length === 1) delete tac.money;
 
     const urls = [];
     for (const x of RK.extractUrls(text)) {

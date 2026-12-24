@@ -165,3 +165,11 @@ test('"we will call your contacts" is named as a loan threat, and as danger', ()
   const r = RK.analyzeText(RK.MESSAGES.loan.text); assert.equal(r.level, 'danger'); assert.ok(r.tactics.some(t => t.id === 'debt'), JSON.stringify(r.tactics)); assert.ok(RK.TACTICS.debt.why.hi);
 });
 test('the newest rules stay fast on hostile input', () => { const t = Date.now(); for (const x of ['loan unpaid your contact list ', 'pay 3000 get ', 'send documents whatsapp ', 'part time ', 'a.b.c.d.', '9 ', 'invest 500 ']) RK.analyzeText(x.repeat(3000)); assert.ok(Date.now() - t < 5000, Date.now() - t + ' ms'); });
+test('naming an amount does not turn a request for a deposit into a receipt', () => {
+  const ask = 'Hi, Suresh from society office here. We are collecting refundable deposit for new water meters from every flat this week, kindly send before plumber comes tomorrow';
+  for (const end of ['', '. 2000 only', '. Rs 2000 only', ' 2000']) assert.equal(level(ask + end), 'careful', end);
+  for (const honest of ['Deposit Rs 12,500 to A/c XX1234 successful on 04-Dec-26', 'Rs 500 debited from A/c XX1234 on 04-Dec-26 for transfer to RAMESH']) assert.equal(level(honest), 'safe', honest);
+});
+test('the bulletin page is fair: the checker alone finds nothing in any of its messages', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../bulletin/page.js'), 'utf8'), all = [...src.matchAll(/'([^'\n]*water meters[^'\n]*)'/g)].map(m => m[1]); assert.equal(all.length, 4); for (const t of all) assert.equal(level(t), 'safe', t);
+});

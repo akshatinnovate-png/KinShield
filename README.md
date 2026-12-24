@@ -36,7 +36,7 @@ against messages and calls it has already heard and sends the bank **only the ve
 | Scam texts reported in India | 982 | 12.4% (missed) | 19.1% | 68.4% |
 | Ordinary texts | 2,214 | 99.5% | 0.5% | 0% |
 | Real bank alerts | 234 | 93.2% | 6.4% | 0.4% |
-| Scams written by other authors | 110 | 5.5% (missed) | 25.5% | 69.1% |
+| Scams written by other authors | 110 | 5.5% (missed) | 23.6% | 70.9% |
 | Honest messages by the same authors | 80 | 80.0% | 18.8% | 1.3% |
 
 So it still misses about 1 scam text in 8, and it says so on screen instead of saying "safe".
