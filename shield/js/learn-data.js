@@ -92,7 +92,7 @@ RK.LIBRARY = [
       how: 'आप बैंक, एयरलाइन या डिलीवरी का हेल्पलाइन नंबर ऑनलाइन खोजकर नकली नंबर पर कॉल करते हैं। "एजेंट" रिफ़ंड के नाम पर कार्ड, OTP या स्क्रीन-शेयर ऐप मांगता है।',
       flags: ['सर्च विज्ञापन या कमेंट में मिला नंबर', 'OTP या रिमोट ऐप मांगना', 'रिफ़ंड के लिए "पहले ₹1 भरें"'],
       act: ['सिर्फ़ आधिकारिक ऐप, वेबसाइट या कार्ड पर छपे नंबर इस्तेमाल करें।', 'रिफ़ंड पाने के लिए कभी पैसे न दें।'] } },
-  { id: 'loan', icon: '💳', color: '#e0244f',
+  { id: 'loan', icon: '💳', color: '#e0244f', demo: 'loan',
     en: { t: 'Instant loan app harassment', s: 'Easy loan apps that steal contacts and blackmail',
       how: 'An unregistered loan app gives a small loan in minutes but takes access to your contacts and photos. It then charges huge interest and threatens to send morphed photos to your contacts.',
       flags: ['Loan with no documents in minutes', 'App asks for contacts, photos and SMS access', 'Not listed with an RBI-registered lender'],

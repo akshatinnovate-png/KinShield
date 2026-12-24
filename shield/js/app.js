@@ -159,7 +159,7 @@
     if (!opts.noLog) {
       const k = r.kind === 'call' ? 'call' : r.kind === 'upi' || r.qr ? 'qr' : r.kind === 'label' ? 'label' : 'msg';
       addLog({ k, level: r.level, score: r.score, title: resultTitle(r), money: r.level === 'danger' ? moneyIn(r.text) : 0 });
-      RK.Heard?.add(r.kind === 'upi' ? r.upi.pa : r.text, k, r.level === 'danger');
+      RK.Heard?.add(r.kind === 'upi' ? r.upi.pa : r.text, k, r.level === 'danger' || r.tactics.some(t => t.id === 'debt'));
     }
     go('result', { force: true });
     renderResult(r, opts);

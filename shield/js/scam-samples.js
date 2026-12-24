@@ -16,6 +16,8 @@
       text: "आपका बेटा पुलिस स्टेशन में गिरफ्तार है। उसे छुड़ाने के लिए तुरंत 50,000 रुपये ट्रांसफर करें। किसी को मत बताना।" },
     job: { tag: { en: 'Task / job scam', hi: 'टास्क / नौकरी ठगी' }, from: 'HR Priya',
       text: "Hi! We are hiring for part time work from home. Earn ₹3,000 to ₹8,000 daily by simply liking YouTube videos. Join our Telegram group now, limited seats!" },
+    loan: { tag: { en: 'Loan-app threat', hi: 'लोन ऐप की धमकी' }, from: '+91 9XXXX XXX27',
+      text: "Your loan is overdue. Pay ₹4,200 to quickcash.recover@ybl in 1 hour, otherwise we call your whole contact list and send your photos to your relatives." },
     amazon: { tag: { en: 'Look-alike website', hi: 'नकली वेबसाइट' }, from: 'AX-DELIVR',
       text: "Your Amazon order could not be delivered due to an incomplete address. Update your address within 24 hours: amaz0n-delivery.top/track" },
     otp: { tag: { en: 'Real OTP message', hi: 'असली OTP मैसेज' }, from: 'AD-HDFCBK', safe: true,

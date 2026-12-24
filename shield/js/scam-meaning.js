@@ -124,6 +124,29 @@
     // "I sent you money by mistake, return it": the credit is often fake, or stolen from someone else
     if (/(?:credited|transfer\w*|sent|deposited|paid|received|jama|bhej\w*|aa gaya|जमा|भेज|ट्रांसफर)[^\n]{0,80}(?:mistake|by error|wrong|galti|ग़लती|गलती)|(?:mistake|galti|ग़लती|गलती)[^\n]{0,80}(?:credited|transfer\w*|sent|deposited|jama|bhej\w*|जमा|भेज|चल[ेा] ग)/i.test(t)
       && /\b(?:return|send (?:it|the money|me)? ?back|refund|wapas|vapas|lauta\w*)\b|वापस|लौटा/i.test(t) && /\b(?:rs|inr|rupees|money|amount|paise|paisa|upi|account)\b|₹|रुपये|पैसे/i.test(t)) add('money', 3, 'sent by mistake, return it');
+    // loan-app blackmail. A lender may remind you and may go to court; nobody may threaten jail in a text or call the people you know
+    if (/\b(?:loans?|emi|dues?|over ?due|outstanding|repay\w*|debts?|borrow\w*|credit card (?:bill|payment|dues)|instal?ments?|karz|udhaa?r|kist)\b|लोन|ऋण|कर्ज|क़र्ज|किस्त|उधार/i.test(t) && !receipt
+      && /\b(?:not (?:been )?(?:paid|pay\w*|repa\w*|return\w*|clear\w*)|(?:did ?n[o']?t|have ?n[o']?t|has ?n[o']?t|never|no) (?:paid|pay|repa\w*|make the payment|payment|response|clear\w*)|fail\w* to (?:re)?pay|you fail\w*|unpaid|over ?due|default(?:ed|er|ing)?|(?:continuous|your) delay|not pay|(?:loan|emi|payment|paisa) (?:nahi|nhi))\b|नहीं (?:भर|चुका|दिय)/i.test(t)) {
+      const who = /\b(?:all (?:your |ur )?contacts?|contacts? ?list|phone ?book|(?:your|ur|every|all) (?:relatives?|friends|family members|references?|colleagues|neighbou?rs)|rishtedar\w*|(?:your|ur|ur?|apk[aie]|aapk[aie]|nude|morphed) (?:photos?|pics?|pictures?))\b|रिश्तेदार|(?:आपकी|तुम्हारी|तेरी) (?:फ़ोटो|फोटो)|कॉन्टैक्ट/i.exec(t);
+      const law = /\b(?:lawyer|advocate|police|fir|arrest\w*|jail|imprison\w*|punish\w*|warrant|criminal|legal (?:department|team|has been|case|proceedings?)|section ?\d{3}|fraud case)\b|पुलिस|जेल|वकील|गिरफ़?्तार/i.exec(t);
+      const come = /\bhome visit|\bvisit\b[^.\n]{0,30}\b(?:home|house|address|office|residence)\b|\b(?:field|collection|recovery) (?:collection )?(?:agents?|officers?|team|boys?|executive)\b|\bghar (?:aa|bhej)\w*|घर (?:आए|आएं|आएँ|भेज)/i.exec(t);
+      if (who && /\b(?:call\w*|message|msg|send|sent|forward\w*|inform\w*|viral|leak\w*|share|post\w*|upload\w*|tell|bhej\w*)\b|भेज|वायरल|कॉल/i.test(t)) add('debt', law ? 6.4 : 5.8, who[0], 'loan');
+      else if (law) add('debt', 3.4, law[0], 'loan');
+      else if (come) add('debt', 2.4, come[0], 'loan');
+    }
+    // "pay 3,000 and get 6,000 in 4 days": no honest investment pays 30% more within weeks
+    const sums = [...t.matchAll(/(\d[\d,]*(?:\.\d+)?)\s?(k|thousand|hajar|hazaa?r|lakhs?|lacs?)?\b/gi)].map(m => [+m[1].replace(/,/g, '') * ({ k: 1e3, t: 1e3, h: 1e3, l: 1e5 }[(m[2] || '')[0]?.toLowerCase()] || 1), m.index]);
+    const put = /(?<!\bi |\bi'll |\bi will |\bi can )\b(?:invest\w*|pay|deposit|send|joining|lagao|lagaye|laga|put)\b/i.exec(t), back = /\b(?:get|receive|earn|return\w*|profit|income|mil\w*|back|vo bhi|wo bhi)\b/i.test(t);
+    const grows = put && back && sums.some(([a, i], k) => a >= 100 && Math.abs(i - put.index) < 45 && sums.slice(k + 1, k + 3).some(([b, j]) => j - i < 60 && b >= a * 1.3 && b <= a * 50));
+    if ((grows && /\b(?:in|within|after|me[in]?|m)?\s?\d{0,3}\s?(?:days?|din|hours?|ghante|minutes?|mins?|weeks?)\b|\b(?:more and get|guarantee\w*|trust|instant\w*|same day|daily|double)\b/i.test(t) && !/\b(?:years?|months?|fd|fixed deposit|sip|insurance|policy|premium|cash ?back|voucher|data|gb|mb|validity|recharge|off)\b/i.test(t))
+      || /\b(?:money|paisa|paise|amount|cash|payment)\b[^.\n]{0,20}\bdouble\b|\bdouble (?:deta|dega|denge|hoga|karo|kare|income|return|profit|your)\b(?! data)|\b(?:mlm|network marketing)\b[^\n]{0,60}\b(?:plan|income|joining)\b/i.test(t) && !/\bdouble (?:data|validity|points|the points|your data)\b/i.test(t)) add('bait', 3.6, 'your money back with more', put ? put[0] : '');
+    // work that pays a lot for nothing, spelled to slip past filters ("h0me based J.O.B")
+    const flat = leet(t.replace(/\b([A-Za-z])\.(?=[A-Za-z]\b)/g, '$1').replace(/\bh0me\b/gi, 'home'));
+    if (/\b(?:home ?based|work (?:from|at) home|part ?-?time|ghar baithe|simple|easy|online)\b[^\n]{0,40}\b(?:jobs?|work|kaam|earn\w*)\b/i.test(flat) && /(?:rs\.?|₹|inr)\s?[\d,]+\s?(?:\/|per|a|every|in)?\s?-?\s?(?:day|daily|hour|din|week)\b|\bdaily\b[^\n]{0,20}\d{3,}/i.test(flat)) add('bait', 3.4, 'easy job, big pay');
+    // your papers, to a stranger's WhatsApp
+    if (!receipt && (ph || /\b(?:whats ?app|telegram)\b/i.test(t)) && !/\bbranch\b|\bnever\b|don'?t|\bmy (?:aadh?aa?r|pan|documents?|id)\b/i.test(t) && /\b(?:send|submit|share|forward|bhej\w*|provide)\b[^\n]{0,60}\b(?:documents?|aadh?aa?r|pan ?card|bank passbook|cancelled cheque|atm card)\b/i.test(t)) add('credentials', 2.6, 'your documents', ph || 'whatsapp');
+    // "feeling alone? call me": the start of video-call blackmail
+    if ((t.match(/\b(?:friendship|dat+ing|chat+ing|lonely|alone|video ?call|hot girls?|dost[iy]|masti)\b/gi) || []).length >= 2 && /\b(?:call|whats ?app|wt?sa?p|join|msg|message)\b/i.test(t) && /\b(?:friendship|dat+ing|girls?|ladki\w*)\b/i.test(t)) add('bait', 2.6, 'a stranger offering friendship');
     // an unknown website that asks you to do something is a question mark, whatever the rest says
     if (strange && !out.length && /\b(?:click|tap|register|download|withdraw|confirm|apply|log ?in|verify|update|pay|claim|activate|check (?:now|your)|install)\b|क्लिक|डाउनलोड/i.test(t)) add('link', 2.1, urls.find(u => !u.official).host);
     return out;

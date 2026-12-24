@@ -1,5 +1,5 @@
 {
- "measured": "2026-12-23",
+ "measured": "2026-12-24",
  "held": {
   "scams reported in India": {
    "n": 982,
@@ -28,8 +28,8 @@
   "exam scams, other authors": {
    "n": 110,
    "safe": 6,
-   "careful": 28,
-   "danger": 76
+   "careful": 26,
+   "danger": 78
   }
  }
 }

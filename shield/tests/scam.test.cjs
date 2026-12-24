@@ -1,7 +1,7 @@
 // The message checker: scams spelled any way, honest messages left alone, unread languages never called safe.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const w = { URL, URLSearchParams, Date, atob }; w.window = w; vm.createContext(w);
-for (const f of ['scam-data', 'scam-meaning', 'script-core', 'scam-learned', 'scam-model', 'scam-engine']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
+for (const f of ['scam-data', 'scam-meaning', 'script-core', 'scam-learned', 'scam-model', 'scam-engine', 'scam-samples']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
 const RK = w.RK, level = t => RK.analyzeText(t).level;
 
 const SCAMS = [
@@ -61,3 +61,50 @@ test('the learned model only adds caution, and says why', () => {
 });
 test('the model reads a message no rule names', () => { assert.ok(RK.learned('Dear customer your loan application is rejected due to low score, message us on whatsapp to get instant approval 9812345670') > RK.learned('Dear parent, school will be closed tomorrow because of fog. Online classes will be held.')); });
 test('new rules stay fast on hostile input', () => { const t = Date.now(); for (const x of ['otp 482910 send ', 'by mistake credited rs ', 'बताएँ किसी को न ', 'never share the ', 'www.a.a.a.a.a.a']) RK.analyzeText(x.repeat(3000)); assert.ok(Date.now() - t < 4000, Date.now() - t + ' ms'); });
+
+// ---------- loan-app threats, money doubling, papers to strangers ----------
+const THREATS = [
+  "You not paid loan today. We will call all your contacts and send your photo to every relative",
+  "Loan overdue. Pay in 1 hour otherwise your photos go viral to your contact list",
+  "Final warning: your loan is unpaid, police will come and arrest you today",
+  "Our lawyer has filed a case because you did not repay the loan. You may be jailed",
+  "Recovery team will visit your office today, you defaulted on loan",
+  "Paisa double karo sirf 7 din me, abhi join karo",
+  "Invest 2000 and get 9000 in 30 minutes, 100% trust",
+  "Send 5k now receive 15k same day guaranteed",
+  "Part time j.o.b from h0me earn Rs 5000 per day, easy work",
+  "Send your Aadhaar and PAN card on WhatsApp 9812345670 to release the loan",
+  "Hi I'm Riya feeling lonely, want dating and video call? whatsapp me",
+  "आपने लोन नहीं भरा, आपकी फोटो रिश्तेदारों को भेज देंगे"
+];
+const CALM = [
+  "Your EMI of Rs 4,520 for loan XX3321 is overdue. Please pay today in the Bajaj Finserv app to avoid late charges.",
+  "Reminder: Your HDFC credit card payment is due today. Pay now to avoid a late fee and an impact on your credit score.",
+  "Your loan EMI could not be collected due to low balance. We will try again on 5 January.",
+  "Refer your friends for a personal loan and get Rs 500 cashback today.",
+  "Invest Rs 5,000 a month for 10 years and get about Rs 11 lakh. Mutual funds are subject to market risk.",
+  "Fixed deposit: deposit 1,00,000 and get 1,07,500 after 1 year.",
+  "Recharge with 199 and get 2GB data per day for 28 days.",
+  "Papa I will pay 200 now and get 500 from ATM later, back in 2 hours",
+  "Double data offer: recharge today and get double data for 28 days.",
+  "Mom please send my aadhaar card photo on whatsapp, need it for the school form",
+  "Bring your Aadhaar and PAN card to the branch on Monday.",
+  "I borrowed 500 from Rahul, tell him I will return it today",
+  "Did you pay the loan? Dad says police verification for passport is tomorrow",
+  "Bank is closed today so loan papers not signed, call me when home",
+  "Feeling alone at home, call me when you are free",
+  "Beta emi nahi gaya is mahine, bank jaldi jana",
+  "Can we video call tonight? I'm feeling low, chatting helps",
+  "Your friend Aman sent you a photo. EMI calculator is now in the app.",
+  "Our recovery from fever is slow, doctor will visit home today, bill is due",
+  "Team, please don't share customer photos with recovery agents. Loan desk.",
+  "The school fee instalment is overdue. Kindly pay now at the office.",
+  "दुकान का उधार आज दे देना, घर पर पैसे रखे हैं",
+  "लोन की किस्त 5 तारीख़ को कटेगी। खाते में पैसे रखें।"
+];
+test('loan threats, doubled money and requests for your papers are noticed', () => { for (const t of THREATS) assert.notEqual(level(t), 'safe', t); });
+test('honest reminders, family favours and ordinary offers stay quiet', () => { for (const t of CALM) assert.equal(level(t), 'safe', t); });
+test('"we will call your contacts" is named as a loan threat, and as danger', () => {
+  const r = RK.analyzeText(RK.MESSAGES.loan.text); assert.equal(r.level, 'danger'); assert.ok(r.tactics.some(t => t.id === 'debt'), JSON.stringify(r.tactics)); assert.ok(RK.TACTICS.debt.why.hi);
+});
+test('the newest rules stay fast on hostile input', () => { const t = Date.now(); for (const x of ['loan unpaid your contact list ', 'pay 3000 get ', 'send documents whatsapp ', 'part time ', 'a.b.c.d.', '9 ', 'invest 500 ']) RK.analyzeText(x.repeat(3000)); assert.ok(Date.now() - t < 5000, Date.now() - t + ' ms'); });

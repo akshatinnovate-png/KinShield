@@ -8,6 +8,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 |---|---|---|
 | Does it catch real scams? | On scam texts reported in India it called 31% safe | 12.4%, on messages it was never tuned on. `shield/tools/measure.mjs` |
 | Are those messages really new to it? | Mostly not: 693 of 982 look like ones we tuned on. On truly new wording the rules missed 59.5% | A learned model brings that to 49.3%. Still the weakest spot |
+| What if a loan app threatens to call everyone I know? | We taught about it but didn't detect it | Named as a loan threat, with what RBI forbids ([circular of 12 August 2022](https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=12378)). A UPI ID in the threat is held at the bank too |
 | What if someone asks for the code I just got? | "OTP aaya hoga, batao" came back as "nothing found" | Caught in English, Hindi and Hinglish. So is "I sent you money by mistake" |
 | Copying and pasting is too much for my mother | It was the only way in | On Android she presses Share on the message or photo and picks KinShield. The message is answered on the phone, even with no internet. If the browser's data was cleared, open KinShield once first, or Android would hand the message to the website instead |
 | "Set your phone's date back two days, then remove the check"? | It worked: the wait started from the phone's date | The wait starts when the website's clock first sees the request. Turning the date forward doesn't help either |
@@ -43,7 +44,7 @@ Each doubt was tested, not argued. "Fixed" means there is a test for it in the r
 
 ## Still open
 
-- It misses about 1 scam text in 8, and about half of those with truly new wording.
+- It misses about 1 scam text in 8, and about half of those with truly new wording. Part of that is the test: in the half we may read, close to half of the misses with new wording aren't scams at all by our reading (recharge offers, delivery PINs, news), but people had reported them. Checks for loan threats, doubled money and "send your documents" didn't move the score on the half we don't read, so we don't claim they did.
 - The website can't stop a payment made in another app. The Android app can check a UPI link tapped anywhere, if the person picks KinShield when Android asks. It can't see a payment typed or scanned inside another UPI app. Only a bank that uses KinShield can.
 - The Android app has passed its tests on an Android 14 emulator, not yet on a real phone, and it isn't on the Play Store. Until it is, installing it means trusting a file, which is just what we tell people not to do.
 - Clearing the browser's data removes the family protection on that phone.
