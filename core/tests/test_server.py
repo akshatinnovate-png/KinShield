@@ -179,12 +179,13 @@ def test_what_the_decoy_got_reaches_the_bank_circle_only_from_a_good_record(tmp_
         pytest.skip("needs Node")
     made = json.loads(subprocess.run(["node", str(Path(__file__).with_name("record_files.cjs")), "60"], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
     f = next(x for x in made["files"] if x["harm"] == -1 and x["says"]["got"])["file"]
-    app, told = create(tmp_path), []
+    app, told, met = create(tmp_path), [], []
     s = app.state.ks
     c = TestClient(app, headers={"Authorization": f"Bearer {s.fresh_key}"})
-    s.ring = SimpleNamespace(suspect=lambda pa, person: told.append((pa, person)))
+    s.ring = SimpleNamespace(suspect=lambda pa, person: told.append((pa, person)), ready=True, met=lambda p, person, kind: met.append(person) or True, bulletin=lambda: None)
     assert c.post("/v1/records", json={"record": f}).json()["ok"] and told == []  # no customer named: nothing is passed on
     r = c.post("/v1/records", json={"record": f, "customer": "cust-7"}).json()
+    assert r["scripts_counted"] == len(met) == min(5, len(r["scripts"])) and set(met) <= {"cust-7"}  # the print is counted here, for that customer
     assert r["sent_to_circle"] == 1 and told == [("a@ybl", "cust-7")]  # a UPI ID, never the bank account number
     f["lines"].pop()
     assert c.post("/v1/records", json={"record": f, "customer": "cust-7"}).json()["ok"] is False and len(told) == 1

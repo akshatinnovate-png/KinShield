@@ -275,7 +275,7 @@
   }
 
   const M = { VERSION, REQ_TTL, DEFAULT_RULES, DAY, SOON, loosens, due, stamp, refuse, makeChange, evaluate, lookalikeOf, upiLink, parseUpi, handOver, generateIdentity, sign, verify, checkEd, fingerprint,
-    seal, open, extract, checkSelf, openBank, bankToken, makeRequest, readRequest, makeDecision, readDecision, randomId, sha256, b64u, unb64u, fold, lev };
+    seal, open, extract, checkSelf, openBank, bankToken, makeRequest, readRequest, makeDecision, readDecision, randomId, sha256, b64u, unb64u, fold, lev, curve: { P, L, mod, power, little, add, times, point, same, BASE } };
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = M; return; }
   const RK = root.RK = root.RK || {}; RK.Mandate = M; RK.autopay = p => (parseUpi(p) || {}).auto || null;

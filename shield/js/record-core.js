@@ -36,7 +36,7 @@
           if (l.k === 'stop' || l.k === 'ask') out.push({ k: 'guard', at: l.at, act: l.k, app: l.app || '', id: 'g' + l.k + l.at }); if (l.k === 'said') out.push({ k: 'said', at: l.at, a: l.a, id: 's' + l.at });
           if (l.token && l.k === 'asked') out.push({ k: 'asked', at: l.at, who: l.who, req: l.token, id: 'q' + l.at }); if (l.token && l.pub) out.push({ k: 'answer', at: l.at, who: l.who, dec: l.token, alg: l.alg, pub: l.pub, id: 'a' + l.at });
         }
-        for (const x of (guard && guard.prints) || []) if (x.hot && young(x.at)) out.push({ k: 'script', at: x.at, who: x.who, p: x.p, id: 'n' + x.at + x.p.slice(0, 16) }); // the print of a script, not its words
+        for (const x of (guard && guard.prints) || []) if (x.hot && young(x.at)) out.push({ k: 'script', at: x.at, who: x.who, p: x.p, ...(x.w ? { w: x.w } : {}), id: 'n' + x.at + x.p.slice(0, 16) }); // the print of a script, not its words
         for (const c of Object.values((guard && guard.chats) || {})) if (young(c.at) && c.turns) { // what a scammer gave away to the Decoy
           for (const g of c.got) out.push({ k: 'got', at: g.at, who: c.who, f: g.f, v: g.v, id: 'w' + c.from + g.f + g.v }); out.push({ k: 'decoy', at: c.at, who: c.who, app: c.app || '', from: c.from, n: c.turns, id: 'y' + c.from });
         }
@@ -106,7 +106,7 @@
     for (const a of out.answers) if (!a.yes && before(a.at)) sign('refused', a.who, a.line - 1);
     // what a scammer gave the Decoy, and how long it kept them
     L.forEach((e, i) => { if (e.k === 'got') { const g = out.got.find(g => g.f === e.f && g.v === e.v); if (!g) out.got.push({ f: e.f, v: e.v, who: e.who, at: e.at, seen: i < seen }); } if (e.k === 'decoy') { const d = out.decoy.find(d => d.who === e.who && d.from === e.from), x = { who: e.who, app: e.app, from: e.from, minutes: Math.floor((e.at - e.from) / MIN), answers: e.n }; if (d) Object.assign(d, x); else out.decoy.push(x); } });
-    for (const [i, e] of L.entries()) if (e.k === 'script' && !out.scripts.some(s => s.p === e.p)) out.scripts.push({ who: e.who, p: e.p, at: e.at, seen: i < seen });
+    for (const [i, e] of L.entries()) if (e.k === 'script' && !out.scripts.some(s => s.p === e.p)) out.scripts.push({ who: e.who, p: e.p, w: str(e.w) ? e.w : '', at: e.at, seen: i < seen });
     for (const k of ['ids', 'phones']) if (F[k] && Array.isArray(F[k].v)) out.told[k] = F[k].v.filter(v => str(v)).slice(0, 20);
     const kinds = new Set(out.signs.map(s => s.k)); out.strength = kinds.has('remote') || kinds.size >= 2 ? 'strong' : kinds.size ? 'some' : 'none';
     if (!out.witnesses.length) doubt('nowitness', ''); else if (seen < L.length) doubt('later', L.length - seen);

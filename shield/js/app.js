@@ -640,6 +640,7 @@
     const run = () => {
       const fam = j.kind === 'text' && RK.Mandate && RK.Mandate.extract(j.data); // a relative's signed link, shared from WhatsApp
       if (fam) RK.Mandate.onIncoming(fam);
+      else if (j.kind === 'text' && RK.takeBulletin && RK.takeBulletin(j.data)) return;
       else if (j.kind === 'photo') { go('scan'); readPhoto(j.data); }
       else if (j.kind === 'pay') { const r = RK.analyzeQR(j.data); if (r.level === 'danger' || r.kind !== 'upi') showResult(r); else RKFamily.startPay({ ...r.upi, raw: j.data }, r.level, true); }
       else { go('check'); msgIn.value = j.data; showResult(RK.analyzeText(j.data, 'message')); }
@@ -654,6 +655,7 @@
     let text = '', photo = null;
     try { const box = await caches.open('kinshield-shared'), a = await box.match('shared-text'), b = await box.match('shared-photo'); text = a ? await a.text() : ''; photo = b ? await b.blob() : null; await caches.delete('kinshield-shared'); } catch (e) { }
     if (photo) { go('scan'); readPhoto(photo); }
+    else if (text && RK.takeBulletin && RK.takeBulletin(text)) return;
     else if (text) { msgIn.value = text; showResult(RK.analyzeText(text, 'message')); }
     else { go('check'); toast(L() === 'hi' ? 'शेयर किया हुआ कुछ नहीं मिला। यहाँ पेस्ट करें।' : 'Nothing arrived. Please paste it here.', 4000); }
   }
@@ -680,7 +682,7 @@
       pipeStep(0, 0.1); await sleep(450);
       pipeStep(1, 0.3);
       const qr = await findQR(canvas);
-      if (qr) { $('#hudMode').textContent = 'QR'; pipeStep(2, 0.7); await sleep(350); pipeStep(3, 0.9); await sleep(350); finishScan(RK.analyzeQR(qr)); return; }
+      if (qr) { $('#hudMode').textContent = 'QR'; pipeStep(2, 0.7); await sleep(350); pipeStep(3, 0.9); await sleep(350); if (RK.takeBulletin && RK.Bulletin.find(qr)) { pipeStep(4, 1); RK.takeBulletin(qr); return; } finishScan(RK.analyzeQR(qr)); return; }
       let text = '', lr = null;
       if (canvas._lines) { await sleep(500); text = canvas._lines.join('\n'); lr = LL.analyze(text, 'auto'); }
       else {

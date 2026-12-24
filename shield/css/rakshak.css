@@ -309,6 +309,7 @@ html.lite .snake,html.lite .held,html.lite .eyes{animation:none}
 .web-only[hidden]{display:none!important}
 #hubLink{text-decoration:none;white-space:nowrap;width:auto}
 @media(max-width:1180px){#hubLink{display:none}}
+@media(max-width:360px){.top .brand-mark{display:none}}
 .fm-two{display:flex;flex-wrap:wrap;gap:8px}.fm-voice .fm-row{align-items:center}
 .fm-say,.fm-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.fm-say div,.fm-slots div{display:grid;justify-items:center;align-content:center;gap:4px;border-radius:20px;background:var(--marigold);color:#15171c;font-weight:700;font-size:20px;min-height:150px;text-align:center}.fm-say span{font-size:64px;line-height:1.1}
 .fm-slots div{min-height:84px;background:none;border:2px dashed var(--rule);color:var(--mute);font-size:17px}.fm-slots div:has(span){background:var(--marigold);border-color:transparent;color:#15171c}.fm-slots span{font-size:32px;line-height:1.1}

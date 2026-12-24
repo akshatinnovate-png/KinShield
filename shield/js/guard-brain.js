@@ -13,7 +13,7 @@
     const save = () => { st.prints = st.prints.filter(x => now() - x.at < G.T.keep).sort((a, b) => b.hot - a.hot || b.at - a.at).slice(0, 16); st.log = st.log.filter(l => now() - l.at < G.T.keep).slice(0, 60); st.asks = st.asks.filter(a => now() < a.request.exp).slice(0, 10); for (const [k, c] of Object.entries(st.chats)) if (now() - c.at > G.T.keep) delete st.chats[k]; try { d.store.setItem(KEY, JSON.stringify(st)); } catch { /* full: it still works until restarted */ } };
     const note = (k, x = {}) => { st.log.unshift({ k, at: now(), ...x }); };
     const move = e => { st.S = G.event(st.S, e, now()); };
-    const top = r => (r.tactics || []).filter(t => t.id !== 'wording')[0], word = r => (top(r) ? top(r).id : null);
+    const top = r => (r.tactics || []).filter(t => t.id !== 'wording')[0], word = r => (top(r) ? top(r).id : null), kindOf = r => ((r.tactics || []).find(t => !['wording', 'bulletin', 'family_script', 'family_warning'].includes(t.id)) || {}).id;
 
     const name = e => String(e.title || '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/^~\s*/, '').trim().slice(0, 60) || '?';
     /** e, from Android: {k:'msg', key, app, title, uri, texts:[{t, at}]} | {k:'call', key, app, title, uri, video, from} | {k:'remote', key, app} | {k:'end', key} */
@@ -26,8 +26,8 @@
         if (await answer(text)) continue;
         const parts = d.P && kind === 'number' && !kin(who) ? d.P.all(text) : [], p = parts.length ? d.P.make(text) || parts[0] : null, byNumber = d.alarm && d.alarm.phone(who), known = p && d.alarm && !(byNumber && !byNumber.via) ? d.alarm.script(parts) : null; // a relative may pass a scam message on
         if (known && !byNumber) { d.alarm.learn(who, known); note('script', { who, by: known.by }); warned(); }
-        const w = byNumber || known, r = plainly(d.analyze(text), kind), hot = r.level === 'danger' || !!w, why = known || (w && w.via) ? 'family_script' : w ? 'family_warning' : word(r);
-        if (p) { const bad = hot || !!st.chats[e.chat], had = st.prints.find(x => x.who === who && d.P.same(x.p, p)); if (had) had.hot = had.hot || bad; else st.prints.unshift({ who, at: when, p, hot: bad, ...(parts.length > 1 ? { parts: parts.slice(0, 40) } : {}) }); } // the print, never the words. Kept for a day even if nothing looked wrong: a relative's warning may come later
+        const w = byNumber || known, r = plainly(d.analyze(text), kind, who), hot = r.level === 'danger' || !!w, why = known || (w && w.via) ? 'family_script' : w ? 'family_warning' : word(r);
+        if (p) { const bad = hot || !!st.chats[e.chat], had = st.prints.find(x => x.who === who && d.P.same(x.p, p)); if (had) had.hot = had.hot || bad; else st.prints.unshift({ who, at: when, p, hot: bad, app: e.app, ...(kindOf(r) ? { w: kindOf(r) } : {}), ...(parts.length > 1 ? { parts: parts.slice(0, 40) } : {}) }); } // the print, never the words. Kept for a day even if nothing looked wrong: a relative's warning may come later
         if (hot || kind === 'number') d.heard && d.heard.add(text, 'msg', hot);
         if (hot || (r.level === 'careful' && kind === 'number')) { const had = st.S.msgs.length; move({ k: 'msg', kind, who, app: e.app, at: when, n, lvl: hot ? 'danger' : r.level, why }); if (st.S.msgs.length > had || had === 30) note('msg', { who, app: e.app, lvl: hot ? 'danger' : r.level, why }); }
         bait(e, who, kind, text, hot);
@@ -98,8 +98,14 @@
       return { token: made.token, val, checker: f.checker };
     }
     // a son who writes "don't pay scam@ybl" is not the scammer
-    const plainly = (r, kind) => (r.warned && kind === 'saved' ? { ...r, level: r.unwarned, tactics: r.tactics.filter(t => t.id !== 'family_warning' && t.id !== 'family_script') } : r);
+    const plainly = (r, kind, who) => (r.listed && (kind === 'saved' || kin(who)) ? { ...r, level: r.unlisted, tactics: r.tactics.filter(t => t.id !== 'bulletin') } : r.warned && kind === 'saved' ? { ...r, level: r.unwarned, tactics: r.tactics.filter(t => t.id !== 'family_warning' && t.id !== 'family_script') } : r);
     const brief = w => ({ by: w.by, hop: w.hop, ...(w.via ? { via: 1 } : {}) }), end10 = s => String(s || '').replace(/\D/g, '').slice(-10), kin = who => { const f = d.family ? d.family() : {}, t = end10(who); return t.length === 10 && [...(f.people || (f.checker ? [f.checker] : [])).map(p => p.phone), ...(f.phones || [])].some(p => end10(p) === t); };
+    /** A new scam bulletin. Was one of its scripts sent to this phone earlier today? */
+    function news(r) {
+      note('bulletin', { n: r.n, no: r.no });
+      for (const x of st.prints) if (!kin(x.who) && d.bulletin.match([x.p, ...(x.parts || [])])) move({ k: 'msg', kind: 'number', who: x.who, app: x.app || '', at: x.at, n: 'b' + x.at, lvl: x.hot ? 'danger' : 'careful', why: 'bulletin' });
+      save();
+    }
     /** What is already going on with a number that has just turned out to be a known scammer's */
     const warned = () => { const whos = {}; for (const x of [...st.S.calls, ...st.S.msgs]) { const w = d.alarm.phone(x.who); if (w) whos[x.who] = brief(w); } move({ k: 'warn', whos }); };
     /** A signed warning from someone in the family. Taken in at once, even in the middle of a call with that very scammer. */
@@ -111,6 +117,7 @@
     }
     /** Is this message the checker's signed answer to something this phone asked? */
     async function answer(text) {
+      if (d.bulletin && d.bulletin.offer && /kb1\./.test(text)) { const r = await d.bulletin.offer(text); if (r.ok) { if (r.fresh) news(r); return true; } }
       const token = M.extract(text); if (token && token.startsWith('alm.')) return warning(token);
       if (token && token.startsWith('wit.')) { if (!d.record) return false; const f = d.family ? d.family() : {}, r = await d.record.witness(token, f.people || []); if (r.ok) { note('witness', { who: r.by }); save(); } return r.ok; } if (!token || !token.startsWith('dec.')) return false;
       const c = (d.family ? d.family() : {}).checker; if (!c || !st.asks.length) return false;
@@ -133,7 +140,7 @@
   RK.guardAsk = (m, hi) => (hi ? `किनशील्ड: मैं ${m.val.app} खोलना चाहता/चाहती हूँ और मेरे फ़ोन ने मुझे रोका है। ${RK.guardWhy(m.val, true)}। कृपया मुझे फ़ोन करें, फिर यह खोलें:` : `KinShield stopped me before I opened ${m.val.app}. ${RK.guardWhy(m.val, false)}. Please call me, then open this:`);
 
   /** On a real phone: this phone's own key and family, straight from Family Mandate's storage. */
-  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, D: RK.Decoy, P: RK.Print, analyze: t => RK.analyzeText(t, 'message'), heard: RK.Heard, record: RK.Record && RK.Record({ store, now }), alarm: RK.Alarm && RK.Alarm({ store, now, record: RK.Record && RK.Record({ store, now }) }), store, now,
+  RK.guardHere = (now, store = root.localStorage) => make({ G: RK.GuardCore, M: RK.Mandate, D: RK.Decoy, P: RK.Print, analyze: t => RK.analyzeText(t, 'message'), bulletin: RK.bulletin, heard: RK.Heard, record: RK.Record && RK.Record({ store, now }), alarm: RK.Alarm && RK.Alarm({ store, now, record: RK.Record && RK.Record({ store, now }) }), store, now,
     ret: (document.querySelector('meta[name="rk-public"]') || {}).content || 'https://akshatinnovate-png.github.io/KinShield/app.html',
     family() { try { const f = JSON.parse(store.getItem('rk.fm')); return { me: f.me.name || 'Family member', checker: f.elder.checker, people: [f.elder.checker, ...(f.protects || [])].filter(Boolean), phones: [f.me.phone] }; } catch { return {}; } },
     sign: () => new Promise((ok, bad) => { const r = indexedDB.open('rk-fm', 1); r.onerror = () => bad(r.error); r.onupgradeneeded = () => r.result.createObjectStore('keys');

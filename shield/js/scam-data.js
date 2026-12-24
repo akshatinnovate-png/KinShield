@@ -6,6 +6,11 @@
 window.RK = window.RK || {};
 
 RK.TACTICS = {
+  bulletin: { icon: '📌', color: '#ff2e63',
+    en: 'A script on the banks’ scam bulletin', hi: 'बैंकों की ठगी सूचना में शामिल बातें',
+    head: { en: 'Others were cheated with this script', hi: 'इन्हीं बातों से दूसरों को ठगा गया है' },
+    why: { en: 'At least three people, at different banks, reported a scam that used almost the same words. Do not pay because of this message until you have checked on a number you already know.',
+           hi: 'अलग-अलग बैंकों के कम से कम तीन लोगों ने लगभग इन्हीं बातों वाली ठगी की शिकायत की है। अपने पास पहले से मौजूद नंबर पर पूछे बिना इस मैसेज की वजह से पैसे न भेजें।' } },
   family_script: { icon: '👪', color: '#ff2e63',
     en: 'The same script as a scam in your family', hi: 'वही बातें, जिनसे परिवार में ठगी हुई',
     head: { en: 'Your family has met this script before', hi: 'आपके परिवार ने यही बातें पहले सुनी हैं' },

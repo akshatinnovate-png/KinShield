@@ -201,7 +201,7 @@ def verify(f, paid_at: int | None = None, known: str | None = None) -> dict:
     scripts = []
     for i, e in enumerate(L):
         if e["k"] == "script" and not any(s["p"] == e["p"] for s in scripts):
-            scripts.append({"who": e["who"], "p": e["p"], "at": e["at"], "seen": i < seen})
+            scripts.append({"who": e["who"], "p": e["p"], "w": e["w"] if _str(e.get("w")) else "", "at": e["at"], "seen": i < seen})
     told = {k: [v for v in facts[k]["v"] if _str(v)][:20] if k in facts and isinstance(facts[k]["v"], list) else [] for k in ("ids", "phones")}
     kinds = {s["k"] for s in signs}
     if not wits:

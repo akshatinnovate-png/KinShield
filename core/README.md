@@ -50,6 +50,7 @@ docker build -t kinshield core && docker run -p 8100:8100 -v ks:/data kinshield
 | `frost.py`, `curve.py` | Any 2 of 3 relatives make one normal signature, with no dealer | RFC 9591, RFC 8032, RFC 9496 |
 | `oprf.py` | Private scam lookup | RFC 9497, RFC 9380 |
 | `circle.py` | Banks find a mule account together. One bank alone can never unmask an ID | Threshold version of RFC 9497 on the FROST key ceremony |
+| `bulletin.py` | The scam bulletin: scripts that three customers at two banks met, signed by several banks together | FROST, RFC 9591, with its own key from the same ceremony |
 | `ring.py` | The same circle between real servers: signed, replay-proof, sealed key shares, works with a bank down. Try `kinshield ring demo` | |
 | `seal.py` | Encrypted family messages. Ed25519 only signs, so this is separate | HPKE (RFC 9180) with ML-KEM-768 + X25519 and ChaCha20-Poly1305 |
 | `translog.py`, `signer.py` | Tamper-evident log. Both signatures must hold | RFC 9162, Ed25519 + ML-DSA-65 (FIPS 204) |

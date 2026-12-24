@@ -110,6 +110,32 @@ Those reports come from people all over India, so a family would see a repeat fa
 Spam filters have [shared message digests since 2004](https://spdp.di.unimi.it/papers/pdcs04.pdf). What we add is where it goes: signed, between family phones with no server, and into evidence a victim can hand over.
 Code: [`print-core.js`](shield/js/print-core.js), [`link-core.js`](shield/js/link-core.js), [`link.py`](core/kinshield/link.py). Tests: [`print.test.cjs`](shield/tests/print.test.cjs).
 
+## New: the scam bulletin, where three victims warn everyone else
+
+The family alarm protects one family. This protects people who have never met the victim.
+
+**Try it:** [three pretend banks, one phone, and four ways to cheat](https://akshatinnovate-png.github.io/KinShield/bulletin/). It prints a poster with a code that the app can scan.
+
+1. **Each victim tells their own bank.** The sealed record holds the print of the scammer's script. No message, name or number of a customer leaves the bank.
+2. **The banks count together.** A script is listed once **three people at two banks or more** have reported it in 90 days. Each bank signs its own rough count.
+3. **They sign together.** Every signer first builds the list itself from the signed counts. The signature is made with [FROST](https://www.rfc-editor.org/rfc/rfc9591), so no single bank holds the key or can publish alone.
+4. **Any phone can check it, offline.** The short version fits in one WhatsApp message or one QR code. Guard reads it straight from the notification. Who forwarded it doesn't matter, only who signed it.
+
+| How someone could cheat | What happens |
+|---|---|
+| One bank writes its own bulletin | The signature doesn't fit. The other banks also refuse to sign counts they can't verify |
+| False reports against a bank's honest message | That bank compares every print with the messages it sends, and one bank is enough to stop a script |
+| Bringing back a bulletin after a script was taken off | Each has a number, and a phone never goes back to a lower one. All run out after two weeks |
+| A made-up group of banks on a poster | The phone asks the owner first, and shows a code to compare with their bank's website |
+| Everything above fails | A match can only turn "nothing found" into a question. It never stops a payment by itself |
+
+**How much could it help?** We replayed the 226 dated Indian scam reports we had held back. **66 of them (29%)** used a script that three earlier reports had already listed. On the half we tuned on it was 41%. None of 2,448 ordinary messages matched a full bulletin of 200 scripts. The reports don't say which bank each person used, so the two-bank rule isn't tested by this. They also cover several years with only a few hundred reports, so a busy bank could see something quite different.
+
+**What it can't do:** no real bank uses it. Three liars at two banks could list an honest message until one bank stops it. Someone who already has a message can test whether a listed print fits it. A phone without Guard only learns of a bulletin when someone opens, scans or shares it.
+
+Run it: a bank in a circle serves `GET /v1/bulletin` and prints posters by adding its `link` to the address of the page above. `POST /v1/bulletin/stop` takes a script off. `kinshield bulletin file --key …` checks one.
+Code: [`bulletin.py`](core/kinshield/bulletin.py), [`ring.py`](core/kinshield/ring.py), [`bulletin-core.js`](shield/js/bulletin-core.js). Tests: [`test_bulletin.py`](core/tests/test_bulletin.py), [`bulletin.test.cjs`](shield/tests/bulletin.test.cjs).
+
 ## New: Share straight to KinShield
 
 On Android, install the app from the browser. Then press **Share** on any message or photo and choose KinShield: the verdict opens at once,

@@ -1,4 +1,4 @@
-"""kinshield serve | keys | backup | restore | check | ring | verify | proof | link | ask | chase | redteam | bench"""
+"""kinshield serve | keys | backup | restore | check | ring | verify | proof | link | bulletin | ask | chase | redteam | bench"""
 from __future__ import annotations
 
 import argparse
@@ -14,6 +14,7 @@ def main(argv=None) -> int:
     s = c.add_parser("verify", help="check a receipt or proof pack without any network"); s.add_argument("file"); s.add_argument("--key", required=True, help="the bank's log_key, or a file holding its kinshield.json")
     s = c.add_parser("proof", help="check a victim's sealed record without any network"); s.add_argument("file"); s.add_argument("--paid", help='the bank\'s own time for the payment, like "2027-01-05 14:20" in India'); s.add_argument("--fingerprint", help="the fingerprint in the complaint, if you have one")
     s = c.add_parser("link", help="which of these sealed records describe the same gang? No network"); s.add_argument("files", nargs="+")
+    s = c.add_parser("bulletin", help="check a scam bulletin without any network"); s.add_argument("file"); s.add_argument("--key", required=True, help="the circle's public key")
     s = c.add_parser("keys", help="who may call this service, and the key that signs the log").add_subparsers(dest="keys", required=True)
     x = s.add_parser("add", help="make an API key, shown once"); x.add_argument("name"); x.add_argument("--role", choices=("pay", "desk", "admin"), required=True)
     y = s.add_parser("end", help="stop an API key"); y.add_argument("name"); y.add_argument("--in-hours", type=float, default=0)
@@ -77,6 +78,17 @@ def main(argv=None) -> int:
             print(f"  {o.files[n['a']]} and {o.files[n['b']]}: " + ", ".join(f"same script ({b['v']}% alike)" if b["k"] == "script" else f"{say[b['k']]} {b['v']}" for b in n["by"]))
         print("A shared mark is a lead, not proof. A scammer can name an innocent person's account.")
         return 0 if all(r["ok"] for r in rs) else 1
+    elif o.cmd == "bulletin":
+        from pathlib import Path
+        from . import bulletin as bl
+        from .codec import unb64
+        t = Path(o.file).read_text("utf-8").strip()
+        r = bl.read(t)
+        if not r or not bl.genuine(t, unb64(o.key)):
+            print("NOT GENUINE"); return 1
+        names = {v: k for k, v in bl.KINDS.items()}
+        print(f"Genuine. Bulletin {r['no']}, {len(r['scripts'])} scripts: " + (", ".join(names.get(s["kind"], "other") for s in r["scripts"]) or "none"))
+        return 0
     elif o.cmd == "keys":
         from .access import Access
         from .server import rotate_log

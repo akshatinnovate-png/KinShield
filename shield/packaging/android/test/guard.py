@@ -40,6 +40,12 @@ check('Android runs Guard', 'Guard' in sh('dumpsys notification | grep -A12 "Liv
 chat('msg', 'Maa', 'Beta, please send 500 to the milkman'); pay(); time.sleep(4); ok = see('TestUPI home', 10); shot('g4-ordinary')
 check('an ordinary message changes nothing, and Guard does not even look', ok and 'payment app opened' not in adb('logcat', '-d', '-s', 'KSGUARD:I'))
 
+# the scam bulletin: a poster's link shared to the app, one question about trusting it, and then a newer bulletin that Rohan forwards. It names a script the checker finds nothing wrong with
+SOC = '+91 93333 12345'; home(); sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{rohan('bulletin', '')}' {PKG}/.MainActivity"); ok = see('Listen to this group of banks', 40); b = find('^Yes, listen$', 10); shot('g19-poster'); b and tap(b); time.sleep(2); check('a bulletin from a poster is taken only after the owner says yes', ok and find('^Stop listening$', 15))
+home(); chat('msg', SOC, 'Hi, Suresh from society office here. We are collecting refundable deposit for new water meters from every flat this week, kindly send before plumber comes tomorrow'); pay(); time.sleep(4); check('a message with nothing wrong in it, before any victim has reported it: nothing happens', see('TestUPI home', 10) and not any('Is this payment' in t for t, _ in nodes()))
+home(); chat('msg', 'Rohan', 'From my bank ' + rohan('bulletin', 'Hello, I am Rakesh from the society office. We are collecting the refundable deposit for the new water meters from every flat this week. Kindly send it before the plumber comes')); pay(); ok = see('three people at different banks', 40); shot('g20-bulletin'); print('PEEK bulletin ' + peek()); check('a forwarded bulletin, read from the notification: the script that came earlier is now met with a question', ok)
+b = see('No, this is my own idea', 10); time.sleep(1); b and tap(b); time.sleep(3)
+
 home(); chat('msg', NUM, SCAM); pay(); ok = see('Is this payment because of this message', 40); shot('g5-ask'); print('PEEK ask ' + peek()); check('after a scam message, a payment app opened from its icon is met with a question', ok)
 b = see('No, this is my own idea', 10); time.sleep(1); b and tap(b); time.sleep(3); check('answering lets the owner in', see('TestUPI home', 15))
 

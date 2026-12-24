@@ -9,7 +9,8 @@ The three banks swap card files once and read the printed fingerprint to each ot
   * key shares are made together and travel sealed (seal.py), so no one ever holds the whole key;
   * the ceremony ends only when every bank has signed the same transcript, so telling two banks different things fails;
   * a bank that is down is skipped, as long as `need` banks answer;
-  * payments never wait for the network. engine.py asks this node what it already knows, and reports in the background.
+  * payments never wait for the network. engine.py asks this node what it already knows, and reports in the background;
+  * the same banks sign the scam bulletin (bulletin.py) with a second key made in the same ceremony, used for nothing else.
 Not here: replacing a bank or changing `need` (that takes a new ceremony), and a backup for the board."""
 from __future__ import annotations
 
@@ -26,11 +27,13 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import oprf
+from . import bulletin, oprf
 from .circle import Bank, Board, CircleError
 from .codec import b64, canon, unb64
 from .curve import L, ZERO, decode, r_decode, r_encode
-from .frost import DkgRound1, FrostError, KeyShare, dkg_finish, dkg_shares, dkg_start, lagrange
+from .frost import DkgRound1, FrostError, KeyShare, aggregate, commit, dkg_finish, dkg_shares, dkg_start, lagrange, sign_share
+from .link import is_print
+from .prints import make
 from .seal import BoxKey, seal, unseal
 from .signer import Key, verify
 from .translog import cosign_message, follow, verify_consistency, verify_head
@@ -43,6 +46,9 @@ CREATE TABLE IF NOT EXISTS served(asker TEXT, week TEXT, n INTEGER, PRIMARY KEY(
 CREATE TABLE IF NOT EXISTS post(week TEXT, code TEXT, bank TEXT, people TEXT, PRIMARY KEY(week, code, bank));
 CREATE TABLE IF NOT EXISTS suspect(week TEXT, pa TEXT, person TEXT, PRIMARY KEY(week, pa, person));
 CREATE TABLE IF NOT EXISTS mine(week TEXT, pa TEXT, code TEXT, told TEXT, banks INTEGER DEFAULT 0, mule INTEGER DEFAULT 0, PRIMARY KEY(week, pa));
+CREATE TABLE IF NOT EXISTS script(person TEXT, p TEXT, kind TEXT, day INTEGER, PRIMARY KEY(person, p));
+CREATE TABLE IF NOT EXISTS veto(bank TEXT, p TEXT, day INTEGER, told TEXT DEFAULT '', PRIMARY KEY(bank, p));
+CREATE TABLE IF NOT EXISTS bulletin(size TEXT PRIMARY KEY, no INTEGER, text TEXT);
 CREATE TABLE IF NOT EXISTS watched(bank TEXT PRIMARY KEY, log_key TEXT NOT NULL, head TEXT NOT NULL, broken TEXT);
 """
 
@@ -72,6 +78,8 @@ class Node:
         self.db = sqlite3.connect(str(self.dir / "ring.db"), check_same_thread=False, isolation_level=None)
         self.db.executescript(SCHEMA)
         self.log, self.changes, self.asked = None, [], {}
+        self.pen: dict[str, tuple] = {}  # texts this bank has agreed to sign, with the numbers that may be used once
+        self.looked = 0.0
         self.bank: Bank | None = None
         self.board: Board | None = None
         if self.st.get("roster"):
@@ -105,8 +113,9 @@ class Node:
         if not 2 <= need <= len(cards) or board not in names:
             raise CircleError("need at least 2 banks to help, and a board run by a member")
         r = {"need": need, "board": board, "banks": {c["name"]: {k: c[k] for k in ("url", "sign", "box")} for c in cards}}
-        coeffs, r1 = dkg_start(names.index(self.name) + 1, need, len(names), self._ctx(r))
-        self.st |= {"roster": r, "coeffs": [str(x) for x in coeffs], "r1": {self.name: self._pack(r1)}, "shares": {}, "done": {}, "acked": []}
+        me = names.index(self.name) + 1
+        (coeffs, r1), (more, r2) = dkg_start(me, need, len(names), self._ctx(r)), dkg_start(me, need, len(names), self._ctx(r) + b"|bulletin")
+        self.st |= {"roster": r, "coeffs": [str(x) for x in coeffs], "more": [str(x) for x in more], "r1": {self.name: self._pack(r1) | {"bulletin": self._pack(r2)}}, "shares": {}, "done": {}, "acked": []}
         self._load(); self._save()
         return fingerprint(r)
 
@@ -135,6 +144,7 @@ class Node:
                 self.board.posts[w][c, b] = p; self.board.count[b, w] += 1
         if s := self.st.get("share"):
             share = KeyShare(self.id, int(s["secret"]), unb64(s["group"]), r["need"], {int(i): unb64(p) for i, p in s["public"].items()})
+            self.pen_share = KeyShare(self.id, int(s["bulletin"]["secret"]), unb64(s["bulletin"]["group"]), r["need"], {int(i): unb64(p) for i, p in s["bulletin"]["public"].items()}) if "bulletin" in s else None
             self.bank = Bank(self.name, self.id, share, r["need"], LIMIT, self.key)
             for a, w, n in self.db.execute("SELECT asker, week, n FROM served"):
                 self.bank.served[a, w] = n
@@ -213,6 +223,8 @@ class Node:
                 return self._witness(who, b)
             if not self.bank:
                 raise CircleError("the key is not ready")
+            if m["kind"] in ("scripts", "heard", "agree", "sign", "bulletin", "veto"):
+                return self._bulletin(who, m["kind"], b)
             if m["kind"] == "help":
                 if b["week"] not in (week_of(now), week_of(now - 7 * 86400)):  # invented weeks would reset the limit
                     raise CircleError("only this week and last week", who)
@@ -283,11 +295,216 @@ class Node:
 
     def forget(self, person: str) -> None:
         self.db.execute("DELETE FROM suspect WHERE person=?", (person,))
+        self.db.execute("DELETE FROM script WHERE person=?", (person,))
+
+    # ------------------------------------------------------------- the scam bulletin
+    @property
+    def today(self) -> int:
+        return int(self.clock() // 86400)
+
+    def met(self, p: str, person: str, kind: str = "") -> bool:
+        """This customer's sealed record shows a scammer who used this script. Counted once for each person."""
+        if not is_print(p):
+            return False
+        with self.lock:
+            self.db.execute("INSERT INTO script VALUES(?,?,?,?) ON CONFLICT(person, p) DO UPDATE SET day=excluded.day", (person, p, bulletin.KINDS.get(kind, "-"), self.today))
+            self.looked = 0
+        try:
+            self.work.put_nowait("script")
+        except queue.Full:
+            pass
+        return True
+
+    def stop_script(self, p: str) -> None:
+        """This bank says: that is not a scam. No bulletin signed from now on may carry it, and the other banks see who stopped it."""
+        with self.lock:
+            self.db.execute("INSERT INTO veto(bank, p, day) VALUES(?,?,?) ON CONFLICT(bank, p) DO UPDATE SET day=excluded.day, told=''", (self.name, p, self.today))
+            self.looked = 0
+
+    def _notices(self) -> list[str]:
+        """Prints of what this bank itself sends to customers: notices.txt in the ring folder, one message on each line."""
+        f = self.dir / "notices.txt"
+        t = f.stat().st_mtime_ns if f.is_file() else 0
+        if getattr(self, "_seen_notices", (None, []))[0] != t:
+            self._seen_notices = (t, [p for p in map(make, f.read_text("utf-8").splitlines()) if p] if t else [])
+        return self._seen_notices[1]
+
+    def _count(self, prints: list[str]) -> list[list[str]]:
+        rows = self.db.execute("SELECT person, p, kind FROM script WHERE day > ?", (self.today - bulletin.KEEP_DAYS,)).fetchall()
+        no = [p for p, in self.db.execute("SELECT p FROM veto WHERE day > ?", (self.today - bulletin.KEEP_DAYS,))] + self._notices()
+        have, stop, out = bulletin.table([r[1] for r in rows]) if rows else None, bulletin.table(no) if no else None, []
+        for p in prints:
+            if stop is not None and bulletin.near(p, stop).any():
+                out.append(["no", "-"])
+                continue
+            hit = [r for r, y in zip(rows, bulletin.near(p, have)) if y] if rows else []
+            kinds = sorted(k for _, _, k in hit if k != "-")
+            out.append([bulletin.bucket(len({r[0] for r in hit})), max(kinds, key=lambda k: (kinds.count(k), k)) if kinds else "-"])
+        return out
+
+    def _bulletin(self, who: str, kind: str, b: dict) -> dict:
+        if not self.pen_share:
+            raise CircleError("this circle was made before bulletins")
+        if kind == "scripts":
+            mine = bulletin.distinct([p for p, in self.db.execute("SELECT p FROM script WHERE day > ? ORDER BY day DESC LIMIT 100", (self.today - bulletin.KEEP_DAYS,))])
+            out = self.bulletin() or {}
+            return {"prints": mine, "no": self.st.get("signed", 0), "held": {"a": out["all"], "t": out["top"]} if out else None}
+        if kind == "veto":
+            if not is_print(b["p"]):
+                raise CircleError("not a print", who)
+            self.db.execute("INSERT INTO veto(bank, p, day, told) VALUES(?,?,?,'all') ON CONFLICT(bank, p) DO UPDATE SET day=excluded.day", (who, b["p"], self.today))
+            self.db.execute("DELETE FROM veto WHERE bank=? AND p NOT IN (SELECT p FROM veto WHERE bank=? ORDER BY day DESC LIMIT 200)", (who, who))
+            self.looked = 0
+            return {"ok": True}
+        if kind == "bulletin":
+            return {"ok": self._keep(b["a"], b["t"])}
+        if kind == "heard":
+            l = b["prints"]  # noqa: E741
+            if not isinstance(l, list) or not 0 < len(l) <= 500 or not all(map(is_print, l)):
+                raise CircleError("not a list of prints", who)
+            rows = self._count(l)
+            return {"day": self.today, "rows": rows, "sig": b64(self.key.sign("heard", bulletin.heard_message(self.name, self.today, l, rows)))}
+        if kind == "agree":  # build the text ourselves from what the banks signed, and promise to sign only that
+            no, day, l, heard = b["no"], b["day"], b["prints"], b["heard"]  # noqa: E741
+            if type(no) is not int or no <= self.st.get("signed", 0) or no > self.st.get("signed", 0) + 1000:
+                raise CircleError("that number is used, or far ahead", who)
+            if type(day) is not int or abs(day - self.today) > 1:
+                raise CircleError("not today's bulletin", who)
+            if not isinstance(heard, dict) or not set(heard) <= set(self.names):
+                raise CircleError("counts from someone outside the circle", who)
+            for n, h in heard.items():
+                if type(h["day"]) is not int or abs(h["day"] - self.today) > 1 or not verify(self.keys[n], "heard", bulletin.heard_message(n, h["day"], l, h["rows"]), unb64(h["sig"])):
+                    raise CircleError(f"{n} did not sign those counts", who)
+            texts = bulletin.build(bulletin.circle_id(self.pen_share.group_key), no, day, l, {n: h["rows"] for n, h in heard.items()})
+            listed = {s["p"] for s in bulletin.read(texts[0])["scripts"]}
+            if any(p in listed and c[0] == "no" for p, c in zip(l, self._count(l))):
+                raise CircleError("this bank stopped one of these scripts", self.name)
+            self.st["signed"] = no; self._save()  # before anything leaves: one number, one text, even after a crash
+            pens = [commit(self.pen_share), commit(self.pen_share)]
+            self.pen[who] = (texts, pens)
+            return {"texts": hashlib.sha256("\n".join(texts).encode()).hexdigest(), "nonces": [[b64(x) for x in p.commitment] for p in pens]}
+        texts, pens = self.pen.pop(who, None) or (None, None)  # sign: works once
+        if not texts:
+            raise CircleError("nothing was agreed", who)
+        out = []
+        for t, pen, c in zip(texts, pens, b["nonces"]):
+            out.append(str(sign_share(self.pen_share, pen, bulletin.SAYS + t.encode(), {int(i): (unb64(x[0]), unb64(x[1])) for i, x in c.items()})))
+        return {"parts": out}
+
+    def _keep(self, a: str, t: str) -> bool:
+        ra, rt = bulletin.read(a), bulletin.read(t)
+        if not ra or not rt or (ra["size"], rt["size"]) != ("a", "t") or ra["no"] != rt["no"] or not all(bulletin.genuine(x, self.pen_share.group_key) for x in (a, t)):
+            raise CircleError("not signed by this circle")
+        with self.lock:
+            had = self.db.execute("SELECT no FROM bulletin WHERE size='a'").fetchone()
+            if had and had[0] >= ra["no"]:
+                return False
+            for size, x in (("a", a), ("t", t)):
+                self.db.execute("INSERT OR REPLACE INTO bulletin VALUES(?,?,?)", (size, ra["no"], x))
+        return True
+
+    def bulletin(self) -> dict | None:
+        """The bulletin this bank gives to phones: the long one, the short one, and the key that checks both."""
+        with self.lock:
+            r = dict(self.db.execute("SELECT size, text FROM bulletin").fetchall())
+        if not r or bulletin.read(r["a"])["until"] < self.today:
+            return None
+        return {"all": r["a"], "top": r["t"], "key": b64(self.pen_share.group_key), "stopped_by": [{"bank": b, "p": p} for b, p in self.db.execute("SELECT bank, p FROM veto WHERE day > ?", (self.today - bulletin.KEEP_DAYS,))]}
+
+    def publish(self) -> bool:
+        """One round: collect, count, agree, sign, hand out. Any bank may run it. Returns whether a new bulletin came out."""
+        lists, last = {}, self.st.get("signed", 0)
+        for n in self.names:
+            try:
+                r = self.ask(n, "scripts", {})
+                lists[n], last = [p for p in r["prints"] if is_print(p)][:100], max(last, int(r["no"]))
+                if r["held"] and n != self.name:
+                    self._keep(r["held"]["a"], r["held"]["t"])  # we were away when it came out
+            except (CircleError, KeyError, TypeError, ValueError):
+                continue
+        prints = bulletin.distinct([p for x in lists.values() for p in x])
+        held = self.bulletin()
+        if held:  # what is already out is counted again too, so that it stays or goes by the same rule
+            prints = bulletin.distinct(prints + [s["p"] for s in bulletin.read(held["all"])["scripts"]])
+        prints = prints[:400]
+        if not prints or len(lists) < self.roster["need"]:
+            return False
+        heard = {}
+        for n in lists:
+            try:
+                h = self.ask(n, "heard", {"prints": prints})
+                if verify(self.keys[n], "heard", bulletin.heard_message(n, h["day"], prints, h["rows"]), unb64(h["sig"])):
+                    heard[n] = {k: h[k] for k in ("day", "rows", "sig")}
+            except (CircleError, KeyError, TypeError, ValueError):
+                continue
+        circle, rows = bulletin.circle_id(self.pen_share.group_key), {n: h["rows"] for n, h in heard.items()}
+        texts, old = bulletin.build(circle, last + 1, self.today, prints, rows), bulletin.read(held["all"]) if held else None
+        new = [(s["p"], s["kind"]) for s in bulletin.read(texts[0])["scripts"]]
+        if old and new == [(s["p"], s["kind"]) for s in old["scripts"]] and self.today - old["day"] < bulletin.LIVE_DAYS // 2 or not (old or new):
+            return False
+        ask, digest = {"no": last + 1, "day": self.today, "prints": prints, "heard": heard}, hashlib.sha256("\n".join(texts).encode()).hexdigest()
+        ids = {n: i for i, n in enumerate(self.names, 1)}
+        out = set()
+        for _ in self.names:  # a bank that refuses or cheats is left out, and the rest try again
+            coms = {}
+            for n in sorted(lists, key=lambda n: n != self.name):
+                if n in out or len(coms) == self.roster["need"]:
+                    continue
+                try:
+                    r = self.ask(n, "agree", ask)
+                    if r["texts"] != digest:
+                        raise CircleError("built a different text", n)
+                    coms[n] = [(unb64(x[0]), unb64(x[1])) for x in r["nonces"]]
+                except (CircleError, KeyError, TypeError, ValueError):
+                    out.add(n)
+            if len(coms) < self.roster["need"]:
+                return False
+            sent, parts, done = [{str(ids[n]): [b64(x) for x in c[k]] for n, c in coms.items()} for k in (0, 1)], {}, []
+            for n in coms:
+                try:
+                    parts[n] = [int(x) for x in self.ask(n, "sign", {"nonces": sent})["parts"]]
+                except (CircleError, KeyError, TypeError, ValueError):
+                    out.add(n)
+            try:
+                for k in (0, 1):
+                    msg = bulletin.SAYS + texts[k].encode()
+                    done.append(texts[k] + "." + b64(aggregate(self.pen_share.group_key, self.pen_share.public_shares, msg, {ids[n]: c[k] for n, c in coms.items()}, {ids[n]: z[k] for n, z in parts.items()})))
+            except (FrostError, IndexError) as e:
+                if getattr(e, "culprit", None):
+                    out.add(self.names[e.culprit - 1])
+                ask["no"] += 1  # that number is spent
+                texts = bulletin.build(circle, ask["no"], self.today, prints, rows); digest = hashlib.sha256("\n".join(texts).encode()).hexdigest()
+                continue
+            self._keep(*done)
+            for n in self.names:
+                if n != self.name:
+                    try:
+                        self.ask(n, "bulletin", {"a": done[0], "t": done[1]})
+                    except CircleError:
+                        continue  # it picks it up in its own next round
+            return True
+        return False
+
+    def _look(self) -> None:
+        """In each round of tick(): pass on what this bank stopped, and publish when something may have changed."""
+        for p, told in self.db.execute("SELECT p, told FROM veto WHERE bank=? AND told != 'all'", (self.name,)).fetchall():
+            left = [n for n in self.names if n != self.name and n not in told.split("|")]
+            for n in list(left):
+                try:
+                    self.ask(n, "veto", {"p": p}); left.remove(n)
+                except CircleError:
+                    continue
+            self.db.execute("UPDATE veto SET told=? WHERE bank=? AND p=?", ("|".join(n for n in self.names if n not in left) if left else "all", self.name, p))
+        if self.clock() - self.looked > 3600:
+            self.looked = self.clock()
+            self.publish()
+        self.db.execute("DELETE FROM script WHERE day <= ?", (self.today - bulletin.KEEP_DAYS,))
+        self.db.execute("DELETE FROM veto WHERE day <= ?", (self.today - bulletin.KEEP_DAYS,))
 
     # ------------------------------------------------------------- the ceremony
     def _ceremony(self, who: str, kind: str, b: dict) -> dict:
         box = self.st["r1" if kind == "r1" else "shares" if kind == "share" else "done"]
-        v = {k: b[k] for k in ("commitments", "r", "z")} if kind == "r1" else b["sealed"] if kind == "share" else b["transcript"]
+        v = {k: b[k] for k in ("commitments", "r", "z")} | {"bulletin": {k: b["bulletin"][k] for k in ("commitments", "r", "z")}} if kind == "r1" else b["sealed"] if kind == "share" else b["transcript"]
         if kind == "share":  # sealed anew on each try, so compare what is inside
             v = unseal(unb64(v), self.box, f"ring-share:{who}>{self.name}").decode()
         if who in box and box[who] != v:
@@ -306,19 +523,28 @@ class Node:
         if self.st.get("share") or len(r1) < n:
             return
         if self.name not in self.st["shares"]:
-            self.st["shares"][self.name] = str(dkg_shares([int(c) for c in self.st["coeffs"]], n)[self.id])
+            self.st["shares"][self.name] = self._shares(n)[self.id]
         if len(self.st["shares"]) < n:
             return
-        first = [DkgRound1(i, [unb64(c) for c in r1[m]["commitments"]], (unb64(r1[m]["r"]), int(r1[m]["z"]))) for i, m in enumerate(self.names, 1)]
+        def first(x):
+            return [DkgRound1(i, [unb64(c) for c in x(r1[m])["commitments"]], (unb64(x(r1[m])["r"]), int(x(r1[m])["z"]))) for i, m in enumerate(self.names, 1)]
         try:
-            s = dkg_finish(self.id, self.roster["need"], n, self._ctx(self.roster), first, {i: int(self.st["shares"][m]) for i, m in enumerate(self.names, 1)})
+            got = {i: [int(x) for x in self.st["shares"][m].split("|")] for i, m in enumerate(self.names, 1)}
+            s = dkg_finish(self.id, self.roster["need"], n, self._ctx(self.roster), first(lambda r: r), {i: v[0] for i, v in got.items()})
+            q = dkg_finish(self.id, self.roster["need"], n, self._ctx(self.roster) + b"|bulletin", first(lambda r: r["bulletin"]), {i: v[1] for i, v in got.items()})
         except FrostError as e:
             bad = getattr(e, "culprit", None)
             self._problem(CircleError(f"{self.names[bad - 1] if bad else 'A bank'}: {e}"))
             return
-        self.st["share"] = {"secret": str(s.secret), "group": b64(s.group_key), "public": {str(i): b64(p) for i, p in s.public_shares.items()}}
-        self.st["done"][self.name] = hashlib.sha256(canon({"r1": r1, "group": b64(s.group_key)})).hexdigest()
+        def pack(s):
+            return {"secret": str(s.secret), "group": b64(s.group_key), "public": {str(i): b64(p) for i, p in s.public_shares.items()}}
+        self.st["share"] = pack(s) | {"bulletin": pack(q)}
+        self.st["done"][self.name] = hashlib.sha256(canon({"r1": r1, "group": b64(s.group_key), "bulletin": b64(q.group_key)})).hexdigest()
         self._load()
+
+    def _shares(self, n: int) -> dict[int, str]:
+        a, b = (dkg_shares([int(c) for c in self.st[k]], n) for k in ("coeffs", "more"))
+        return {i: f"{a[i]}|{b[i]}" for i in a}
 
     def _push(self) -> None:
         """Send whatever each bank has not confirmed yet. Safe to repeat, so a crash or an absent bank only delays it."""
@@ -330,7 +556,7 @@ class Node:
                     continue
                 jobs.append((to, "r1", self.st["r1"][self.name]))
                 if len(self.st["r1"]) == len(self.names) and "coeffs" in self.st:
-                    v = str(dkg_shares([int(c) for c in self.st["coeffs"]], len(self.names))[i])
+                    v = self._shares(len(self.names))[i]
                     jobs.append((to, "share", {"sealed": b64(seal(v.encode(), unb64(self.roster["banks"][to]["box"]), f"ring-share:{self.name}>{to}"))}))
                 if self.name in self.st["done"]:
                     jobs.append((to, "done", {"transcript": self.st["done"][self.name]}))
@@ -347,7 +573,7 @@ class Node:
             if len(d) == len(self.names) and len(set(d.values())) > 1:
                 self._problem(CircleError("the banks did not all see the same ceremony"))
             if self.ready and len(self.st["acked"]) == 3 * (len(self.names) - 1):
-                for k in ("coeffs", "shares"):  # the ceremony's secrets are of no more use to us, only to a thief
+                for k in ("coeffs", "more", "shares"):  # the ceremony's secrets are of no more use to us, only to a thief
                     self.st.pop(k, None)
                 self.st["shares"] = {}
             self._save()
@@ -401,6 +627,8 @@ class Node:
         if not self.ready:
             return
         self._get_witnesses()
+        if self.pen_share:
+            self._look()
         now = self.clock()
         for w, pa, code, told in self.db.execute("SELECT week, pa, code, told FROM mine WHERE week IN (?,?)", (week_of(now), week_of(now - 7 * 86400))).fetchall():
             n = self.db.execute("SELECT count(*) FROM suspect WHERE week=? AND pa=?", (w, pa)).fetchone()[0]

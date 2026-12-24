@@ -1,8 +1,8 @@
 {
   "tests": {
-    "app": 206,
+    "app": 218,
     "bank": 70,
-    "core": 210
+    "core": 223
   },
   "text": {
     "androidPlan": "Try our Android app and KinShield Guard on real phones. Every change to them is already tested on Android emulators.",

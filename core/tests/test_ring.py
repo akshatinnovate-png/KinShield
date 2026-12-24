@@ -152,11 +152,20 @@ def test_a_bank_that_cheats_is_passed_over(net):
     assert len(codes) == 1
 
 
+def test_nor_about_the_key_that_signs_bulletins(tmp_path):
+    from kinshield.frost import dkg_start
+    n = Net(tmp_path)
+    evil = n["East"]
+    n["North"].receive(evil._wrap("North", "r1", evil.st["r1"]["East"] | {"bulletin": evil._pack(dkg_start(evil.id, 2, 3, evil._ctx(evil.roster) + b"|bulletin")[1])}))
+    n.rounds(5)
+    assert not any(n[x].ready for x in NAMES) and n["North"].status()["problem"]
+
+
 def test_a_bank_cannot_tell_two_stories_in_the_ceremony(tmp_path):
     from kinshield.frost import dkg_start
     n = Net(tmp_path)
     evil = n["East"]
-    other = evil._pack(dkg_start(evil.id, 2, 3, evil._ctx(evil.roster))[1])
+    other = evil._pack(dkg_start(evil.id, 2, 3, evil._ctx(evil.roster))[1]) | {"bulletin": evil.st["r1"]["East"]["bulletin"]}
     n["North"].receive(evil._wrap("North", "r1", other))
     n.rounds(5)
     assert not any(n[x].ready for x in NAMES) and n["North"].status()["problem"]

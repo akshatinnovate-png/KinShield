@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scam bulletin: three victims warn everyone else</title>
+<meta name="description" content="Three people report the same scam to different banks. The banks sign one short bulletin together, and any phone can check messages against it without internet.">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="../vendor/fonts/anek.css"><link rel="stylesheet" href="page.css"></head><body>
+<header><a href="../">KinShield</a><nav><a href="../app.html">Phone app</a><a href="../decoy/">Decoy</a><a href="../record/">Sealed record</a></nav></header>
+<main id="play">
+<section class="say"><h1>Three people got this scam. Warn everyone else.</h1>
+<p>Each of them tells their own bank. When enough complaints match, the banks sign one short list together. Any phone can check it, even without internet.</p>
+<div class="go"><button class="btn main" id="all3">Report all three</button><button class="btn" id="fresh">Start again</button></div></section>
+<section class="banks" id="banks" aria-label="Three pretend banks"></section>
+<section class="list" aria-labelledby="liH"><div><h2 id="liH">The bulletin</h2><p id="state" role="status"></p><p class="tok" id="tok" tabindex="0" aria-label="The bulletin as text" hidden></p></div><div class="code" id="code"></div></section>
+<section class="phone" aria-labelledby="phH"><div><h2 id="phH">Now try to scam Farah.</h2><p>She banks somewhere else and has never heard of this trick. The caller uses a new number and new words. Change them if you like.</p>
+<form id="send"><label for="txt">Message to Farah from +91 90000 11111</label><textarea id="txt" rows="5" maxlength="600"></textarea><div class="go"><button class="btn main">Send it to Farah</button></div></form></div>
+<div class="screen"><div class="top"><b>Farah’s phone</b><span id="has">No bulletin yet</span></div><div id="seen" role="status"><p class="idle">Nothing has arrived.</p></div></div></section>
+<section class="cheat" aria-labelledby="chH"><h2 id="chH">Try to cheat it.</h2><div class="cards" id="cheats">
+<div><h3>Be a dishonest bank</h3><p>East Bank writes its own bulletin and signs it alone.</p><button class="btn" data-c="alone">Forge one</button><p class="res" role="status"></p></div>
+<div><h3>Get an honest bank blocked</h3><p>Four people falsely report North Bank’s real message about a new card.</p><button class="btn" data-c="honest">Send false reports</button><p class="res" role="status"></p></div>
+<div><h3>Change one letter</h3><p>A poster is altered on its way to Farah.</p><button class="btn" data-c="letter">Alter it</button><p class="res" role="status"></p></div>
+<div><h3>Bring back an old one</h3><p>The banks took a script off. Someone hands Farah the earlier bulletin.</p><button class="btn" data-c="old">Hand her the old one</button><p class="res" role="status"></p></div></div></section>
+<section class="facts"><div><h2>What the banks share</h2><p>For each script they share a print, 128 letters long. They also share a rough count of how many customers met it. No names, numbers or messages leave a bank. Someone who already has a message can test whether a print fits it.</p></div>
+<div><h2>How much it could help</h2><p>We replayed 226 real scam reports from India, by date. For 66 of them, 29%, three people had already reported the same script. None of 2,448 ordinary messages matched a full bulletin. The reports don’t name the victim’s bank, so this can’t test the two-bank rule.</p></div>
+<div><h2>What it can’t do</h2><p>No real bank uses it yet. Three liars at two banks could list an honest message until one bank stops it, so a match only makes the phone ask a question. A truly new script gets through until three people report it.</p></div></section>
+</main>
+<section class="poster" id="poster" aria-labelledby="poH"><div class="sheet"><p class="kick" id="poKick">Practice poster</p><h2 id="poH">Scams going round this week</h2><p class="big">Scan this to open KinShield. It will know their scripts, even from a new number.</p><div class="code" id="poCode"></div><dl><div><dt>Bank group</dt><dd id="poId"></dd></div><div><dt>Good until</dt><dd id="poDay"></dd></div></dl><p>It’s free, and after that it checks messages without internet. If you have lost money, call 1930.</p></div>
+<div class="go"><button class="btn main" id="print">Print the poster</button></div></section>
+<footer class="fine">All three banks run inside this page and Farah is made up. Real banks would run <a href="https://github.com/akshatinnovate-png/KinShield/blob/main/core/kinshield/ring.py">the service in our repository</a>, each on its own computer. Together they sign with <a href="https://www.rfc-editor.org/rfc/rfc9591">FROST</a>, a published standard. The comparison of messages builds on <a href="https://spdp.di.unimi.it/papers/pdcs04.pdf">spam filters that shared digests</a> in 2004.</footer>
+<script src="../js/scam-data.js"></script><script src="../js/scam-meaning.js"></script><script src="../js/script-core.js"></script><script src="../js/scam-learned.js"></script><script src="../js/scam-model.js"></script><script src="../js/scam-engine.js"></script>
+<script src="../js/mandate-core.js"></script><script src="../js/origin-core.js"></script><script src="../js/print-core.js"></script><script src="../js/bulletin-core.js"></script><script src="../js/bulletin-bank.js"></script><script src="../js/qr-core.js"></script><script src="../js/guard-core.js"></script><script src="../js/guard-brain.js"></script><script src="../js/guard-screen.js"></script><script src="page.js"></script>
+</body></html>

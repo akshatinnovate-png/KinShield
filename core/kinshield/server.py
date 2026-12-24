@@ -124,6 +124,11 @@ class RecordReq(Strict):
     reported_at: float | None = None
 
 
+class StopReq(Strict):
+    message: str | None = Field(None, max_length=6000)
+    print: str | None = Field(None, max_length=128)
+
+
 class LinkReq(Strict):
     records: list[dict] = Field(min_length=2, max_length=100)
 
@@ -438,12 +443,30 @@ def create(directory: str | Path = "kinshield-data", hooks: list[str] | None = N
             for pa in ids:
                 s.ring.suspect(pa, c.customer)
             r["sent_to_circle"] = len(ids)
+            r["scripts_counted"] = sum(s.ring.met(x["p"], c.customer, x["w"]) for x in r["scripts"][:5]) if s.ring.ready else 0
         return {**r, "note": "Recorded signals, not a legal finding. The keys show which phones signed, not whose they are: ring the relative on a number you already have."}
 
     @app.post("/v1/records/link", dependencies=desk, tags=["proof"], summary="Which of these complaints describe the same gang?")
     def records_link(c: LinkReq) -> dict:
         rs = [record.verify(x) for x in c.records]
         return {**link(rs), "left_out": [{"record": i, "why": r["why"]} for i, r in enumerate(rs) if not r["ok"]], "note": "Leads, not proof. Scripts are compared by their print, so no message was read. A scammer can name an innocent person's account."}
+
+    @app.get("/v1/bulletin", dependencies=anyone, tags=["scam bulletin"], summary="Prints of the scam scripts going round, signed by several banks together. For phones")
+    def get_bulletin() -> dict:
+        b = s.ring.bulletin() if s.ring and s.ring.ready else None
+        if not b:
+            raise HTTPException(404, "no bulletin yet")
+        return {k: b[k] for k in ("all", "top", "key")} | {"link": f"#kb={b['key']}.{b['top']}"}  # add it to the address of app.html, or of bulletin/ to print a poster
+
+    @app.post("/v1/bulletin/stop", dependencies=desk, tags=["scam bulletin"], summary="Take an honest message off the bulletin. One bank is enough, and its name is kept")
+    def stop_script(c: StopReq) -> dict:
+        from .link import is_print
+        from .prints import make
+        p = c.print if c.print is not None else make(c.message or "")
+        if not s.ring or not s.ring.ready or not is_print(p):
+            raise BadRequest("send the honest message, or its print. It needs a circle, and at least six words")
+        s.ring.stop_script(p)
+        return {"stopped": p}
 
     @app.post("/v1/cases", dependencies=desk, tags=["proof"], summary="A complaint where every sentence cites its evidence")
     def cases(c: CaseReq) -> dict:
