@@ -96,13 +96,14 @@ Scammers change their number and UPI ID all the time. They rarely change what th
 
 | On messages we held back and looked at only as totals | Result |
 |---|---|
-| Real scam reports from India that used a script already reported in the 30 days before | **250 of 471 (53%)** |
+| Real scam reports from India that used a script already reported in the 30 days before | **251 of 471 (53%)** |
 | Scam reports our checker finds nothing wrong in | 34, and the script gives away **8** of them |
 | Ordinary messages that match any of 933 scam scripts | **0 of 2,448** (on the half we tuned on, 1 of 2,383) |
+| Scam scripts wrapped in four times as much ordinary text | found **100%** of the time. Before we attacked it ourselves, 1% |
 
 Those reports come from people all over India, so a family would see a repeat far less often. A bank or the police would see it about this often. Data and method: [`print-check.mjs`](shield/tools/print-check.mjs).
 
-**What it can't do:** a script that is truly new, translated or fully rewritten won't match. A print is also [not encryption](https://arxiv.org/abs/2302.13635): someone who already has the message can check that it fits. So one leaves the phone only for a sender the owner names as a scammer. A match is a lead, not proof.
+**What it can't do:** a script that is truly new, translated or fully rewritten won't match. If the first victim's message was itself padded with other text, its print is a weaker one to compare with. A print is also [not encryption](https://arxiv.org/abs/2302.13635): someone who already has the message can check that it fits. So one leaves the phone only for a sender the owner names as a scammer. A match is a lead, not proof.
 
 Spam filters have [shared message digests since 2004](https://spdp.di.unimi.it/papers/pdcs04.pdf). What we add is where it goes: signed, between family phones with no server, and into evidence a victim can hand over.
 Code: [`print-core.js`](shield/js/print-core.js), [`link-core.js`](shield/js/link-core.js), [`link.py`](core/kinshield/link.py). Tests: [`print.test.cjs`](shield/tests/print.test.cjs).

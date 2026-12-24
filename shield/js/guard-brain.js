@@ -24,10 +24,10 @@
         if ((n || when) <= (seen[e.key] || 0)) continue; seen[e.key] = n || when; // Android shows the same message again whenever the chat changes
         if (d.D && d.D.mine(text)) continue; // our own answer, shown again by the chat app
         if (await answer(text)) continue;
-        const p = d.P && kind === 'number' && !kin(who) ? d.P.make(text) : null, byNumber = d.alarm && d.alarm.phone(who), known = p && d.alarm && !(byNumber && !byNumber.via) ? d.alarm.script(p) : null; // a relative may pass a scam message on
+        const parts = d.P && kind === 'number' && !kin(who) ? d.P.all(text) : [], p = parts.length ? d.P.make(text) || parts[0] : null, byNumber = d.alarm && d.alarm.phone(who), known = p && d.alarm && !(byNumber && !byNumber.via) ? d.alarm.script(parts) : null; // a relative may pass a scam message on
         if (known && !byNumber) { d.alarm.learn(who, known); note('script', { who, by: known.by }); warned(); }
         const w = byNumber || known, r = plainly(d.analyze(text), kind), hot = r.level === 'danger' || !!w, why = known || (w && w.via) ? 'family_script' : w ? 'family_warning' : word(r);
-        if (p) { const bad = hot || !!st.chats[e.chat], had = st.prints.find(x => x.who === who && d.P.same(x.p, p)); if (had) had.hot = had.hot || bad; else st.prints.unshift({ who, at: when, p, hot: bad }); } // the print, never the words. Kept for a day even if nothing looked wrong: a relative's warning may come later
+        if (p) { const bad = hot || !!st.chats[e.chat], had = st.prints.find(x => x.who === who && d.P.same(x.p, p)); if (had) had.hot = had.hot || bad; else st.prints.unshift({ who, at: when, p, hot: bad, ...(parts.length > 1 ? { parts: parts.slice(0, 40) } : {}) }); } // the print, never the words. Kept for a day even if nothing looked wrong: a relative's warning may come later
         if (hot || kind === 'number') d.heard && d.heard.add(text, 'msg', hot);
         if (hot || (r.level === 'careful' && kind === 'number')) { const had = st.S.msgs.length; move({ k: 'msg', kind, who, app: e.app, at: when, n, lvl: hot ? 'danger' : r.level, why }); if (st.S.msgs.length > had || had === 30) note('msg', { who, app: e.app, lvl: hot ? 'danger' : r.level, why }); }
         bait(e, who, kind, text, hot);
@@ -106,7 +106,7 @@
     async function warning(token) {
       if (!d.alarm) return false; const f = d.family ? d.family() : {}, r = await d.alarm.accept(token, f.people || (f.checker ? [f.checker] : []), f.phones || []); if (!r.ok) return false;
       if (r.off) { note('calm', { who: r.by }); save(); return true; }
-      for (const x of st.prints) { const s = d.alarm.phone(x.who) ? null : d.alarm.script(x.p); if (s) { d.alarm.learn(x.who, s); note('script', { who: x.who, by: s.by }); } } // the same script reached this phone earlier today
+      for (const x of st.prints) { const s = d.alarm.phone(x.who) ? null : d.alarm.script([x.p, ...(x.parts || [])]); if (s) { d.alarm.learn(x.who, s); note('script', { who: x.who, by: s.by }); } } // the same script reached this phone earlier today
       warned(); if (r.n) note('alarm', { who: r.by, n: r.n }); save(); return true;
     }
     /** Is this message the checker's signed answer to something this phone asked? */

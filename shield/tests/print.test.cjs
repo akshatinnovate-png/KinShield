@@ -11,12 +11,16 @@ test('the same script is recognised after every detail in it has changed', () =>
   assert.ok(P.same(P.make(CBI), P.make(CBI.replace(/a/g, 'а').replace(/o/g, 'о'))), 'letters borrowed from Russian'); assert.ok(P.same(P.make(CBI), P.make(CBI.split('').join('\u200b')))); assert.ok(P.same(P.make(CBI), P.make(CBI.toUpperCase())));
 });
 test('honest messages about the same things are not the script', () => { for (const h of HONEST) for (const s of [CBI, HINDI]) assert.ok(!P.same(P.make(h), P.make(s)), h); assert.ok(!P.same(P.make(CBI), P.make(HINDI))); });
+test('hiding the script inside harmless text does not hide it', () => {
+  const pad = HONEST.concat(HONEST).join(' '), long = pad + ' ' + AGAIN + ' ' + pad; assert.ok(!P.same(P.make(CBI), P.make(long)), 'as one piece it is lost'); assert.ok(P.all(long).some(p => P.same(P.make(CBI), p)), 'in stretches it is not');
+  assert.ok(!P.all(pad + ' ' + pad).some(p => P.same(P.make(CBI), p) || P.same(P.make(HINDI), p))); assert.deepEqual(P.all('Send money now'), []); assert.ok(P.all('word '.repeat(5000)).length <= 200);
+});
 test('nothing readable is in a print, and it is the same on every phone', () => {
   const p = P.make(CBI); assert.match(p, /^[\w-]{128}$/); assert.equal(p, '8g8Z3jsJhXN74mFp8LcOMcL0mpCjYKpHOGVxBaSbwH6sbdbhsU3gO3SnouvRKNy9QckenLrEzRsMQKXznnh4HcG8rSKi9tRhuqa8dKaR0HvZNU9ALH02HvDSPCDhQSsa'); // two versions of the app must agree, so this may only change on purpose
   assert.equal(P.make('Send money now'), null); assert.equal(P.make('Send 5000 to a.b@ybl http://x.xyz/a 98123 45670'), null, 'too short to be anyone’s script'); for (const x of [null, undefined, '', 7, {}, '😀'.repeat(500)]) assert.equal(P.make(x), null);
   for (const x of [null, '', 'a'.repeat(127), 'a'.repeat(129), '<'.repeat(128), {}, [p]]) { assert.equal(P.is(x), false); assert.equal(P.like(x, p), 0); }
 });
-test('a hostile message cannot make the phone slow', () => { for (const s of ['a-'.repeat(1e5), 'a@'.repeat(1e5), 'x.'.repeat(1e5), 'a.com/'.repeat(4e4), 'www.'.repeat(4e4), Array.from({ length: 5e4 }, (_, i) => 'word' + String.fromCharCode(97 + i % 26, 97 + (i >> 5) % 26)).join(' ')]) { const t = Date.now(); P.make(s); assert.ok(Date.now() - t < 400, s.slice(0, 12) + (Date.now() - t)); } });
+test('a hostile message cannot make the phone slow', () => { for (const s of ['a-'.repeat(1e5), 'a@'.repeat(1e5), 'x.'.repeat(1e5), 'a.com/'.repeat(4e4), 'www.'.repeat(4e4), Array.from({ length: 5e4 }, (_, i) => 'word' + String.fromCharCode(97 + i % 26, 97 + (i >> 5) % 26)).join(' ')]) { const t = Date.now(); P.make(s); P.all(s); assert.ok(Date.now() - t < 800, s.slice(0, 12) + (Date.now() - t)); } });
 
 /* ---------- across the family ---------- */
 const ids = {}, PHONE = { asha: '919812300001', rohan: '919812300002', meera: '919812300003', thief: '919812300009' }; before(async () => { for (const n of Object.keys(PHONE)) ids[n] = await M.generateIdentity(); });
@@ -35,6 +39,7 @@ test('a scammer changes number and account, and the next phone still knows them'
   for (const s of [asha.store, rohan.store]) assert.ok(!/inspector|passport|seized|arrest/i.test(JSON.stringify(s.m)), 'the words are nowhere in storage'); assert.ok(!/inspector|passport/i.test(Buffer.from(token.split('.')[1], 'base64url').toString()));
 });
 test('the warning arrives after the scammer has already written, or in the middle of the call', async () => { const { token } = await hit(), r = phone('rohan', [as('asha')]); r.blind = true; await r.msg(NEW, AGAIN); assert.equal(r.B.look('PayApp').act, 'quiet'); await r.ring(NEW); await r.msg('Asha', token); const v = r.B.look('PayApp'); assert.equal(v.act, 'stop'); assert.equal(v.reasons.find(x => x.warned).warned.by, 'asha'); });
+test('a padded message is known too, even when the warning comes second', async () => { const { token } = await hit(), pad = HONEST.slice(0, 5).join(' '); for (const late of [false, true]) { const r = phone('rohan', [as('asha')]); r.blind = true; if (!late) await r.msg('Asha', token); await r.msg(NEW, pad + ' ' + AGAIN + ' ' + pad); if (late) await r.msg('Asha', token); assert.ok(r.a.phone(NEW), String(late)); } });
 test('someone who passes the message on is not the scammer', async () => {
   const { token } = await hit(), r = phone('rohan', [as('asha'), as('meera')]); r.blind = true; await r.msg('Asha', token);
   await r.msg('Neighbour', 'Look what I got: ' + CBI, 'content://com.android.contacts/2'); await r.msg('+91 98123 00003', 'Careful, I got this: ' + CBI); assert.equal(r.B.opened('PayApp').act, 'quiet'); assert.equal(r.a.phone('+91 98123 00003'), null, 'a paired relative without a saved name');

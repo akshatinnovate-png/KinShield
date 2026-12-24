@@ -36,8 +36,8 @@
       payee: pa => { const t = String(pa || '').trim().toLowerCase(); return t ? strongest(all().filter(a => a.k === 'pa' ? O.mentions(t, a.v) : tail(t.split('@')[0]) === a.v)) : null; },
       phone: who => { const p = tail(who); return p && !/[a-z\u0900-\u097f]/i.test(who) ? strongest(all().filter(a => a.k === 'ph' && a.v === p)) : null; },
       inText(s) { const t = text(s), nums = [...t.matchAll(/(?<!\d)(?:\+?91[\s-]?|0)?([6-9]\d{4}[\s-]?\d{5})(?!\d)/g)].map(m => tail(m[1])); return strongest(all().filter(a => a.k === 'pa' ? O.mentions(t, a.v) : nums.includes(a.v))); },
-      /** Is this print the script of someone the family warned about? */
-      script(p) { if (!P || !P.is(p)) return null; let best = null, n = 0; for (const a of all()) if (a.k === 'sc') { const x = P.like(a.v, p); if (x >= P.SAME && x > n) { best = a; n = x; } } return best && { ...best, like: n }; },
+      /** Is one of these prints the script of someone the family warned about? */
+      script(ps) { if (!P) return null; let best = null, n = 0; for (const a of all()) if (a.k === 'sc') for (const p of [].concat(ps || [])) { const x = P.like(a.v, p); if (x >= P.SAME && x > n) { best = a; n = x; } } return best && { ...best, like: n }; },
       /** That script came from a new number. Remember the number for as long as the script itself. */
       learn(who, a) { const v = tail(who), l = raw(); if (!v || !a || l.some(x => x.k === 'ph' && x.v === v && x.pub === a.pub)) return; l.unshift({ k: 'ph', v, by: a.by, pub: a.pub, hop: a.hop, first: a.first, at: now(), via: a.v, ...(a.off ? { off: a.off } : {}) });
         const few = l.filter(x => x.via).slice(0, 20); save(l.filter(x => !x.via || few.includes(x))); }, // a gang with many numbers must not push out the warnings themselves
@@ -75,7 +75,7 @@
   // the message checker asks the family's warnings too
   if (RK.analyzeText && !RK.analyzeText.warned) {
     const plain = RK.analyzeText; RK.analyzeText = function (t, kind, opt) {
-      const r = plain(t, kind, opt), a = RK.alarm.inText(t), s = !a && P && RK.alarm.list().some(x => x.k === 'sc') ? RK.alarm.script(P.make(t)) : null; if (!a && !s) return r; r.unwarned = r.level;
+      const r = plain(t, kind, opt), a = RK.alarm.inText(t), s = !a && P && RK.alarm.list().some(x => x.k === 'sc') ? RK.alarm.script(P.all(t)) : null; if (!a && !s) return r; r.unwarned = r.level;
       if (s) { r.level = r.level === 'safe' ? 'careful' : 'danger'; r.score = Math.max(r.score, r.level === 'danger' ? 90 : 55); r.warned = s; r.top = 'family_script'; r.tactics = [{ id: 'family_script', w: 7, hits: [] }, ...r.tactics]; return r; }
       r.level = 'danger'; r.score = Math.max(r.score, 90); r.warned = a; r.top = 'family_warning'; r.tactics = [{ id: 'family_warning', w: 9, hits: [a.v] }, ...r.tactics]; return r;
     }; RK.analyzeText.warned = true;

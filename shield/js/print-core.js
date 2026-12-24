@@ -30,10 +30,15 @@
     const w = words(text); if (w.length < LEAST) return null; const f = [...runs(w)].map(hash); if (f.length < 24) return null; let out = '';
     for (let i = 0; i < K; i++) { let min = 0xffffffff; for (const h of f) { const x = mix(h ^ SALT[i]); if (x < min) min = x; } out += AB[min & 63]; } return out;
   }
+  /** The prints to look for in a message that has just arrived: all of it, and stretches of 20, 40 and 80 words, in case the script is wrapped in harmless text. */
+  function all(text) {
+    const t = String(text == null ? '' : text).slice(0, 6000), w = t.split(/\s+/), out = new Set([make(t)]);
+    for (const n of [20, 40, 80]) if (w.length > n * 1.25) for (let i = 0; i < w.length; i += n / 2) { out.add(make(w.slice(i, i + n).join(' '))); if (i + n >= w.length) break; } out.delete(null); return [...out].slice(0, 200);
+  }
   const is = p => typeof p === 'string' && /^[\w-]{128}$/.test(p);
   /** How much of the two scripts is shared, 0 to 1. Two prints agree by luck in one place of 64, which is taken off. */
   function like(a, b) { if (!is(a) || !is(b)) return 0; let n = 0; for (let i = 0; i < K; i++) n += a[i] === b[i]; return Math.max(0, (n / K - 1 / 64) / (1 - 1 / 64)); }
   const same = (a, b) => like(a, b) >= SAME;
-  const api = { make, is, like, same, words, SAME, LEAST, BITS };
+  const api = { make, all, is, like, same, words, SAME, LEAST, BITS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.RK = root.RK || {}).Print = api;
 })(typeof window !== 'undefined' ? window : globalThis);
