@@ -39,8 +39,8 @@
       const people = col.reduce((s, c) => s + LEAST[c[0]], 0); if (people < 3 || col.filter(c => c[0] !== '0').length < 2) return;
       const n = {}; for (const c of col) if (c[1] !== '-') n[c[1]] = (n[c[1]] || 0) + 1; good.push([people, p, Object.keys(n).sort((a, b) => n[b] - n[a] || by(a, b))[0] || '-']);
     });
-    good.sort((a, b) => b[0] - a[0] || by(a[1], b[1])); const text = (size, l) => `kb1.${size}.${circle}.${no}.${day}.${day + B.LIVE}.${l.map(x => x[2]).join('') || 0}.${l.map(x => x[1]).join('') || 0}`;
-    return [text('a', good.slice(0, 200)), text('t', good.slice(0, B.TOP))];
+    good.sort((a, b) => b[0] - a[0] || by(a[1], b[1])); const kept = []; for (const g of good) if (kept.length < 200 && !kept.some(k => P.same(k[1], g[1]))) kept.push(g); const text = (size, l) => `kb1.${size}.${circle}.${no}.${day}.${day + B.LIVE}.${l.map(x => x[2]).join('') || 0}.${l.map(x => x[1]).join('') || 0}`;
+    return [text('a', kept), text('t', kept.slice(0, B.TOP))];
   }
   /** One bank: who of its customers met which script, and what it sends out itself. */
   function bank(name, share, notices = []) {
@@ -50,7 +50,7 @@
   }
   /** One round. Every signer builds the text itself and signs only its own. */
   async function publish(banks, no, day) {
-    const t = banks[0].share.t, key = M.b64u(banks[0].share.key), circle = await B.circleId(key), prints = distinct(banks.flatMap(b => b.met.map(m => m.p))), rows = Object.fromEntries(banks.map(b => [b.name, b.count(prints)])), signers = banks.slice(0, t);
+    const t = banks[0].share.t, key = M.b64u(banks[0].share.key), circle = await B.circleId(key), prints = [...new Set(banks.flatMap(b => b.met.map(m => m.p)))].sort(by), rows = Object.fromEntries(banks.map(b => [b.name, b.count(prints)])), signers = banks.slice(0, t);
     const texts = signers.map(() => build(circle, no, day, prints, rows)); if (texts.some(x => x.join() !== texts[0].join())) throw Error('the banks do not agree');
     return { all: await sign(signers.map(b => b.share), texts[0][0]), top: await sign(signers.map(b => b.share), texts[0][1]), key, by: signers.map(b => b.name), rows, prints };
   }

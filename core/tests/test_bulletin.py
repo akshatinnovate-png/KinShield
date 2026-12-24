@@ -164,6 +164,36 @@ def test_a_bank_that_sends_a_wrong_half_is_named_and_passed_over(net):
     assert net["North"].publish() and len(scripts(net["South"].bulletin())) == 1
 
 
+def test_a_bank_cannot_crowd_out_the_others(net):
+    a, b = make(CBI), make(AGAIN)
+    for name, who, p in (("North", "a", a), ("South", "b", b), ("South", "c", b)):
+        net[name].met(p, who)
+    # one print just close enough to a real one and first in the alphabet, and three thousand of junk
+    trap = next(t for k in range(30, 128) if bl.near(a, bl.table([t := "-" * (128 - k) + a[128 - k:]])).any())
+    assert trap < a and not bl.near(trap, bl.table([b])).any()
+    net["East"].met(trap, "made-up")
+    net["East"].db.executemany("INSERT INTO script VALUES(?,?,?,?)", [(f"x{i}", ("-" * 6 + f"{i:04d}" + "Zz" * 64)[:128], "-", net["East"].today) for i in range(3000)])
+    net.rounds(2)
+    assert any(bl.near(b, bl.table([p])).any() for p in scripts(net["North"].bulletin()))
+
+
+def test_wild_numbers_and_nonsense_do_not_stop_the_others(net):
+    real = net["East"]._bulletin
+    answers = [{"prints": [], "no": 10**9, "held": None}, {"prints": [], "no": "x", "held": None}, {"prints": 7, "no": 1, "held": None}, {"prints": [None, "a", make(CBI)[:-1]], "no": -5, "held": {"a": 1, "t": 2}}, {}]
+    for i, bad in enumerate(answers):
+        net["East"]._bulletin = lambda who, kind, b, bad=bad: bad if kind in ("scripts", "heard") else real(who, kind, b)
+        text = f"{CBI} case {'abcdefgh'[i] * 9} {'mnopqrst'[i] * 7}" if i else CBI
+        net["North"].met(make(text), f"n{i}"); net["North"].met(make(text), f"m{i}"); net["South"].met(make(text), f"s{i}")
+        net["North"].looked = 0
+        net.rounds(1)
+        out = net["North"].bulletin()
+        assert scripts(out) and bl.read(out["all"])["no"] < 100
+    net["North"]._look = lambda: 1 / 0  # even a fault of our own leaves the rest of the round alone
+    net["North"].suspect("mule@ybl", "p1"); net["South"].suspect("mule@ybl", "p2")
+    net.rounds(3)
+    assert net["North"]("mule@ybl")["banks"] == 2
+
+
 def test_reading_junk():
     good = f"kb1.t.abcdefgh.1.20000.20014.A.{'a' * 128}"
     assert bl.read(good) and bl.read(good + "." + "A" * 86)
@@ -183,14 +213,14 @@ def test_the_phone_and_the_bank_agree(net):
     builds = []
     for i in range(250):
         raw = [blur(r.choice(base)) for _ in range(r.randint(1, 12))]
-        l = bl.distinct(raw)  # noqa: E741
+        l = sorted(set(raw))  # noqa: E741
         builds.append({"raw": raw, "prints": l, "no": i + 1, "day": 20000 + i, "rows": {n: [[r.choice(["0", "1", "1", "2-4", "5+", "no"]), r.choice("ABCN-")] for _ in l] for n in r.sample(["East", "North", "South", "west", "ऋण"], r.randint(1, 5))}})
     q = {"key": b["key"], "day": net["North"].today, "message": AGAIN, "builds": builds, "texts": [b["top"], f"#kb={b['key']}.{b['top']}", b["all"], b["all"], b["all"].replace(".a.", ".t.")]}
     o = json.loads(subprocess.run(["node", str(Path(__file__).with_name("bulletin_js.cjs"))], input=json.dumps(q), capture_output=True, text=True, check=True, encoding="utf-8").stdout)
     assert [x.get("why") or (x.get("new", False), x["ok"], x["fresh"]) for x in o["offers"]] == ["unknown", (True, True, True), (False, True, True), (False, True, False), "signature"]
     assert o["hit"]["kind"] == "authority"
     for x, (d, t) in zip(builds, o["builds"]):
-        assert d == x["prints"] and tuple(t) == bl.build("abcdefgh", x["no"], x["day"], x["prints"], x["rows"])
+        assert d == bl.distinct(x["raw"]) and tuple(t) == bl.build("abcdefgh", x["no"], x["day"], x["prints"], x["rows"])
     m = o["made"]
     assert bl.genuine(m["all"], unb64(m["key"])) and bl.genuine(m["top"], unb64(m["key"])) and len(bl.read(m["all"])["scripts"]) == 1 and not bl.genuine(m["all"], unb64(b["key"]))
 

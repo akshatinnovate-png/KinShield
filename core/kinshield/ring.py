@@ -366,7 +366,7 @@ class Node:
             return {"day": self.today, "rows": rows, "sig": b64(self.key.sign("heard", bulletin.heard_message(self.name, self.today, l, rows)))}
         if kind == "agree":  # build the text ourselves from what the banks signed, and promise to sign only that
             no, day, l, heard = b["no"], b["day"], b["prints"], b["heard"]  # noqa: E741
-            if type(no) is not int or no <= self.st.get("signed", 0) or no > self.st.get("signed", 0) + 1000:
+            if type(no) is not int or no <= self.st.get("signed", 0) or no > self.st.get("signed", 0) + bulletin.AHEAD:
                 raise CircleError("that number is used, or far ahead", who)
             if type(day) is not int or abs(day - self.today) > 1:
                 raise CircleError("not today's bulletin", who)
@@ -413,20 +413,23 @@ class Node:
 
     def publish(self) -> bool:
         """One round: collect, count, agree, sign, hand out. Any bank may run it. Returns whether a new bulletin came out."""
-        lists, last = {}, self.st.get("signed", 0)
+        lists, mine = {}, self.st.get("signed", 0)
+        last, each = mine, max(1, 300 // len(self.names))  # an equal share for each bank, so that none can crowd out the rest
         for n in self.names:
             try:
                 r = self.ask(n, "scripts", {})
-                lists[n], last = [p for p in r["prints"] if is_print(p)][:100], max(last, int(r["no"]))
+                lists[n] = [p for p in r["prints"] if is_print(p)][:each]
+                if type(r["no"]) is int and r["no"] < mine + bulletin.AHEAD:  # a bank that claims a wild number is not followed there
+                    last = max(last, r["no"])
                 if r["held"] and n != self.name:
                     self._keep(r["held"]["a"], r["held"]["t"])  # we were away when it came out
             except (CircleError, KeyError, TypeError, ValueError):
                 continue
-        prints = bulletin.distinct([p for x in lists.values() for p in x])
+        prints = {p for x in lists.values() for p in x}
         held = self.bulletin()
         if held:  # what is already out is counted again too, so that it stays or goes by the same rule
-            prints = bulletin.distinct(prints + [s["p"] for s in bulletin.read(held["all"])["scripts"]])
-        prints = prints[:400]
+            prints |= {s["p"] for s in bulletin.read(held["all"])["scripts"]}
+        prints = sorted(prints)
         if not prints or len(lists) < self.roster["need"]:
             return False
         heard = {}
@@ -628,7 +631,10 @@ class Node:
             return
         self._get_witnesses()
         if self.pen_share:
-            self._look()
+            try:
+                self._look()
+            except Exception as e:  # noqa: BLE001  the bulletin must never hold up the comparison of thieves' IDs
+                print(f"ring: bulletin: {type(e).__name__}: {e}", flush=True)
         now = self.clock()
         for w, pa, code, told in self.db.execute("SELECT week, pa, code, told FROM mine WHERE week IN (?,?)", (week_of(now), week_of(now - 7 * 86400))).fetchall():
             n = self.db.execute("SELECT count(*) FROM suspect WHERE week=? AND pa=?", (w, pa)).fetchone()[0]

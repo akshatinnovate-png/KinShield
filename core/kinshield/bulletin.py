@@ -11,7 +11,8 @@ checks it with one public key and no internet, so it may arrive by any route: a 
   what a phone does with it more care with messages from unsaved numbers, never less. A newer number always replaces an older one.
 
 What it cannot stop: people who lie to their own banks. Three false complaints at two banks could list an honest message until a bank
-notices. That is why a match only ever adds a question, a bank can stop a script alone, and nothing lasts longer than two weeks."""
+notices. And a dishonest bank can keep a real script off, since any bank
+may stop one. That is why a match only ever adds a question, a bank can stop a script alone, and nothing lasts longer than two weeks."""
 from __future__ import annotations
 
 import hashlib
@@ -24,7 +25,7 @@ from .codec import b64, canon, unb64
 from .link import PLACES, SAME, is_print
 
 KINDS = dict(zip(("authority", "secrecy", "money", "credentials", "remote", "bait", "account", "urgency", "qrtrap", "family", "autopay", "debt", "wording", "link"), "ABCDEFGHIJKLMN"))
-MOST, TOP, KEEP_DAYS, LIVE_DAYS = 200, 5, 90, 14  # scripts in the long one, in the short one, how long a complaint counts, how long a bulletin does
+MOST, TOP, KEEP_DAYS, LIVE_DAYS, AHEAD = 200, 5, 90, 14, 1000  # scripts in the long one, in the short one, how long a complaint counts, how long a bulletin does, how far numbers may jump
 NEED_PEOPLE, NEED_BANKS, SAYS = 3, 2, b"KinShield scam bulletin\n"
 AT_LEAST = {"0": 0, "1": 1, "2-4": 2, "5+": 5}
 bucket = lambda n: "0" if n < 1 else "1" if n < 2 else "2-4" if n < 5 else "5+"  # noqa: E731
@@ -59,8 +60,8 @@ def heard_message(bank: str, day: int, prints: list[str], rows: list[list[str]])
 
 def build(circle: str, no: int, day: int, prints: list[str], rows: dict[str, list[list[str]]]) -> tuple[str, str]:
     """The long and the short text for these counts. Every signer runs this itself. rows: bank -> [[count, kind], ...]"""
-    if not (type(no) is int and type(day) is int and 0 < no < 1e9 and 0 < day < 1e6) or not prints or len(prints) > 500 or not all(map(is_print, prints)) or distinct(prints) != prints:
-        raise ValueError("not a list of different scripts")
+    if not (type(no) is int and type(day) is int and 0 < no < 1e9 and 0 < day < 1e6) or not prints or len(prints) > 500 or not all(map(is_print, prints)) or sorted(set(prints)) != prints:
+        raise ValueError("not a sorted list of different prints")
     if any(len(r) != len(prints) or any(len(c) != 2 or c[0] not in (*AT_LEAST, "no") or not re.fullmatch("[A-N-]", c[1]) for c in r) for r in rows.values()):
         raise ValueError("counts do not fit the list")
     good = []
@@ -73,10 +74,17 @@ def build(circle: str, no: int, day: int, prints: list[str], rows: dict[str, lis
             kinds = Counter(c[1] for c in col if c[1] != "-")
             good.append((-people, p, min(kinds, key=lambda k: (-kinds[k], k)) if kinds else "-"))
     good.sort()
+    # one entry for each script: the print most people met speaks for it
+    kept: list = []
+    for g in good:
+        if not kept or not near(g[1], table([k[1] for k in kept])).any():
+            kept.append(g)
+        if len(kept) == MOST:
+            break
 
     def text(size: str, l: list) -> str:  # noqa: E741
         return f"kb1.{size}.{circle}.{no}.{day}.{day + LIVE_DAYS}.{''.join(x[2] for x in l) or '0'}.{''.join(x[1] for x in l) or '0'}"
-    return text("a", good[:MOST]), text("t", good[:TOP])
+    return text("a", kept), text("t", kept[:TOP])
 
 
 _SHAPE = re.compile(r"kb1\.([at])\.([\w-]{8})\.([1-9][0-9]{0,8})\.([1-9][0-9]{0,5})\.([1-9][0-9]{0,5})\.([A-N-]{1,200}|0)\.([\w-]{128,25600}|0)(?:\.([\w-]{86}))?", re.ASCII)

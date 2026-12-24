@@ -124,6 +124,7 @@ The family alarm protects one family. This protects people who have never met th
 | How someone could cheat | What happens |
 |---|---|
 | One bank writes its own bulletin | The signature doesn't fit. The other banks also refuse to sign counts they can't verify |
+| A dishonest bank invents victims | It needs a real complaint at another bank as well. Each count is signed, so the lie can be traced to it |
 | False reports against a bank's honest message | That bank compares every print with the messages it sends, and one bank is enough to stop a script |
 | Bringing back a bulletin after a script was taken off | Each has a number, and a phone never goes back to a lower one. All run out after two weeks |
 | A made-up group of banks on a poster | The phone asks the owner first, and shows a code to compare with their bank's website |
@@ -131,7 +132,7 @@ The family alarm protects one family. This protects people who have never met th
 
 **How much could it help?** We replayed the 226 dated Indian scam reports we had held back. **66 of them (29%)** used a script that three earlier reports had already listed. On the half we tuned on it was 41%. None of 2,448 ordinary messages matched a full bulletin of 200 scripts. The reports don't say which bank each person used, so the two-bank rule isn't tested by this. They also cover several years with only a few hundred reports, so a busy bank could see something quite different.
 
-**What it can't do:** no real bank uses it. Three liars at two banks could list an honest message until one bank stops it. Someone who already has a message can test whether a listed print fits it. A phone without Guard only learns of a bulletin when someone opens, scans or shares it.
+**What it can't do:** no real bank uses it. Three liars at two banks could list an honest message until one bank stops it. A dishonest bank in the group can keep a real script off the list, because any bank may stop one. Someone who already has a message can test whether a listed print fits it. A phone without Guard only learns of a bulletin when someone opens, scans or shares it.
 
 Run it: a bank in a circle serves `GET /v1/bulletin` and prints posters by adding its `link` to the address of the page above. `POST /v1/bulletin/stop` takes a script off. `kinshield bulletin file --key …` checks one.
 Code: [`bulletin.py`](core/kinshield/bulletin.py), [`ring.py`](core/kinshield/ring.py), [`bulletin-core.js`](shield/js/bulletin-core.js). Tests: [`test_bulletin.py`](core/tests/test_bulletin.py), [`bulletin.test.cjs`](shield/tests/bulletin.test.cjs).
