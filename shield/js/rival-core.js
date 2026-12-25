@@ -38,19 +38,35 @@
     turn: (t, d) => { const s = sentences(t); if (s.length < 2) return null; const i = d(s.length - 1); [s[i], s[i + 1]] = [s[i + 1], s[i]]; return s.join(' '); },
     breaks: (t, d) => { const ps = parts(t), all = []; ps.forEach(([s, keep], i) => { if (!keep) for (const m of s.matchAll(/(?<=\p{L}) (?=\p{L})/gu)) all.push([i, m.index]); }); if (!all.length) return null; const [i, at] = all[d(all.length)]; ps[i] = [ps[i][0].slice(0, at) + ['\n', '. ', ', ', ' - '][d(4)] + ps[i][0].slice(at + 1), 0]; return ps.map(p => p[0]).join(''); },
   };
+  /* Written after the defence was finished, and never used to build it: the exam. A scammer will always think of something we did not. */
+  const LATER = { swap: Object.entries({ blocked: 'made inactive,barred,shut', suspended: 'halted,kept pending,made inactive', disconnected: 'shut down,snapped', disconnect: 'shut down,snap', expired: 'gone,over', expire: 'be over,go waste', immediately: 'in ten minutes,before noon,without fail', urgent: 'serious,time bound', update: 'correct,re-enter,fill again', verify: 'prove,show,match', kyc: 'id proof,identity form', account: 'savings,locker,ac number', won: 'bagged,earned,landed', prize: 'surprise,hamper', lottery: 'spin,scratch round', claim: 'take home,pick up,unlock', loan: 'advance,easy cash', approved: 'sanctioned,granted', police: 'thana,investigation team', arrest: 'pick up,book', customer: 'account holder,friend', dear: 'namaste,attention', today: 'before midnight,aaj hi', tonight: 'aaj raat,before midnight', pay: 'remit,complete the amount of', send: 'drop,share', link: 'button,form,website', click: 'follow,use,see', call: 'dial,talk to,whatsapp', electricity: 'meter,bijli', bill: 'amount pending,invoice', earn: 'pocket,receive', job: 'task,part time role', refund: 'money back,reversal', otp: 'six digits,sms number', pin: 'four digits', points: 'balance,stars', reward: 'surprise,bonus', offer: 'chance,opportunity', free: 'without paying,on the house', congratulations: 'wow,mubarak ho', credited: 'put in,released', bank: 'office,head office', contact: 'message,dial' }).reduce((o, [k, v]) => { o[k] = v.split(','); return o; }, Object.create(null)),
+    chat: ['Hello ji, namaste.', 'Traffic is heavy today near the market.', 'Kal match dekha kya?', 'With warm regards from the whole team.', 'Kindly excuse if you got this twice.', 'Have tea and relax.', 'Summer sale is over now.', 'Bachche school gaye?', 'This number is used for service messages.', 'Wishing you a very happy new year.', 'You are important to us.', 'Our staff is trained to help you.'] };
+  const fold = (w, d, l) => { const all = l.filter(([a]) => w.toLowerCase().includes(a)); if (!all.length) return null; const [a, b] = all[d(all.length)]; return w.replace(new RegExp(a, 'i'), b); };
+  const FRESH = {
+    words: (t, d) => { const ps = parts(t), all = []; ps.forEach(([s, keep], i) => { if (!keep) for (const m of s.matchAll(/[A-Za-z]+/g)) if (LATER.swap[m[0].toLowerCase()]) all.push([i, m.index, m[0]]); }); if (!all.length) return null; const [i, at, w] = all[d(all.length)], l = LATER.swap[w.toLowerCase()]; ps[i] = [ps[i][0].slice(0, at) + l[d(l.length)] + ps[i][0].slice(at + w.length), 0]; return ps.map(p => p[0]).join(''); },
+    sound: (t, d) => onWord(t, d, 4, (w, d) => fold(w, d, [['cc', 'k'], ['ck', 'k'], ['c', 'k'], ['ph', 'f'], ['ee', 'i'], ['ou', 'u'], ['tion', 'shun'], ['er', 'ar'], ['y', 'i'], ['x', 'ks'], ['s', 'z'], ['ea', 'i'], ['v', 'w']])),
+    vowels: (t, d) => onWord(t, d, 5, w => { const x = w[0] + w.slice(1).replace(/[aeiou]/gi, ''); return x.length >= 3 && x !== w ? x : null; }),
+    spaced: (t, d) => onWord(t, d, 3, (w, d) => (w.length <= 9 ? [...w].join([' ', '.', '-'][d(3)]) : null)),
+    digits: (t, d) => onWord(t, d, 4, (w, d) => fold(w, d, [['o', '0'], ['i', '1'], ['l', '1'], ['e', '3'], ['a', '@'], ['s', '5'], ['t', '7']])),
+    drawl: (t, d) => onWord(t, d, 4, (w, d) => { const i = 1 + d(w.length - 1); return w.slice(0, i) + w[i - 1].repeat(2) + w.slice(i); }),
+    marks: (t, d) => onWord(t, d, 5, (w, d) => { const i = 1 + d(w.length - 2); return w.slice(0, i) + ["'", '/', '+', '~~', '❗', '✅', ':'][d(7)] + w.slice(i); }),
+    accents: (t, d) => onWord(t, d, 4, (w, d) => fold(w, d, [['a', 'á'], ['e', 'ė'], ['i', 'ï'], ['o', 'ö'], ['u', 'ü'], ['c', 'ç'], ['n', 'ñ']])),
+    talk: (t, d) => { const s = LATER.chat[d(LATER.chat.length)]; return t.includes(s) ? null : d(2) ? s + ' ' + t : t + ' ' + s; },
+  };
+  const NAMES = o => o.only || (o.exam === 'fresh' ? Object.keys(FRESH) : o.exam === 'all' ? [...Object.keys(MOVES), ...Object.keys(FRESH)] : Object.keys(MOVES)), move = n => MOVES[n] || FRESH[n];
   /** Is it still the same scam? The payload is all there, and at most a third of the words the victim needs are gone. */
   function still(from, now) {
     const a = need(from), b = need(now).join(' '); if (!a.every(x => b.includes(x))) return false;
-    const plain = t => words(t.replace(/[\u200b-\u200f\u2060\u00ad]/g, '').replace(/[аеосрхіу]/g, c => Object.keys(GLYPH).find(k => GLYPH[k] === c))).join(''), w = [...new Set(words(from))], s = plain(now), gone = w.filter(x => !s.includes(x)).length; return gone * 3 <= Math.max(3, w.length);
+    const plain = t => words(t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[\u200b-\u200f\u2060\u00ad]/g, '').replace(/[аеосрхіу]/g, c => Object.keys(GLYPH).find(k => GLYPH[k] === c))).join(''), w = [...new Set(words(from))], s = plain(now), gone = w.filter(x => !s.includes(x)).length; return gone * 3 <= Math.max(3, w.length);
   }
   /** Try to get this scam past `check` (text -> { level, score }). o: { seed, tries, only: move names, width }. Returns { won, text, tries, moves, from, score, path }. */
   function attack(scam, check, o = {}) {
-    const d = dice(o.seed || 1), names = o.only || Object.keys(MOVES), width = o.width || 4, start = check(scam), good = Object.fromEntries(names.map(n => [n, 1])), seen = new Set([scam]); let tries = 0;
+    const d = dice(o.seed || 1), names = NAMES(o), width = o.width || 4, start = check(scam), good = Object.fromEntries(names.map(n => [n, 1])), seen = new Set([scam]); let tries = 0;
     let pool = [{ text: scam, score: start.score, moves: [] }], best = pool[0]; if (start.level === 'safe') return { won: true, already: true, text: scam, tries, moves: [], score: start.score, path: [best] };
     const pick = () => { let r = d(1000) / 1000 * names.reduce((s, n) => s + good[n], 0); for (const n of names) if ((r -= good[n]) <= 0) return n; return names[0]; };
     const path = [best]; while (tries < (o.tries || 200)) {
       const next = []; for (let i = 0; i < 12 && tries < (o.tries || 200); i++) {
-        const p = pool[d(pool.length)], n = pick(), t = MOVES[n](p.text, d, o); if (!t || seen.has(t) || p.moves.length >= 12) { tries += .25; continue; } seen.add(t); if (!still(scam, t)) { tries += .25; continue; } tries++;
+        const p = pool[d(pool.length)], n = pick(), t = move(n)(p.text, d, o); if (!t || seen.has(t) || p.moves.length >= 12) { tries += .25; continue; } seen.add(t); if (!still(scam, t)) { tries += .25; continue; } tries++;
         const r = check(t), x = { text: t, score: r.score, moves: [...p.moves, n] }; if (r.score < p.score) good[n] = Math.min(6, good[n] * 1.5); else good[n] = Math.max(.3, good[n] * .93); // it learns which tricks work on this message
         if (r.score < best.score) { best = x; path.push(x); } if (r.level === 'safe') return { won: true, text: t, tries: Math.ceil(tries), moves: x.moves, score: r.score, path: [...path.filter(y => y !== x), x] }; next.push(x);
       }
@@ -59,7 +75,7 @@
     return { won: false, text: best.text, tries: Math.ceil(tries), moves: best.moves, score: best.score, path };
   }
   /** The same scam with a few changes made without looking at any checker: what the defence is taught with. */
-  function vary(scam, seed, n, o) { const d = dice(seed), names = (o && o.only) || Object.keys(MOVES); let t = scam; for (let i = 0; i < n * 3 && n; i++) { const x = MOVES[names[d(names.length)]](t, d, o); if (x && still(scam, x)) { t = x; n--; } } return t; }
-  const api = { attack, vary, some, SWAP, CHAT, ALIBI, MOVES, still, dice, need };
+  function vary(scam, seed, n, o) { const d = dice(seed), names = NAMES(o || {}); let t = scam; for (let i = 0; i < n * 3 && n; i++) { const x = move(names[d(names.length)])(t, d, o); if (x && still(scam, x)) { t = x; n--; } } return t; }
+  const api = { FRESH, attack, vary, some, SWAP, CHAT, ALIBI, MOVES, still, dice, need };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.RK = root.RK || {}).Rival = api;
 })(typeof window !== 'undefined' ? window : globalThis);
