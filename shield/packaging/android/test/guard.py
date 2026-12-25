@@ -27,9 +27,13 @@ sh('pm set-app-links --package com.whatsapp 2 all; pm set-app-links-user-selecti
 
 # pair with a relative, through the app. Android's "remove animations" is on: the test tool can only read a screen that keeps still
 sh('settings put global animator_duration_scale 0'); print('Android', sh('getprop ro.build.version.release').strip())
-sh(f'am start -n {PKG}/.MainActivity'); ok = see('KinShield', 60); time.sleep(3); shot('g1-app'); b = see('^Family$', 60); b and tap(b); time.sleep(3)
-ok = write('^Your name', 'Asha') and write("^Checker.s name", 'Rohan'); shot('g2-pair'); b = ok and find('Send invitation on WhatsApp'); b and tap(b)
-inv = sent(); check('the invitation goes out through WhatsApp', inv)
+# the Back that closes the keyboard can come a moment late and leave the app instead. A person would open it again, so this does too, at most twice, and says so
+for go in range(3):
+    if go: print(f'   the test left the app while typing. Opening it again ({go})'); sh(f'am force-stop {PKG}')
+    sh(f'am start -n {PKG}/.MainActivity'); see('KinShield', 60); time.sleep(3); shot('g1-app'); b = see('^Family$', 60); b and tap(b); time.sleep(3)
+    ok = write('^Your name', 'Asha') and write("^Checker.s name", 'Rohan'); shot('g2-pair'); b = ok and find('Send invitation on WhatsApp')
+    if b: break
+b and tap(b); inv = sent(); check('the invitation goes out through WhatsApp', inv)
 if inv:
     sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{rohan('accept', inv)}' {PKG}/.MainActivity"); check('a family link shared from WhatsApp pairs the phones', see('Rohan is now your family checker', 40)); shot('g3-paired')
 
