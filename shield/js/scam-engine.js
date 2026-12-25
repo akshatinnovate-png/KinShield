@@ -127,7 +127,7 @@
     return Object.assign({ kind, text, score: v, level: levelOf(v), tactics, top: tactics[0] ? tactics[0].id : null, spans, urls, at: Date.now() }, extra || {});
   }
 
-  RK.analyzeText = function (text, kind = 'message', opt = {}) {
+  function read(text, kind, opt) {
     text = String(text || '');
     const tac = {}; const spans = [];
     const hit = (id, w, s, e, phrase) => {
@@ -201,6 +201,18 @@
       res.level = 'careful'; res.score = 30; res.learned = true; res.top = 'wording';
       res.tactics.unshift({ id: 'wording', w: 2.2, hits: [] });
     }
+    return res;
+  }
+  const RANK = { safe: 0, careful: 1, danger: 2 };
+  /** Judges the message as it came, and again with any disguise undone. The more careful answer stands. */
+  RK.analyzeText = function (text, kind = 'message', opt = {}) {
+    text = String(text || ''); const res = read(text, kind, opt);
+    if (kind !== 'message' || opt.asIs || !RK.readings || res.level === 'danger') return res;
+    const { list, did } = RK.readings(text); let best = null;
+    for (const x of list) { const r = read(x.text, kind, opt); if (RANK[r.level] > RANK[(best || res).level]) { best = r; best.how = x.how; } }
+    if (best) Object.assign(res, { level: best.level, score: best.score, tactics: best.tactics, top: best.top, learned: best.learned, seenThrough: best.how });
+    // letters hidden inside a word, or taken from another alphabet, are never an accident
+    if (did.hidden + did.letters) { res.tactics = [...res.tactics, { id: 'disguise', w: 2.2, hits: [] }]; if (res.level === 'safe') Object.assign(res, { level: 'careful', score: 30, top: 'disguise' }); }
     return res;
   };
 

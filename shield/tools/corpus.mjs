@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm';
 import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
 const app = fileURLToPath(new URL('../', import.meta.url)), w = { URL, URLSearchParams, Date, atob }; w.window = w; vm.createContext(w);
-for (const f of ['scam-data', 'scam-meaning', 'script-core', 'scam-learned', 'scam-model', 'scam-engine']) if (fs.existsSync(app + `js/${f}.js`)) vm.runInContext(fs.readFileSync(app + `js/${f}.js`, 'utf8'), w);
+for (const f of ['scam-data', 'scam-meaning', 'scam-words', 'scam-disguise', 'script-core', 'scam-learned', 'scam-model', 'scam-engine']) if (fs.existsSync(app + `js/${f}.js`)) vm.runInContext(fs.readFileSync(app + `js/${f}.js`, 'utf8'), w);
 export const RK = w.RK;
 
 export function csv(text) {
