@@ -33,20 +33,19 @@ against messages and calls it has already heard and sends the bank **only the ve
 
 | Messages | How many | Nothing found | Careful | Danger |
 |---|---|---|---|---|
-| Scam texts reported in India | 982 | 12.4% (missed) | 19.1% | 68.4% |
+| Scam texts reported in India | 982 | 9.4% (missed) | 21.7% | 68.9% |
 | Ordinary texts | 2,214 | 99.5% | 0.5% | 0% |
-| Real bank alerts | 234 | 93.2% | 6.4% | 0.4% |
-| Scams written by other authors | 110 | 5.5% (missed) | 23.6% | 70.9% |
-| Honest messages by the same authors | 80 | 80.0% | 18.8% | 1.3% |
+| Real bank alerts | 234 | 91.0% | 8.5% | 0.4% |
+| Scams written by other authors | 110 | 4.5% (missed) | 24.5% | 70.9% |
+| Honest messages by the same authors | 80 | 81.3% | 17.5% | 1.3% |
 
-So it still misses about 1 scam text in 8, and it says so on screen instead of saying "safe".
+So it still misses about 1 scam text in 11, and it says so on screen instead of saying "safe".
 
-**The harder truth.** Scammers reuse templates, so 693 of those 982 scams look a lot like ones we tuned on. On the 148 with truly new wording it misses 49.3%, about half.
-The hand-written rules alone missed 59.5% of them, which is why there is now a small learned model as well.
+**The harder truth.** Scammers reuse templates, so 693 of those 982 scams look a lot like ones we tuned on. On the 148 with truly new wording it misses 42.6%. That is still its weakest spot.
 
 **The learned model** ([`scam-learned.js`](shield/js/scam-learned.js), 42 KB) runs on the phone with no internet. It sees words only, and links, numbers and dates
-are left out. It can turn "nothing found" into "careful". It can't remove a warning, and it can't say "danger". Its cost: 5 more false alarms among 80 formal
-honest messages and 5 more among 234 bank alerts. Without it, 15.7% of the reported scams are missed instead of 12.4%. Train it again with `node shield/tools/train.mjs`. We looked at these results while deciding
+are left out. It can turn "nothing found" into "careful". It can't remove a warning, and it can't say "danger". Its cost: 4 more false alarms among 80 formal
+honest messages and 9 more among 234 bank alerts. Without it, 15.3% of the reported scams are missed instead of 9.4%. Train it again with `node shield/tools/train.mjs`. We looked at these results while deciding
 how cautious the model should be, so treat them as a check, not a sealed exam.
 
 Some of the reported texts are garbled or were ordinary messages reported by mistake; we left them in. The bank alerts are examples from another app's tests. Repeat it with
@@ -83,6 +82,36 @@ We wrote those scammers, so this compares plans with each other and says nothing
 
 We didn't invent scam-baiting. [A five-month study](https://arxiv.org/abs/2509.08493) used AI models on real scammers, and O2 built [an AI granny](https://www.npr.org/2024/12/10/nx-s1-5220362/daisy-ai-granny-o2-fraud-spam-prevention). Ours works inside the victim's own chat, offline, and can't be talked into leaking anything.
 Code: [`decoy-core.js`](shield/js/decoy-core.js). Tests: [`decoy.test.cjs`](shield/tests/decoy.test.cjs).
+
+## New: the Rival, an agent that attacks our own checker
+
+A scammer with a copy of our app could keep rewriting a message until the checker finds nothing wrong. So we built that scammer. [The Rival](shield/js/rival-core.js) takes a scam we catch,
+tries up to 200 rewrites, looks at the answer after each one, and learns which tricks work on this message. It misspells, swaps words, hides invisible letters, borrows letters from other alphabets,
+cuts words in two and adds harmless lines such as "As requested by you." It may not spoil its own scam: every link, number and amount stays readable, and at least two thirds of the words survive.
+
+**Try it:** [watch it attack, then try to beat the checker yourself](https://akshatinnovate-png.github.io/KinShield/rival/).
+
+| On scams reported in India that we never used for building | It beat the checker before | It beats the checker now |
+|---|---|---|
+| The tricks we trained against | 632 of 860 (73.5%) | 181 of 890 (**20.3%**) |
+| New tricks, written after the defence was frozen | 553 of 860 (64.3%) | 339 of 890 (**38.1%**) |
+| Those new tricks, once we had fixed them too | | 198 of 890 (**22.2%**) |
+
+The middle row is the honest one: a scammer with a trick we haven't met still wins about four times in ten. The commits show the order: the defence was frozen in one, and the new tricks came in the next.
+
+**What it taught the checker**
+- [Undo the disguise](shield/js/scam-disguise.js), then read the message again. "BLOC_KED", "bl0cked", "blckd" and "b l o c k e d" are all "blocked".
+- Leave out harmless lines and judge what remains. One "Rs 200 credited" used to switch the learned model off.
+- Judge the most suspicious stretch, so small talk around a scam can't thin it out.
+- Train the learned model on the Rival's own wins, from the half we may use.
+
+The checker also reads the message as it came, and the more careful answer stands. So all this can add a warning and can never remove one.
+
+**It helps on scams nobody attacked:** misses fell from 12.4% to 9.4%, and from 49.3% to 42.6% on truly new wording. **What it cost:** ordinary texts get no more false warnings than before (0.5%), but 9.0% of real bank alerts are now questioned, up from 6.8%.
+Of the 181 rewrites that still win, 148 would be recognised by their [script print](#new-same-script-new-number) once someone had reported the original.
+
+**What it doesn't prove:** we wrote both the attacker and the defence. A person or a large AI model could be cleverer. Rewriting messages to fool a filter is a known problem ([Lowd and Meek's "good word" attacks](https://dblp.uni-trier.de/rec/conf/ceas/LowdM05.html), [TextFooler](https://arxiv.org/abs/1907.11932)).
+Repeat it: `node shield/tools/rival-check.mjs <data> held`, with `RIVAL='{"exam":"fresh"}'` for the new tricks. Tests: [`rival.test.cjs`](shield/tests/rival.test.cjs).
 
 ## New: same script, new number
 

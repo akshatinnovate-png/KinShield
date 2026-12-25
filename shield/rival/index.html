@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beat our scam checker</title>
+<meta name="description" content="We built an agent that rewrites scams until our own checker misses them. Watch it attack, then try to beat the checker yourself.">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="../vendor/fonts/anek.css"><link rel="stylesheet" href="../bulletin/page.css"><link rel="stylesheet" href="page.css"></head><body>
+<header><a href="../">KinShield</a><nav><a href="../app.html">Phone app</a><a href="../bulletin/">Bulletin</a><a href="../decoy/">Decoy</a></nav></header>
+<main id="play">
+<section class="say"><h1>We built a scammer to attack our own app.</h1>
+<p>The Rival takes a scam that KinShield catches and rewrites it, over and over, until the checker misses it. Every win showed us a hole to close.</p></section>
+<section class="pick"><form id="go"><label for="txt">The scam</label><textarea id="txt" rows="5" maxlength="600"></textarea>
+<div class="go" id="egs" role="group" aria-label="Examples"></div>
+<div class="go"><button class="btn main">Send in the Rival</button></div><p id="no" role="alert"></p></form></section>
+<section class="arena" id="arena" aria-label="The Rival against two checkers">
+<div class="side" id="a"><h2>Without the defence</h2><p class="sub">The checker reads the message exactly as it was sent.</p><div class="msg" id="aT"></div><p class="verdict" id="aV" role="status"></p><p class="how" id="aH"></p></div>
+<div class="side" id="b"><h2>With the defence</h2><p class="sub">It also reads the message with any disguise undone.</p><div class="msg" id="bT"></div><p class="verdict" id="bV" role="status"></p><p class="how" id="bH"></p></div></section>
+<section class="turn" aria-labelledby="tuH"><div><h2 id="tuH">Your turn.</h2><p>Rewrite this scam so KinShield finds nothing wrong. Keep its links, numbers and most of its words, or it would no longer work on anyone.</p>
+<label for="you">Your version</label><textarea id="you" rows="6" maxlength="900"></textarea><div class="go"><button class="btn" id="undo">Put it back</button><button class="btn" id="hint">Let the Rival help</button></div></div>
+<div class="screen"><div class="top"><b>KinShield</b><span id="count"></span></div><div id="says" role="status"></div></div></section>
+<section class="score" aria-labelledby="scH"><h2 id="scH">How often the Rival wins</h2>
+<table><caption>Real scams reported in India that we never used for building. The Rival gets 200 tries at each.</caption><thead><tr><th scope="col">What the Rival may use</th><th scope="col">Checker before</th><th scope="col">Checker now</th></tr></thead>
+<tbody><tr><th scope="row">The tricks we trained against</th><td>73.5%</td><td><b>20.3%</b></td></tr><tr><th scope="row">New tricks, added after we froze the defence</th><td>64.3%</td><td><b>38.1%</b></td></tr><tr><th scope="row">The same new tricks, once we had fixed those too</th><td>64.3%</td><td><b>22.2%</b></td></tr></tbody></table></section>
+<section class="facts"><div><h2>What it may not do</h2><p>Every link, phone number, UPI ID and amount must stay readable, and at least two thirds of the words must survive. A scam nobody can follow doesn’t count as a win.</p></div>
+<div><h2>What it cost</h2><p>Ordinary texts get no more false warnings than before: 0.5% of 2,214. Real bank alerts do. The checker now questions 9.0% of 234, up from 6.8%.</p></div>
+<div><h2>What it doesn’t prove</h2><p>The middle row is the honest one. A scammer with a trick we haven’t met still wins about four times in ten. We wrote both the Rival and the defence, and a person or a large AI model could be cleverer than the Rival.</p></div></section>
+</main>
+<footer class="fine">Everything runs inside this page, and nothing you type is sent anywhere. Measure it yourself with <a href="https://github.com/akshatinnovate-png/KinShield/blob/main/shield/tools/rival-check.mjs">the script in our repository</a>.</footer>
+<script src="../js/scam-data.js"></script><script src="../js/scam-meaning.js"></script><script src="../js/scam-words.js"></script><script src="../js/scam-disguise.js"></script><script src="../js/script-core.js"></script><script src="../js/scam-learned.js"></script><script src="../js/scam-model.js"></script><script src="../js/scam-engine.js"></script>
+<script src="../js/rival-core.js"></script><script src="page.js"></script>
+</body></html>

@@ -72,7 +72,7 @@
       }
       pool = [...pool, ...next].sort((a, b) => a.score - b.score || a.moves.length - b.moves.length).slice(0, width);
     }
-    return { won: false, text: best.text, tries: Math.ceil(tries), moves: best.moves, score: best.score, path };
+    return { won: false, text: best.text, tries: Math.floor(tries), moves: best.moves, score: best.score, path };
   }
   /** The same scam with a few changes made without looking at any checker: what the defence is taught with. */
   function vary(scam, seed, n, o) { const d = dice(seed), names = NAMES(o || {}); let t = scam; for (let i = 0; i < n * 3 && n; i++) { const x = move(names[d(names.length)])(t, d, o); if (x && still(scam, x)) { t = x; n--; } } return t; }

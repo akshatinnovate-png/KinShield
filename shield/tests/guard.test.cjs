@@ -69,7 +69,7 @@ test('who is it?', () => {
 /* ---------- the brain: real messages in, through the real checker and real signatures ---------- */
 const fs = require('fs'), path = require('path'), vm = require('vm'), brain = require('../js/guard-brain.js'), M = require('../js/mandate-core.js'), O = require('../js/origin-core.js'), heardOf = require('../js/heard.js');
 const w = { URL, URLSearchParams, Date, atob }; w.window = w; vm.createContext(w);
-for (const f of ['scam-data', 'scam-meaning', 'script-core', 'scam-learned', 'scam-model', 'scam-engine']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
+for (const f of ['scam-data', 'scam-meaning', 'scam-words', 'scam-disguise', 'script-core', 'scam-learned', 'scam-model', 'scam-engine']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
 const box = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; }, m }; };
 const phone = async (store = box()) => {
   const p = { t: Date.now(), store }, asha = await M.generateIdentity(), rohan = await M.generateIdentity(); p.rohan = rohan; p.asha = asha;

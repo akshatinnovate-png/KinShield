@@ -1,7 +1,7 @@
 // The message checker: scams spelled any way, honest messages left alone, unread languages never called safe.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const w = { URL, URLSearchParams, Date, atob }; w.window = w; vm.createContext(w);
-for (const f of ['scam-data', 'scam-meaning', 'script-core', 'scam-learned', 'scam-model', 'scam-engine', 'scam-samples']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
+for (const f of ['scam-data', 'scam-meaning', 'scam-words', 'scam-disguise', 'script-core', 'scam-learned', 'scam-model', 'scam-engine', 'scam-samples']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'), w);
 const RK = w.RK, level = t => RK.analyzeText(t).level;
 
 const SCAMS = [

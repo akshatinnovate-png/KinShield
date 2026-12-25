@@ -1,34 +1,34 @@
 {
- "measured": "2026-12-24",
+ "measured": "2026-12-25",
  "held": {
   "scams reported in India": {
    "n": 982,
-   "safe": 122,
-   "careful": 188,
-   "danger": 672
+   "safe": 92,
+   "careful": 213,
+   "danger": 677
   },
   "ordinary texts": {
    "n": 2214,
-   "safe": 2204,
-   "careful": 10,
+   "safe": 2202,
+   "careful": 12,
    "danger": 0
   },
   "real bank alerts": {
    "n": 234,
-   "safe": 218,
-   "careful": 15,
+   "safe": 213,
+   "careful": 20,
    "danger": 1
   },
   "exam honest, other authors": {
    "n": 80,
-   "safe": 64,
-   "careful": 15,
+   "safe": 65,
+   "careful": 14,
    "danger": 1
   },
   "exam scams, other authors": {
    "n": 110,
-   "safe": 6,
-   "careful": 26,
+   "safe": 5,
+   "careful": 27,
    "danger": 78
   }
  }

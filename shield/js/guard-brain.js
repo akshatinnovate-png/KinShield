@@ -13,7 +13,7 @@
     const save = () => { st.prints = st.prints.filter(x => now() - x.at < G.T.keep).sort((a, b) => b.hot - a.hot || b.at - a.at).slice(0, 16); st.log = st.log.filter(l => now() - l.at < G.T.keep).slice(0, 60); st.asks = st.asks.filter(a => now() < a.request.exp).slice(0, 10); for (const [k, c] of Object.entries(st.chats)) if (now() - c.at > G.T.keep) delete st.chats[k]; try { d.store.setItem(KEY, JSON.stringify(st)); } catch { /* full: it still works until restarted */ } };
     const note = (k, x = {}) => { st.log.unshift({ k, at: now(), ...x }); };
     const move = e => { st.S = G.event(st.S, e, now()); };
-    const top = r => (r.tactics || []).filter(t => t.id !== 'wording')[0], word = r => (top(r) ? top(r).id : null), kindOf = r => ((r.tactics || []).find(t => !['wording', 'bulletin', 'family_script', 'family_warning'].includes(t.id)) || {}).id;
+    const top = r => (r.tactics || []).filter(t => !['wording', 'disguise'].includes(t.id))[0], word = r => (top(r) ? top(r).id : null), kindOf = r => ((r.tactics || []).find(t => !['wording', 'disguise', 'bulletin', 'family_script', 'family_warning'].includes(t.id)) || {}).id;
 
     const name = e => String(e.title || '').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/^~\s*/, '').trim().slice(0, 60) || '?';
     /** e, from Android: {k:'msg', key, app, title, uri, texts:[{t, at}]} | {k:'call', key, app, title, uri, video, from} | {k:'remote', key, app} | {k:'end', key} */

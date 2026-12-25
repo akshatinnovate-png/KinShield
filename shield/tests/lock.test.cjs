@@ -7,7 +7,7 @@ const files = (d, re) => fs.readdirSync(path.join(root, d), { recursive: true })
 test('every page carries the current lock', async () => {
   const { PAGES, locked } = await import('../tools/lock.mjs');
   for (const p of PAGES) assert.equal(read(p), locked(read(p)), `${p}: run node shield/tools/lock.mjs`);
-  const all = [...fs.readdirSync(root), ...['lab', 'show', 'guard', 'record', 'decoy', 'bulletin'].flatMap(d => fs.readdirSync(path.join(root, d)).map(f => d + '/' + f))].filter(f => f.endsWith('.html'));
+  const all = [...fs.readdirSync(root), ...['lab', 'show', 'guard', 'record', 'decoy', 'bulletin', 'rival'].flatMap(d => fs.readdirSync(path.join(root, d)).map(f => d + '/' + f))].filter(f => f.endsWith('.html'));
   assert.deepEqual(all.sort(), [...PAGES].sort());
 });
 test('no page loads anything from another website', async () => {
